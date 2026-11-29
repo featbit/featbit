@@ -31,8 +31,7 @@ public class PatchSegmentValidator : AbstractValidator<PatchSegment>
     private static readonly HashSet<string> WritableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         nameof(Segment.Name), nameof(Segment.Description), nameof(Segment.Tags),
-        nameof(Segment.Included), nameof(Segment.Excluded), nameof(Segment.Rules),
-        nameof(Segment.IsArchived)
+        nameof(Segment.Included), nameof(Segment.Excluded), nameof(Segment.Rules)
     };
 
     public PatchSegmentValidator()
@@ -52,8 +51,7 @@ public class PatchSegmentValidator : AbstractValidator<PatchSegment>
                     .WithErrorCode(ErrorCodes.Invalid("path"));
 
                 operation.RuleFor(x => x.from)
-                    .Must((op, from) => op.OperationType != OperationType.Move ||
-                        IsWritablePath(from))
+                    .Must((op, from) => op.OperationType != OperationType.Move || IsWritablePath(from))
                     .WithMessage("The source path '{PropertyValue}' cannot be used by a segment patch.")
                     .WithErrorCode(ErrorCodes.Invalid("from"));
             });

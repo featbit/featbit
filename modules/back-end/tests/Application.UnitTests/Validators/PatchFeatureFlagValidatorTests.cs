@@ -15,7 +15,7 @@ public class PatchFeatureFlagValidatorTests
         [
             "/id", "/envId", "/key", "/revision", "/createdAt", "/creatorId",
             "/updatedAt", "/updatorId", "/committedVersion", "/pending", "/pending/value/name",
-            "/xmin", "/exptIncludeAllTargets", "/ENVId",
+            "/xmin", "/exptIncludeAllTargets", "/ENVId", "/isArchived", "/variationType",
             "", "/", "/name~1envId", "/unknown"
         ];
         foreach (var path in paths)

@@ -31,10 +31,9 @@ public class PatchFeatureFlagValidator : AbstractValidator<PatchFeatureFlag>
     private static readonly HashSet<string> WritableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         nameof(FeatureFlag.Name), nameof(FeatureFlag.Description), nameof(FeatureFlag.Tags),
-        nameof(FeatureFlag.VariationType), nameof(FeatureFlag.Variations),
-        nameof(FeatureFlag.TargetUsers), nameof(FeatureFlag.Rules),
+        nameof(FeatureFlag.Variations), nameof(FeatureFlag.TargetUsers), nameof(FeatureFlag.Rules),
         nameof(FeatureFlag.IsEnabled), nameof(FeatureFlag.DisabledVariationId),
-        nameof(FeatureFlag.Fallthrough), nameof(FeatureFlag.InsightsEnabled), nameof(FeatureFlag.IsArchived)
+        nameof(FeatureFlag.Fallthrough), nameof(FeatureFlag.InsightsEnabled)
     };
 
     public PatchFeatureFlagValidator()
@@ -54,8 +53,7 @@ public class PatchFeatureFlagValidator : AbstractValidator<PatchFeatureFlag>
                     .WithErrorCode(ErrorCodes.Invalid("path"));
 
                 operation.RuleFor(x => x.from)
-                    .Must((op, from) => op.OperationType != OperationType.Move ||
-                        IsWritablePath(from))
+                    .Must((op, from) => op.OperationType != OperationType.Move || IsWritablePath(from))
                     .WithMessage("The source path '{PropertyValue}' cannot be used by a feature flag patch.")
                     .WithErrorCode(ErrorCodes.Invalid("from"));
             });

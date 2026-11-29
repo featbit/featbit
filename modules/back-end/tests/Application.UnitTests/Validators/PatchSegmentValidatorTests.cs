@@ -15,7 +15,7 @@ public class PatchSegmentValidatorTests
         [
             "/id", "/workspaceId", "/envId", "/key", "/type", "/scopes", "/scopes/0",
             "/createdAt", "/updatedAt", "/committedVersion", "/pending", "/pending/value/name",
-            "/xmin", "/isEnvironmentSpecific", "/ENVId",
+            "/xmin", "/isEnvironmentSpecific", "/ENVId", "/isArchived",
             "", "/", "/name~1envId", "/unknown"
         ];
         foreach (var path in paths)
