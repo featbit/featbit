@@ -6,10 +6,10 @@ public static class HttpRequestExtensions
 {
     public static Guid OrganizationId(this HttpRequest request)
     {
-        // MCP tokens are bound to their signed tenant context, never caller-supplied headers.
-        if (request.HttpContext.User.FindFirst(McpClaimTypes.TokenType)?.Value == McpClaimTypes.McpTokenType)
+        var principal = request.HttpContext.User;
+        if (principal.IsFromMcpToken())
         {
-            return Guid.TryParse(request.HttpContext.User.FindFirst(McpClaimTypes.OrgId)?.Value, out var scopedId)
+            return Guid.TryParse(principal.FindFirst(McpClaimTypes.OrgId)?.Value, out var scopedId)
                 ? scopedId
                 : Guid.Empty;
         }
@@ -21,10 +21,10 @@ public static class HttpRequestExtensions
 
     public static Guid WorkspaceId(this HttpRequest request)
     {
-        // MCP tokens are bound to their signed tenant context, never caller-supplied headers.
-        if (request.HttpContext.User.FindFirst(McpClaimTypes.TokenType)?.Value == McpClaimTypes.McpTokenType)
+        var principal = request.HttpContext.User;
+        if (principal.IsFromMcpToken())
         {
-            return Guid.TryParse(request.HttpContext.User.FindFirst(McpClaimTypes.WorkspaceId)?.Value, out var scopedId)
+            return Guid.TryParse(principal.FindFirst(McpClaimTypes.WorkspaceId)?.Value, out var scopedId)
                 ? scopedId
                 : Guid.Empty;
         }
