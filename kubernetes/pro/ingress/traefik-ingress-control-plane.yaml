@@ -4,10 +4,10 @@ metadata:
   name: control-plane-route
   namespace: featbit
   annotations:
-    kubernetes.io/ingress.class: traefik
     traefik.ingress.kubernetes.io/router.entrypoints: web, websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
+  ingressClassName: traefik
   rules:
     - host: featbit-control-plane.local
       http:
