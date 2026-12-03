@@ -10,10 +10,7 @@ public class GetExperimentMetricList : IRequest<PagedResult<ExperimentMetricVm>>
     public ExperimentMetricFilter Filter { get; set; }
 }
 
-public class GetExperimentMetricsHandler(
-    IExperimentMetricService metricService,
-    IExperimentService experimentService,
-    IMapper mapper)
+public class GetExperimentMetricsHandler(IExperimentMetricService metricService, IExperimentService experimentService)
     : IRequestHandler<GetExperimentMetricList, PagedResult<ExperimentMetricVm>>
 {
     public async Task<PagedResult<ExperimentMetricVm>> Handle(
@@ -33,7 +30,7 @@ public class GetExperimentMetricsHandler(
         }
 
         var metrics = await metricService.GetListAsync(request.EnvId, request.Filter, referencedIds);
-        var result = mapper.Map<PagedResult<ExperimentMetricVm>>(metrics);
+        var result = metrics.Select(metric => new ExperimentMetricVm(metric));
         if (metrics.Items.Count == 0)
         {
             return result;

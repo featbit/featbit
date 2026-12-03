@@ -11,10 +11,7 @@ public class GetExperimentLayerList : IRequest<PagedResult<ExperimentLayerVm>>
     public ExperimentLayerFilter Filter { get; set; }
 }
 
-public class GetExperimentLayersHandler(
-    IExperimentLayerService layerService,
-    IExperimentService experimentService,
-    IMapper mapper)
+public class GetExperimentLayersHandler(IExperimentLayerService layerService, IExperimentService experimentService)
     : IRequestHandler<GetExperimentLayerList, PagedResult<ExperimentLayerVm>>
 {
     public async Task<PagedResult<ExperimentLayerVm>> Handle(
@@ -25,7 +22,7 @@ public class GetExperimentLayersHandler(
         IReadOnlyCollection<ExperimentRunForLayer> runs = layers.Items.Count == 0
             ? []
             : await experimentService.GetExperimentRunsByLayersAsync(request.EnvId, layers.Items);
-        var result = mapper.Map<PagedResult<ExperimentLayerVm>>(layers);
+        var result = layers.Select(layer => new ExperimentLayerVm(layer));
 
         foreach (var layer in layers.Items)
         {

@@ -11,4 +11,18 @@ public class GlobalUser : Entity
     public string Name { get; set; }
 
     public ICollection<EndUserCustomizedProperty> CustomizedProperties { get; set; }
+
+    public GlobalUser()
+    {
+    }
+
+    public GlobalUser(EndUser endUser)
+    {
+        WorkspaceId = endUser.WorkspaceId ?? Guid.Empty;
+        EnvId = endUser.EnvId;
+        KeyId = endUser.KeyId;
+        Name = endUser.Name;
+        CustomizedProperties = endUser.CustomizedProperties ?? [];
+        Id = endUser.Id;
+    }
 }
