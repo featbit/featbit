@@ -9,7 +9,7 @@ public class DefaultJwtBearerEvents(IMcpAuthorizationStore mcpStore) : JwtBearer
 {
     public override async Task TokenValidated(TokenValidatedContext context)
     {
-        if (IsMcpToken(context))
+        if (context.Principal.IsFromMcpToken())
         {
             await ValidateMcpTokenAsync(context);
         }
@@ -40,12 +40,5 @@ public class DefaultJwtBearerEvents(IMcpAuthorizationStore mcpStore) : JwtBearer
         {
             context.Fail("MCP token is expired or unknown.");
         }
-    }
-
-    private static bool IsMcpToken(TokenValidatedContext context)
-    {
-        var tokenType = context.Principal?.FindFirst(McpClaimTypes.TokenType)?.Value;
-
-        return tokenType == McpClaimTypes.McpTokenType;
     }
 }

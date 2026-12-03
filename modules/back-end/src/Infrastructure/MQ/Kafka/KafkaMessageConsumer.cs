@@ -96,7 +96,7 @@ public partial class KafkaMessageConsumer : BackgroundService
             {
                 try
                 {
-                    if (consumeResult != null)
+                    if (consumeResult is { IsPartitionEOF: false })
                     {
                         // store offset manually
                         _consumer.StoreOffset(consumeResult);
