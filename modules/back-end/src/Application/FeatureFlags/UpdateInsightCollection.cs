@@ -20,6 +20,22 @@ public class UpdateInsightCollection : UpdateInsightCollectionPayload, IRequest<
     public Guid EnvId { get; set; }
 
     public string Key { get; set; }
+
+    public UpdateInsightCollection(
+        Guid workspaceId,
+        Guid orgId,
+        Guid envId,
+        string key,
+        UpdateInsightCollectionPayload payload)
+    {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        EnvId = envId;
+        Key = key;
+
+        Enabled = payload.Enabled;
+        Comment = payload.Comment;
+    }
 }
 
 public class UpdateInsightCollectionHandler(
@@ -27,7 +43,7 @@ public class UpdateInsightCollectionHandler(
     ICurrentUser currentUser,
     IPublisher publisher) : IRequestHandler<UpdateInsightCollection, Guid>
 {
-    public async Task<Guid> Handle(UpdateInsightCollection request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(UpdateInsightCollection request, CancellationToken cancellationToken)
     {
         var flag = await service.GetAsync(request.EnvId, request.Key);
 

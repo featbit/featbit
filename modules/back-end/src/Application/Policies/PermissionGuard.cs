@@ -1,51 +1,45 @@
+#nullable enable
 using Application.Bases.Exceptions;
-using Domain.AuditLogs;
-using Domain.FeatureFlags;
 using Domain.Policies;
-using Domain.Segments;
-using Domain.SemanticPatch;
+using Domain.Resources;
 
 namespace Application.Policies;
 
-public class PermissionGuard(IResourceService resourceService) : IPermissionGuard
+internal static class PermissionGuard
 {
-    public Task EnsureFlagChangeAllowedAsync(FeatureFlag flag, DataChange change, PolicyStatement[] permissions) =>
-        EnsureAllowedAsync(
-            FlagComparer.Compare(change).Select(instruction => instruction.Permission),
-            permissions,
-            () => resourceService.GetFlagRnAsync(flag.EnvId, flag.Key)
-        );
-
-    public Task EnsureSegmentChangeAllowedAsync(Segment segment, DataChange change, PolicyStatement[] permissions) =>
-        EnsureAllowedAsync(
-            SegmentComparer.Compare(change).Select(instruction => instruction.Permission),
-            permissions,
-            () => resourceService.GetSegmentRnAsync(segment.EnvId, segment.Id)
-        );
-
-    private static async Task EnsureAllowedAsync(
+    internal static async Task EnsureAllowedAsync(
+        Guid organizationId,
         IEnumerable<string> instructionPermissions,
         PolicyStatement[] policies,
-        Func<Task<string>> resourceNameFactory)
+        Func<Task<PermissionTarget?>> targetResolver)
     {
+        var permissionTarget = await ResolveAccessibleTargetAsync(organizationId, targetResolver);
+
         var requiredPermissions = instructionPermissions
             .Where(permission => !string.IsNullOrEmpty(permission))
             .ToHashSet();
 
-        if (requiredPermissions.Count == 0)
+        if (requiredPermissions.Any(permission => !PolicyHelper.IsAllowed(policies, permissionTarget.Rn, permission)))
         {
-            return;
+            throw new ForbiddenException();
         }
+    }
 
-        var rn = await resourceNameFactory();
-        if (string.IsNullOrEmpty(rn))
+    internal static async Task<PermissionTarget> ResolveAccessibleTargetAsync(
+        Guid organizationId,
+        Func<Task<PermissionTarget?>> targetResolver)
+    {
+        if (organizationId == Guid.Empty)
         {
             throw new ForbiddenException();
         }
 
-        if (requiredPermissions.Any(permission => !PolicyHelper.IsAllowed(policies, rn, permission)))
+        var permissionTarget = await targetResolver();
+        if (string.IsNullOrWhiteSpace(permissionTarget?.Rn) || permissionTarget.OrganizationId != organizationId)
         {
             throw new ForbiddenException();
         }
+
+        return permissionTarget;
     }
 }

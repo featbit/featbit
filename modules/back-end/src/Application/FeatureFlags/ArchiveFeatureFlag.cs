@@ -13,6 +13,16 @@ public class ArchiveFeatureFlag : ResourceChangeRequest, IRequest<bool>
     public Guid EnvId { get; set; }
 
     public string Key { get; set; }
+
+    public ArchiveFeatureFlag(Guid workspaceId, Guid orgId, Guid envId, string key, ResourceChangeRequest payload = null)
+    {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        EnvId = envId;
+        Key = key;
+
+        Comment = payload?.Comment ?? string.Empty;
+    }
 }
 
 public class ArchiveFeatureFlagHandler : IRequestHandler<ArchiveFeatureFlag, bool>
@@ -31,7 +41,7 @@ public class ArchiveFeatureFlagHandler : IRequestHandler<ArchiveFeatureFlag, boo
         _publisher = publisher;
     }
 
-    public async Task<bool> Handle(ArchiveFeatureFlag request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(ArchiveFeatureFlag request, CancellationToken cancellationToken)
     {
         var flag = await _service.GetAsync(request.EnvId, request.Key);
         if (flag.IsArchived)

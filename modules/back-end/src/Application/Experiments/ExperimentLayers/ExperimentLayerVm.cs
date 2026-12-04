@@ -1,3 +1,5 @@
+using Domain.Experiments;
+
 namespace Application.Experiments.ExperimentLayers;
 
 public class ExperimentLayerVm
@@ -23,6 +25,23 @@ public class ExperimentLayerVm
     public ICollection<ExperimentLayerRunVm> ExperimentRuns { get; set; }
 
     public ExperimentLayerAllocationVm AllocationSummary { get; set; }
+
+    public ExperimentLayerVm()
+    {
+    }
+
+    public ExperimentLayerVm(ExperimentLayer layer)
+    {
+        Id = layer.Id;
+        EnvId = layer.EnvId;
+        Name = layer.Name;
+        Key = layer.Key;
+        Description = layer.Description;
+        AssignmentUnitSelector = layer.AssignmentUnitSelector;
+        Status = layer.Status;
+        CreatedAt = layer.CreatedAt;
+        UpdatedAt = layer.UpdatedAt;
+    }
 }
 
 public class ExperimentLayerRunVm

@@ -17,4 +17,19 @@ public class OrganizationVm
     public OrganizationPermissions DefaultPermissions { get; set; }
     
     public OrganizationSetting Settings { get; set; }
+
+    public OrganizationVm()
+    {
+    }
+
+    public OrganizationVm(Organization organization)
+    {
+        Id = organization.Id.ToString();
+        Name = organization.Name;
+        Key = organization.Key;
+        Initialized = organization.Initialized;
+        License = organization.License;
+        DefaultPermissions = organization.DefaultPermissions ?? new OrganizationPermissions();
+        Settings = organization.Settings ?? new OrganizationSetting();
+    }
 }

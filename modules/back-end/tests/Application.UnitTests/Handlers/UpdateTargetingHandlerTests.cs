@@ -1,17 +1,17 @@
 using Application.Bases.Exceptions;
 using Application.FeatureFlags;
-using Application.Policies;
 using Application.Services;
 using Application.Users;
 using Domain.FeatureFlags;
 using Domain.Policies;
 using Domain.Resources;
-using MediatR;
+using Mediator;
 
 namespace Application.UnitTests.Handlers;
 
 public class UpdateTargetingHandlerTests
 {
+    private static readonly Guid OrganizationId = Guid.NewGuid();
     private static FeatureFlag NewFlag()
     {
         var on = new Variation { Id = "v-on", Name = "On", Value = "true" };
@@ -53,18 +53,18 @@ public class UpdateTargetingHandlerTests
     private static UpdateTargetingHandler BuildSut(
         FeatureFlag flag,
         Mock<IFeatureFlagService> flagService,
-        Mock<IResourceService> resourceService,
+        Mock<IPermissionTargetResolver> targetResolver,
         Mock<IPublisher> publisher)
     {
         flagService.Setup(x => x.GetAsync(flag.EnvId, flag.Key)).ReturnsAsync(flag);
-        resourceService.Setup(x => x.GetFlagRnAsync(flag.EnvId, flag.Key)).ReturnsAsync("flag/*");
+        targetResolver.Setup(x => x.ResolveFlagAsync(flag.EnvId, flag.Key)).ReturnsAsync(new PermissionTarget("flag/*", OrganizationId));
 
         var currentUser = new Mock<ICurrentUser>();
         currentUser.SetupGet(x => x.Id).Returns(Guid.NewGuid());
 
         return new UpdateTargetingHandler(
             flagService.Object,
-            new PermissionGuard(resourceService.Object),
+            new FlagPermissionGuard(targetResolver.Object),
             currentUser.Object,
             publisher.Object);
     }
@@ -74,6 +74,7 @@ public class UpdateTargetingHandlerTests
         string disabledVariationId,
         PolicyStatement[] permissions) =>
         new(
+            Guid.Empty,
             Guid.NewGuid(),
             flag.EnvId,
             flag.Key,
@@ -82,23 +83,23 @@ public class UpdateTargetingHandlerTests
                 Revision = flag.Revision,
                 Targeting = NewTargeting(flag, disabledVariationId)
             },
-            permissions);
+            permissions) { OrgId = OrganizationId };
 
     [Fact]
     public async Task Handle_OffVariationChangedWithoutPermission_ThrowsForbidden()
     {
         var flag = NewFlag();
         var flagService = new Mock<IFeatureFlagService>();
-        var resourceService = new Mock<IResourceService>();
+        var targetResolver = new Mock<IPermissionTargetResolver>();
         var publisher = new Mock<IPublisher>();
-        var sut = BuildSut(flag, flagService, resourceService, publisher);
+        var sut = BuildSut(flag, flagService, targetResolver, publisher);
         var request = NewRequest(
             flag,
             "v-on",
             Allow(Permissions.UpdateFlagDefaultRule));
 
         await Assert.ThrowsAsync<ForbiddenException>(
-            () => sut.Handle(request, CancellationToken.None));
+            async () => await sut.Handle(request, CancellationToken.None));
 
         flagService.Verify(x => x.UpdateAsync(It.IsAny<FeatureFlag>()), Times.Never);
         publisher.Verify(
@@ -111,9 +112,9 @@ public class UpdateTargetingHandlerTests
     {
         var flag = NewFlag();
         var flagService = new Mock<IFeatureFlagService>();
-        var resourceService = new Mock<IResourceService>();
+        var targetResolver = new Mock<IPermissionTargetResolver>();
         var publisher = new Mock<IPublisher>();
-        var sut = BuildSut(flag, flagService, resourceService, publisher);
+        var sut = BuildSut(flag, flagService, targetResolver, publisher);
         var request = NewRequest(
             flag,
             "v-on",

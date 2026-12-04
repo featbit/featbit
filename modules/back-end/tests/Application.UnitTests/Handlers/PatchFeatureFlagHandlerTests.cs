@@ -1,13 +1,12 @@
 using Domain.Targeting;
 using Application.FeatureFlags;
-using Application.Policies;
 using Application.Services;
 using Application.Users;
 using Domain.AuditLogs;
 using Domain.FeatureFlags;
 using Domain.Policies;
 using Domain.Resources;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson;
 using Microsoft.AspNetCore.JsonPatch.SystemTextJson.Operations;
 
@@ -15,6 +14,7 @@ namespace Application.UnitTests.Handlers;
 
 public class PatchFeatureFlagHandlerTests
 {
+    private static readonly Guid OrganizationId = Guid.NewGuid();
     private static FeatureFlag NewFlag()
     {
         var on = new Variation { Id = "v-on", Name = "On", Value = "true" };
@@ -53,13 +53,13 @@ public class PatchFeatureFlagHandlerTests
         var operatorId = Guid.NewGuid();
         currentUser.SetupGet(x => x.Id).Returns(operatorId);
         var publisher = new Mock<IPublisher>();
-        var resourceService = new Mock<IResourceService>();
-        resourceService.Setup(x => x.GetFlagRnAsync(It.IsAny<Guid>(), It.IsAny<string>())).ReturnsAsync("flag/*");
-        var sut = new PatchFeatureFlagHandler(service.Object, new PermissionGuard(resourceService.Object), currentUser.Object, publisher.Object);
+        var targetResolver = new Mock<IPermissionTargetResolver>();
+        targetResolver.Setup(x => x.ResolveFlagAsync(It.IsAny<Guid>(), It.IsAny<string>())).ReturnsAsync(new PermissionTarget("flag/*", OrganizationId));
+        var sut = new PatchFeatureFlagHandler(service.Object, new FlagPermissionGuard(targetResolver.Object), currentUser.Object, publisher.Object);
 
         var patch = new JsonPatchDocument<FeatureFlag>();
         patch.Replace(x => x.Description, "patched");
-        var request = new PatchFeatureFlag { EnvId = Guid.NewGuid(), Key = "flag", Patch = patch, Permissions = AllowAll() };
+        var request = new PatchFeatureFlag { OrgId = OrganizationId, EnvId = Guid.NewGuid(), Key = "flag", Patch = patch, Permissions = AllowAll() };
 
         var result = await sut.Handle(request, CancellationToken.None);
 
@@ -77,22 +77,23 @@ public class PatchFeatureFlagHandlerTests
     }
 
     [Fact]
-    public async Task Handle_InvalidPatchPath_ReturnsFailureWithoutPersisting()
+    public async Task Handle_MissingArrayItem_ReturnsFailureWithoutPersisting()
     {
         var flag = NewFlag();
         var service = new Mock<IFeatureFlagService>();
         service.Setup(x => x.GetAsync(It.IsAny<Guid>(), It.IsAny<string>())).ReturnsAsync(flag);
         var publisher = new Mock<IPublisher>();
-        var sut = new PatchFeatureFlagHandler(service.Object, new PermissionGuard(Mock.Of<IResourceService>()), Mock.Of<ICurrentUser>(), publisher.Object);
+        var targetResolver = Mock.Of<IPermissionTargetResolver>();
+        var sut = new PatchFeatureFlagHandler(service.Object, new FlagPermissionGuard(targetResolver), Mock.Of<ICurrentUser>(), publisher.Object);
 
-        // op against a non-existent path produces a JsonPatchError when applied
+        // An allowed path with a missing array item still fails when the patch is applied.
         var patch = new JsonPatchDocument<FeatureFlag>();
         patch.Operations.Add(new Operation<FeatureFlag>
         {
             op = "remove",
-            path = "/nonexistent"
+            path = "/rules/0"
         });
-        var request = new PatchFeatureFlag { EnvId = Guid.NewGuid(), Key = "flag", Patch = patch };
+        var request = new PatchFeatureFlag { OrgId = OrganizationId, EnvId = Guid.NewGuid(), Key = "flag", Patch = patch };
 
         var result = await sut.Handle(request, CancellationToken.None);
 

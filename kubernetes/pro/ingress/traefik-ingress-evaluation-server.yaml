@@ -4,10 +4,10 @@ metadata:
   name: evaluation-server-route
   namespace: featbit
   annotations:
-    kubernetes.io/ingress.class: traefik
     traefik.ingress.kubernetes.io/router.entrypoints: web, websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
+  ingressClassName: traefik
   rules:
     - host: featbit-eval.local
       http:
@@ -17,5 +17,5 @@ spec:
             backend:
               service:
                 name: evaluation-server
-                port: 
+                port:
                   number: 5100

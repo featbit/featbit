@@ -35,12 +35,14 @@ public class UpdateTargeting : UpdateTargetingPayload, IRequest<Guid>
     public PolicyStatement[] Permissions { get; set; }
 
     public UpdateTargeting(
+        Guid workspaceId,
         Guid orgId,
         Guid envId,
         string key,
         UpdateTargetingPayload payload,
         PolicyStatement[] permissions)
     {
+        WorkspaceId = workspaceId;
         OrgId = orgId;
         EnvId = envId;
         Key = key;
@@ -62,12 +64,12 @@ public class UpdateTargetingValidator : AbstractValidator<UpdateTargeting>
 
 public class UpdateTargetingHandler(
     IFeatureFlagService flagService,
-    IPermissionGuard permissionGuard,
+    FlagPermissionGuard flagGuard,
     ICurrentUser currentUser,
     IPublisher publisher)
     : IRequestHandler<UpdateTargeting, Guid>
 {
-    public async Task<Guid> Handle(UpdateTargeting request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(UpdateTargeting request, CancellationToken cancellationToken)
     {
         var flag = await flagService.GetAsync(request.EnvId, request.Key);
         if (!flag.Revision.Equals(request.Revision))
@@ -79,7 +81,7 @@ public class UpdateTargetingHandler(
 
         var dataChange = flag.UpdateTargeting(request.Targeting, currentUser.Id);
 
-        await permissionGuard.EnsureFlagChangeAllowedAsync(flag, dataChange, request.Permissions);
+        await flagGuard.EnsureChangeAllowedAsync(request.OrgId, flag, dataChange, request.Permissions);
 
         await flagService.UpdateAsync(flag);
 

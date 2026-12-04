@@ -69,20 +69,18 @@ public class CreateFlagScheduleHandlerTests
         return (sut, flagSvc, licenseSvc, schedSvc, crSvc, draftSvc);
     }
 
-    private static CreateFlagSchedule BuildRequest(FeatureFlag flag, bool withChangeRequest) => new()
-    {
-        WorkspaceId = Guid.NewGuid(),
-        OrgId = Guid.NewGuid(),
-        EnvId = flag.EnvId,
-        Revision = flag.Revision,
-        Key = flag.Key,
-        Targeting = NewTargeting(flag),
-        Title = "schedule",
-        ScheduledTime = DateTime.UtcNow.AddHours(1),
-        WithChangeRequest = withChangeRequest,
-        Reason = "reason",
-        Reviewers = new[] { Guid.NewGuid() }
-    };
+    private static CreateFlagSchedule BuildRequest(FeatureFlag flag, bool withChangeRequest) => new(
+        Guid.NewGuid(), Guid.NewGuid(), flag.EnvId, flag.Key,
+        new CreateFlagSchedulePayload
+        {
+            Revision = flag.Revision,
+            Targeting = NewTargeting(flag),
+            Title = "schedule",
+            ScheduledTime = DateTime.UtcNow.AddHours(1),
+            WithChangeRequest = withChangeRequest,
+            Reason = "reason",
+            Reviewers = new[] { Guid.NewGuid() }
+        });
 
     [Fact]
     public async Task Handle_RevisionMismatch_ThrowsConflictAndDoesNotPersistAnything()
@@ -92,7 +90,7 @@ public class CreateFlagScheduleHandlerTests
         var request = BuildRequest(flag, withChangeRequest: false);
         request.Revision = Guid.NewGuid(); // mismatch
 
-        await Assert.ThrowsAsync<ConflictException>(() => sut.Handle(request, CancellationToken.None));
+        await Assert.ThrowsAsync<ConflictException>(async () => await sut.Handle(request, CancellationToken.None));
 
         draftSvc.Verify(x => x.AddOneAsync(It.IsAny<FlagDraft>()), Times.Never);
         schedSvc.Verify(x => x.AddOneAsync(It.IsAny<FlagSchedule>()), Times.Never);
@@ -137,7 +135,7 @@ public class CreateFlagScheduleHandlerTests
             .ReturnsAsync(false);
 
         var ex = await Assert.ThrowsAsync<BusinessException>(
-            () => sut.Handle(request, CancellationToken.None));
+            async () => await sut.Handle(request, CancellationToken.None));
 
         Assert.Equal(ErrorCodes.Unauthorized, ex.Message);
 

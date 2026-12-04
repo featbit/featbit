@@ -32,4 +32,24 @@ public class WebhookVm
     public LastDelivery LastDelivery { get; set; }
 
     public UserVm Creator { get; set; }
+
+    public WebhookVm()
+    {
+    }
+
+    public WebhookVm(Webhook webhook)
+    {
+        Id = webhook.Id;
+        Name = webhook.Name;
+        Url = webhook.Url;
+        Scopes = webhook.Scopes ?? [];
+        Events = webhook.Events ?? [];
+        Headers = webhook.Headers ?? [];
+        PayloadTemplateType = webhook.PayloadTemplateType;
+        PayloadTemplate = webhook.PayloadTemplate;
+        Secret = webhook.Secret;
+        IsActive = webhook.IsActive;
+        PreventEmptyPayloads = webhook.PreventEmptyPayloads;
+        LastDelivery = webhook.LastDelivery;
+    }
 }

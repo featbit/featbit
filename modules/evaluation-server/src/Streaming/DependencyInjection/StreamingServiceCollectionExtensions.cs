@@ -36,9 +36,11 @@ public static class StreamingServiceCollectionExtensions
         // request validator
         services.AddSingleton<IRequestValidator, RequestValidator>();
 
-        // services
+        // domain services
+        services.AddDomainServices();
+
+        // streaming services
         services
-            .AddEvaluator()
             .AddTransient<IDataSyncService, DataSyncService>()
             .AddTransient<IAdminService, AdminService>();
 

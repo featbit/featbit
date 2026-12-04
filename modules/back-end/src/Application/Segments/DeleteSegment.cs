@@ -12,6 +12,15 @@ public class DeleteSegment : ResourceChangeRequest, IRequest<bool>
     public Guid OrgId { get; set; }
 
     public Guid Id { get; set; }
+
+    public DeleteSegment(Guid workspaceId, Guid orgId, Guid id, ResourceChangeRequest payload = null)
+    {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        Id = id;
+
+        Comment = payload?.Comment ?? string.Empty;
+    }
 }
 
 public class DeleteSegmentHandler : IRequestHandler<DeleteSegment, bool>
@@ -27,7 +36,7 @@ public class DeleteSegmentHandler : IRequestHandler<DeleteSegment, bool>
         _publisher = publisher;
     }
 
-    public async Task<bool> Handle(DeleteSegment request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(DeleteSegment request, CancellationToken cancellationToken)
     {
         var segment = await _service.GetAsync(request.Id);
         if (!segment.IsArchived)

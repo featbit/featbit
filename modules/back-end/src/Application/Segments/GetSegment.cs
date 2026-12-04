@@ -4,20 +4,20 @@ namespace Application.Segments;
 
 public class GetSegment : IRequest<Segment>
 {
+    public Guid OrgId { get; set; }
+
+    public Guid EnvId { get; set; }
+
     public Guid Id { get; set; }
 }
 
-public class GetSegmentHandler : IRequestHandler<GetSegment, Segment>
+public class GetSegmentHandler(ISegmentService segmentService, SegmentPermissionGuard segmentGuard)
+    : IRequestHandler<GetSegment, Segment>
 {
-    private readonly ISegmentService _service;
-
-    public GetSegmentHandler(ISegmentService service)
+    public async ValueTask<Segment> Handle(GetSegment request, CancellationToken cancellationToken)
     {
-        _service = service;
-    }
+        await segmentGuard.EnsureInOrganizationAsync(request.OrgId, request.EnvId, request.Id);
 
-    public async Task<Segment> Handle(GetSegment request, CancellationToken cancellationToken)
-    {
-        return await _service.GetAsync(request.Id);
+        return await segmentService.GetAsync(request.Id);
     }
 }
