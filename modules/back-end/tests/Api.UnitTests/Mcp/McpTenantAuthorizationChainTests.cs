@@ -10,7 +10,7 @@ using Domain.Policies;
 using Domain.Resources;
 using Domain.Users;
 using Domain.Workspaces;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Linq.Expressions;
