@@ -41,7 +41,7 @@ public static class StreamingServiceCollectionExtensions
         services
             .AddEvaluator()
             .AddSingleton<EndUserDeduplicator>()
-            .AddTransient<IReportEndUserService, ReportEndUserService>()
+            .AddTransient<IEndUserReporter, EndUserReporter>()
             .AddTransient<IDataSyncService, DataSyncService>()
             .AddTransient<IAdminService, AdminService>();
 

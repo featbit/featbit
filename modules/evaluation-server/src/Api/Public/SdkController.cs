@@ -10,7 +10,7 @@ namespace Api.Public;
 
 [Route("api/public/sdk")]
 [EnableRateLimiting(RateLimitingPolicies.Sdk)]
-public class SdkController(IDataSyncService dataSyncService, IReportEndUserService reportEndUserService) : ApiControllerBase
+public class SdkController(IDataSyncService dataSyncService, IEndUserReporter endUserReporter) : ApiControllerBase
 {
     [HttpGet("server/latest-all")]
     [Authorize(SecretPolicies.ServerOnly)]
@@ -42,7 +42,8 @@ public class SdkController(IDataSyncService dataSyncService, IReportEndUserServi
 
         var payload = await dataSyncService.GetClientSdkPayloadAsync(EnvId, endUser, timestamp);
 
-        await reportEndUserService.ReportEndUserAndMauAsync(EnvId, endUser);
+        // report end user
+        await endUserReporter.ReportAsync(EnvId, endUser);
 
         if (payload.IsEmpty())
         {

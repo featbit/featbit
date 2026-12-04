@@ -7,7 +7,7 @@ using Streaming.Services;
 
 namespace Streaming.Messages;
 
-public class DataSyncMessageHandler(IReportEndUserService reportEndUserService, IDataSyncService service) : IMessageHandler
+public class DataSyncMessageHandler(IEndUserReporter endUserReporter, IDataSyncService service) : IMessageHandler
 {
     public string Type => MessageTypes.DataSync;
 
@@ -34,7 +34,8 @@ public class DataSyncMessageHandler(IReportEndUserService reportEndUserService, 
             // attach client-side sdk EndUser
             connection.AttachUser(user);
 
-            await reportEndUserService.ReportEndUserAndMauAsync(connection.EnvId, user);
+            // report end user
+            await endUserReporter.ReportAsync(connection.EnvId, user);
         }
 
         var payload = await service.GetPayloadAsync(connectionContext, ctx.Data);

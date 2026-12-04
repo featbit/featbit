@@ -1,18 +1,19 @@
-﻿using Domain.EndUsers;
+using Domain.EndUsers;
 using Domain.Messages;
 using Domain.Usages;
 
 namespace Streaming.Services;
 
-public class ReportEndUserService(IMessageProducer producer, EndUserDeduplicator endUserDeduplicator) : IReportEndUserService
+public class EndUserReporter(IMessageProducer producer, EndUserDeduplicator endUserDeduplicator) : IEndUserReporter
 {
-    public async Task ReportEndUserAndMauAsync(Guid envId, EndUser user)
+    public async Task ReportAsync(Guid envId, EndUser user)
     {
-        var usage = new InsightUsage(envId);
-        usage.AddUser(user.KeyId);
         var reportEndUser = endUserDeduplicator.TryMarkAsReported(envId, user.KeyId)
             ? producer.PublishAsync(Topics.EndUser, new EndUserMessage(envId, user))
             : Task.CompletedTask;
+
+        var usage = new InsightUsage(envId);
+        usage.AddUser(user.KeyId);
 
         await Task.WhenAll(reportEndUser, producer.PublishAsync(Topics.Usage, usage));
     }

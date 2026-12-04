@@ -23,7 +23,7 @@ public class DataSyncMessageHandlerTests
         var service = new Mock<IDataSyncService>();
         service.Setup(s => s.GetPayloadAsync(connection, It.IsAny<JsonElement>())).ReturnsAsync(new { });
         using var deduplicator = new EndUserDeduplicator();
-        var handler = new DataSyncMessageHandler(new ReportEndUserService(producer.Object, deduplicator), service.Object);
+        var handler = new DataSyncMessageHandler(new EndUserReporter(producer.Object, deduplicator), service.Object);
 
         foreach (var key in new[] { "user-a", "user-b" })
         {
