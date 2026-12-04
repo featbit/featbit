@@ -10,7 +10,7 @@ namespace Api.Public;
 
 [Route("api/public/sdk")]
 [EnableRateLimiting(RateLimitingPolicies.Sdk)]
-public class SdkController(IDataSyncService dataSyncService, IEndUserReporter endUserReporter) : ApiControllerBase
+public class SdkController(IDataSyncService dataSyncService, EndUserReporter endUserReporter) : ApiControllerBase
 {
     [HttpGet("server/latest-all")]
     [Authorize(SecretPolicies.ServerOnly)]

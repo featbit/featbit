@@ -1,5 +1,4 @@
 using Domain;
-using Domain.EndUsers;
 using Domain.Secrets;
 using Domain.Messages;
 using Infrastructure;
@@ -37,11 +36,11 @@ public static class StreamingServiceCollectionExtensions
         // request validator
         services.AddSingleton<IRequestValidator, RequestValidator>();
 
-        // services
+        // domain services
+        services.AddDomainServices();
+
+        // streaming services
         services
-            .AddEvaluator()
-            .AddSingleton<EndUserDeduplicator>()
-            .AddTransient<IEndUserReporter, EndUserReporter>()
             .AddTransient<IDataSyncService, DataSyncService>()
             .AddTransient<IAdminService, AdminService>();
 

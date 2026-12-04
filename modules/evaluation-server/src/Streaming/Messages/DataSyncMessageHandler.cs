@@ -7,7 +7,7 @@ using Streaming.Services;
 
 namespace Streaming.Messages;
 
-public class DataSyncMessageHandler(IEndUserReporter endUserReporter, IDataSyncService service) : IMessageHandler
+public class DataSyncMessageHandler(EndUserReporter endUserReporter, IDataSyncService service) : IMessageHandler
 {
     public string Type => MessageTypes.DataSync;
 
