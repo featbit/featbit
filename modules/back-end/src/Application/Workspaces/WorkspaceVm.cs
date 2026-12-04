@@ -13,4 +13,17 @@ public class WorkspaceVm
     public string License { get; set; }
 
     public SsoConfig Sso { get; set; }
+
+    public WorkspaceVm()
+    {
+    }
+
+    public WorkspaceVm(Workspace workspace)
+    {
+        Id = workspace.Id.ToString();
+        Name = workspace.Name;
+        Key = workspace.Key;
+        License = workspace.License;
+        Sso = workspace.Sso;
+    }
 }

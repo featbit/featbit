@@ -1,3 +1,5 @@
+using Domain.Experiments;
+
 namespace Application.Experiments.ExperimentMetrics;
 
 public class ExperimentMetricVm
@@ -25,6 +27,25 @@ public class ExperimentMetricVm
     public DateTime UpdatedAt { get; set; }
 
     public ICollection<ExperimentMetricUsageVm> ExperimentUsage { get; set; } = [];
+
+    public ExperimentMetricVm()
+    {
+    }
+
+    public ExperimentMetricVm(ExperimentMetric metric)
+    {
+        Id = metric.Id;
+        EnvId = metric.EnvId;
+        Name = metric.Name;
+        Key = metric.Key;
+        EventName = metric.EventName;
+        Description = metric.Description;
+        MetricType = metric.MetricType;
+        MetricAgg = metric.MetricAgg;
+        Status = metric.Status;
+        CreatedAt = metric.CreatedAt;
+        UpdatedAt = metric.UpdatedAt;
+    }
 }
 
 public class ExperimentMetricUsageVm

@@ -26,4 +26,21 @@ public class PagedResult<TValue>
         TotalCount = totalCount;
         Items = items;
     }
+
+    /// <summary>
+    /// Projects the items in the current page to a new type.
+    /// </summary>
+    /// <param name="selector">A transform function to apply to each item.</param>
+    /// <typeparam name="TResult">The type of the value returned by selector.</typeparam>
+    /// <returns>A new <see cref="PagedResult{TResult}"/> with the transformed items.</returns>
+    public PagedResult<TResult> Select<TResult>(Func<TValue, TResult> selector)
+    {
+        if (Items == null)
+        {
+            return new PagedResult<TResult>(TotalCount, []);
+        }
+
+        var items = Items.Select(item => item is null ? default : selector(item)).ToArray();
+        return new PagedResult<TResult>(TotalCount, items);
+    }
 }

@@ -13,10 +13,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!--  Any version prior to AutoMapper v15.0 and MediatR v13.0 remains free under their original open-source licenses.   -->
-        <!--  We will remove these dependencies in the future.  -->
-        <PackageReference Include="AutoMapper" />
-        <PackageReference Include="MediatR" />
+        <PackageReference Include="Mediator.Abstractions" />
 
         <PackageReference Include="FluentValidation" />
         <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />

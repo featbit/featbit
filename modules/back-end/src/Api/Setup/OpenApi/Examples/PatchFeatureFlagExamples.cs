@@ -26,32 +26,6 @@ public class PatchFeatureFlagExamples : IOpenApiExamplesProvider
         );
 
         yield return (
-            "Archive the flag",
-            new List<Operation>
-            {
-                new()
-                {
-                    op = "replace",
-                    path = "/isArchived",
-                    value = true
-                }
-            }
-        );
-
-        yield return (
-            "Restore the flag",
-            new List<Operation>
-            {
-                new()
-                {
-                    op = "replace",
-                    path = "/isArchived",
-                    value = false
-                }
-            }
-        );
-
-        yield return (
             "Enable the flag",
             new List<Operation>
             {

@@ -17,4 +17,19 @@ public class PolicyVm
     public IEnumerable<PolicyStatement> Statements { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
+
+    public PolicyVm()
+    {
+    }
+
+    public PolicyVm(Policy policy)
+    {
+        Id = policy.Id.ToString();
+        Name = policy.Name;
+        Key = policy.Key;
+        Type = policy.Type;
+        Description = policy.Description;
+        Statements = policy.Statements ?? [];
+        UpdatedAt = policy.UpdatedAt;
+    }
 }

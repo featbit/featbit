@@ -26,32 +26,6 @@ public class PatchSegmentExamples : IOpenApiExamplesProvider
         );
 
         yield return (
-            "Archive the segment",
-            new List<Operation>
-            {
-                new()
-                {
-                    op = "replace",
-                    path = "/isArchived",
-                    value = true
-                }
-            }
-        );
-
-        yield return (
-            "Restore the segment",
-            new List<Operation>
-            {
-                new()
-                {
-                    op = "replace",
-                    path = "/isArchived",
-                    value = false
-                }
-            }
-        );
-
-        yield return (
             "Add one targeting user to included users",
             new List<Operation>
             {

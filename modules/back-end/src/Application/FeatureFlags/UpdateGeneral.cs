@@ -73,7 +73,7 @@ public class UpdateGeneralHandler(
     IPublisher publisher)
     : IRequestHandler<UpdateGeneral, Guid>
 {
-    public async Task<Guid> Handle(UpdateGeneral request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(UpdateGeneral request, CancellationToken cancellationToken)
     {
         var flag = await service.GetAsync(request.EnvId, request.Key);
         var requestedTags = request.Tags ?? [];
@@ -95,7 +95,7 @@ public class UpdateGeneralHandler(
             tagsChanged ? requestedTags : currentTags,
             currentUser.Id
         );
-        await flagGuard.EnsureFlagChangeAllowedAsync(request.OrgId, flag, dataChange, request.Permissions);
+        await flagGuard.EnsureChangeAllowedAsync(request.OrgId, flag, dataChange, request.Permissions);
         await service.UpdateAsync(flag);
 
         var notification = new OnFeatureFlagChanged(

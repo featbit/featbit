@@ -55,7 +55,7 @@ public class CopyFlagSettingsHandler(
     FlagPermissionGuard flagGuard)
     : IRequestHandler<CopyFlagSettings, bool>
 {
-    public async Task<bool> Handle(CopyFlagSettings request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(CopyFlagSettings request, CancellationToken cancellationToken)
     {
         await envGuard.EnsureAccessAsync(request.OrgId, request.SourceEnvId, request.Permissions);
         await envGuard.EnsureAccessAsync(request.OrgId, request.TargetEnvId, request.Permissions);
@@ -67,7 +67,7 @@ public class CopyFlagSettingsHandler(
         var context = new FlagCopyContext(source, target, relatedSegments, request.Options);
         var dataChange = target.CopySettingsFrom(context, currentUser.Id);
 
-        await flagGuard.EnsureFlagChangeAllowedAsync(request.OrgId, target, dataChange, request.Permissions);
+        await flagGuard.EnsureChangeAllowedAsync(request.OrgId, target, dataChange, request.Permissions);
 
         await flagService.UpdateAsync(target);
 

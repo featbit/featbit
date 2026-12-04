@@ -4,10 +4,10 @@ metadata:
   name: demo-dino-game-vue-route
   namespace: featbit
   annotations:
-    kubernetes.io/ingress.class: traefik
     traefik.ingress.kubernetes.io/router.entrypoints: web, websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
 spec:
+  ingressClassName: traefik
   rules:
     - host: featbit-dino.local
       http:
@@ -17,5 +17,5 @@ spec:
             backend:
               service:
                 name: demo-dino-game-vue
-                port: 
+                port:
                   number: 5173
