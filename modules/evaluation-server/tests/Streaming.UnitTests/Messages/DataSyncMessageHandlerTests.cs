@@ -2,6 +2,7 @@ using System.Text.Json;
 using Domain.EndUsers;
 using Domain.Messages;
 using Domain.Usages;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Streaming.Connections;
 using Streaming.Messages;
@@ -19,9 +20,11 @@ public class DataSyncMessageHandlerTests
         var producer = new Mock<IMessageProducer>();
         var service = new Mock<IDataSyncService>();
         service.Setup(s => s.GetPayloadAsync(connection, It.IsAny<JsonElement>())).ReturnsAsync(new { });
-        using var deduplicator = new EndUserDeduplicator();
-        var handler = new DataSyncMessageHandler(new EndUserReporter(producer.Object, deduplicator), service.Object);
 
+        using var deduplicator = new EndUserDeduplicator();
+        var endUserReporter = new EndUserReporter(producer.Object, deduplicator, NullLogger<EndUserReporter>.Instance);
+
+        var handler = new DataSyncMessageHandler(endUserReporter, service.Object);
         foreach (var key in new[] { "user-a", "user-b" })
         {
             var data = JsonSerializer.SerializeToElement(new { user = new { keyId = key }, timestamp = 0 });
@@ -33,6 +36,7 @@ public class DataSyncMessageHandlerTests
                 u.EnvId == connection.Connection.EnvId && u.EndUsers.Count == 1 && u.EndUsers.Contains(key) &&
                 u.FlagEvaluations == 0 && u.CustomMetrics == 0)), Times.Once);
         }
+
         producer.VerifyNoOtherCalls();
     }
 
@@ -45,10 +49,12 @@ public class DataSyncMessageHandlerTests
         var producer = new Mock<IMessageProducer>();
         var service = new Mock<IDataSyncService>();
         service.Setup(s => s.GetPayloadAsync(connection, It.IsAny<JsonElement>())).ReturnsAsync(new { });
-        using var deduplicator = new EndUserDeduplicator();
-        var handler = new DataSyncMessageHandler(new EndUserReporter(producer.Object, deduplicator), service.Object);
-        var data = JsonSerializer.SerializeToElement(new { timestamp = 0 });
 
+        using var deduplicator = new EndUserDeduplicator();
+        var endUserReporter = new EndUserReporter(producer.Object, deduplicator, NullLogger<EndUserReporter>.Instance);
+
+        var handler = new DataSyncMessageHandler(endUserReporter, service.Object);
+        var data = JsonSerializer.SerializeToElement(new { timestamp = 0 });
         await handler.HandleAsync(new MessageContext(connection, data, CancellationToken.None));
 
         producer.VerifyNoOtherCalls();

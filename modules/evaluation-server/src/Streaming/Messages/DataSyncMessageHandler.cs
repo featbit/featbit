@@ -34,8 +34,8 @@ public class DataSyncMessageHandler(EndUserReporter endUserReporter, IDataSyncSe
             // attach client-side sdk EndUser
             connection.AttachUser(user);
 
-            // report end user
-            await endUserReporter.ReportAsync(connection.EnvId, user);
+            // report end user in background, without awaiting
+            _ = endUserReporter.ReportAsync(connection.EnvId, user);
         }
 
         var payload = await service.GetPayloadAsync(connectionContext, ctx.Data);

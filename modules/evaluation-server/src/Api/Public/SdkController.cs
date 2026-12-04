@@ -42,8 +42,8 @@ public class SdkController(IDataSyncService dataSyncService, EndUserReporter end
 
         var payload = await dataSyncService.GetClientSdkPayloadAsync(EnvId, endUser, timestamp);
 
-        // report end user
-        await endUserReporter.ReportAsync(EnvId, endUser);
+        // report end user in background, without awaiting
+        _ = endUserReporter.ReportAsync(EnvId, endUser);
 
         if (payload.IsEmpty())
         {
