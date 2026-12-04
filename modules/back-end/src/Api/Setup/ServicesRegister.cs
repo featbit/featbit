@@ -4,6 +4,7 @@ using Api.Authentication.OpenIdConnect;
 using Api.Authorization;
 using Api.Mcp;
 using Api.Setup.OpenApi;
+using Application.Bases.Behaviours;
 using Application.Services;
 using Domain.Workspaces;
 using Domain.Policies;
@@ -71,7 +72,18 @@ public static class ServicesRegister
         builder.Services.AddInfrastructureServices(builder.Configuration);
         builder.Services.AddApplicationServices(builder.Configuration);
 
+        // mediator: handlers live in Application; Mediator.SourceGenerator generates the mediator here.
+        // Handlers depend on scoped services, so they are transient, as they were with MediatR.
+        builder.Services.AddMediator(options =>
+        {
+            options.Assemblies = [typeof(Application.ApplicationConsts)];
+            options.ServiceLifetime = ServiceLifetime.Transient;
+            options.NotificationPublisherType = typeof(SequentialNotificationPublisher);
+            options.PipelineBehaviors = [typeof(ValidationBehaviour<,>)];
+        });
+
         // authentication
+        builder.Services.AddRefreshTokenCookies(builder.Configuration);
         var jwtOptions = JwtOptionsBuilder.Build(builder.Configuration);
         builder.Services.AddSingleton(jwtOptions);
         builder.Services.AddScoped<DefaultJwtBearerEvents>();
@@ -123,6 +135,7 @@ public static class ServicesRegister
         LicenseVerifier.ImportPublicKey(builder.Configuration["PublicKey"]);
         builder.Services.AddTransient<ILicenseService, LicenseService>();
         builder.Services.AddScoped<IRequestPermissions, RequestPermissions>();
+        builder.Services.AddScoped<IOrganizationPermissions, OrganizationPermissions>();
         builder.Services.AddScoped<IPermissionChecker, DefaultPermissionChecker>();
         builder.Services.AddScoped<IAuthorizationHandler, PermissionRequirementHandler>();
         builder.Services.AddScoped<IAuthorizationHandler, LicenseRequirementHandler>();

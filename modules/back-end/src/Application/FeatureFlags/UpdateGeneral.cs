@@ -37,11 +37,15 @@ public class UpdateGeneral : UpdateGeneralPayload, IRequest<Guid>
     public PolicyStatement[] Permissions { get; set; }
 
     public UpdateGeneral(
+        Guid workspaceId,
+        Guid orgId,
         Guid envId,
         string key,
         UpdateGeneralPayload payload,
         PolicyStatement[] permissions)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         EnvId = envId;
         Key = key;
         Name = payload.Name;
@@ -64,12 +68,12 @@ public class UpdateGeneralValidator : AbstractValidator<UpdateGeneral>
 
 public class UpdateGeneralHandler(
     IFeatureFlagService service,
-    IPermissionGuard permissionGuard,
+    FlagPermissionGuard flagGuard,
     ICurrentUser currentUser,
     IPublisher publisher)
     : IRequestHandler<UpdateGeneral, Guid>
 {
-    public async Task<Guid> Handle(UpdateGeneral request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(UpdateGeneral request, CancellationToken cancellationToken)
     {
         var flag = await service.GetAsync(request.EnvId, request.Key);
         var requestedTags = request.Tags ?? [];
@@ -81,6 +85,7 @@ public class UpdateGeneralHandler(
 
         if (!nameChanged && !descriptionChanged && !tagsChanged)
         {
+            await flagGuard.EnsureInOrganizationAsync(request.OrgId, flag);
             return flag.Revision;
         }
 
@@ -90,7 +95,7 @@ public class UpdateGeneralHandler(
             tagsChanged ? requestedTags : currentTags,
             currentUser.Id
         );
-        await permissionGuard.EnsureFlagChangeAllowedAsync(flag, dataChange, request.Permissions);
+        await flagGuard.EnsureChangeAllowedAsync(request.OrgId, flag, dataChange, request.Permissions);
         await service.UpdateAsync(flag);
 
         var notification = new OnFeatureFlagChanged(

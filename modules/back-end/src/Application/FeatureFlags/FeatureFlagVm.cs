@@ -34,4 +34,23 @@ public class FeatureFlagVm
     public ICollection<string> Tags { get; set; }
 
     public LastChangeVm LastChange { get; set; }
+
+    public FeatureFlagVm()
+    {
+    }
+
+    public FeatureFlagVm(FeatureFlag flag)
+    {
+        Id = flag.Id;
+        Name = flag.Name;
+        Description = flag.Description;
+        Key = flag.Key;
+        IsEnabled = flag.IsEnabled;
+        VariationType = flag.VariationType;
+        Variations = flag.Variations ?? [];
+        CreatedAt = flag.CreatedAt;
+        UpdatedAt = flag.UpdatedAt;
+        Serves = flag.Serves();
+        Tags = flag.Tags ?? [];
+    }
 }

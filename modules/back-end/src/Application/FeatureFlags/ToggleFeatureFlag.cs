@@ -15,6 +15,23 @@ public class ToggleFeatureFlag : ResourceChangeRequest, IRequest<Guid>
     public string Key { get; set; }
 
     public bool Status { get; set; }
+
+    public ToggleFeatureFlag(
+        Guid workspaceId,
+        Guid orgId,
+        Guid envId,
+        string key,
+        bool status,
+        ResourceChangeRequest payload = null)
+    {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        EnvId = envId;
+        Key = key;
+        Status = status;
+
+        Comment = payload?.Comment ?? string.Empty;
+    }
 }
 
 public class ToggleFeatureFlagHandler : IRequestHandler<ToggleFeatureFlag, Guid>
@@ -33,7 +50,7 @@ public class ToggleFeatureFlagHandler : IRequestHandler<ToggleFeatureFlag, Guid>
         _publisher = publisher;
     }
 
-    public async Task<Guid> Handle(ToggleFeatureFlag request, CancellationToken cancellationToken)
+    public async ValueTask<Guid> Handle(ToggleFeatureFlag request, CancellationToken cancellationToken)
     {
         var flag = await _service.GetAsync(request.EnvId, request.Key);
         if (flag.IsEnabled == request.Status)

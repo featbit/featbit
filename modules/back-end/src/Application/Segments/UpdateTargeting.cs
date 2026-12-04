@@ -31,18 +31,30 @@ public class UpdateTargeting : UpdateTargetingPayload, IRequest<bool>
 
     public Guid OrgId { get; set; }
 
+    public Guid EnvId { get; set; }
+
     public Guid Id { get; set; }
 
     public PolicyStatement[] Permissions { get; set; }
 
-    public UpdateTargeting(Guid segmentId, UpdateTargetingPayload payload, PolicyStatement[] permissions)
+    public UpdateTargeting(
+        Guid workspaceId,
+        Guid orgId,
+        Guid envId,
+        Guid segmentId,
+        UpdateTargetingPayload payload,
+        PolicyStatement[] permissions)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        EnvId = envId;
         Id = segmentId;
+        Permissions = permissions;
+
         Included = payload.Included;
         Excluded = payload.Excluded;
         Rules = payload.Rules;
         Comment = payload.Comment;
-        Permissions = permissions;
     }
 }
 
@@ -59,17 +71,23 @@ public class UpdateTargetingValidator : AbstractValidator<UpdateTargeting>
 
 public class UpdateTargetingHandler(
     ISegmentService service,
-    IPermissionGuard permissionGuard,
+    SegmentPermissionGuard segmentGaurd,
     ICurrentUser currentUser,
     IPublisher publisher
 ) : IRequestHandler<UpdateTargeting, bool>
 {
-    public async Task<bool> Handle(UpdateTargeting request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(UpdateTargeting request, CancellationToken cancellationToken)
     {
         var segment = await service.GetAsync(request.Id);
         var dataChange = segment.UpdateTargeting(request.Included, request.Excluded, request.Rules);
 
-        await permissionGuard.EnsureSegmentChangeAllowedAsync(segment, dataChange, request.Permissions);
+        await segmentGaurd.EnsureChangeAllowedAsync(
+            request.OrgId,
+            request.EnvId,
+            request.Id,
+            dataChange,
+            request.Permissions
+        );
 
         await service.UpdateAsync(segment);
 

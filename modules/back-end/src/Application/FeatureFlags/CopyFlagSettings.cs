@@ -1,22 +1,48 @@
 using Application.Users;
+using Application.Environments;
 using Domain.AuditLogs;
 using Domain.FeatureFlags;
+using Domain.Policies;
 
 namespace Application.FeatureFlags;
 
-public class CopyFlagSettings : IRequest<bool>
+public class CopyFlagSettingsPayload
+{
+    public FlagSettingCopyOptions Options { get; set; }
+}
+
+public class CopyFlagSettings : CopyFlagSettingsPayload, IRequest<bool>
 {
     public Guid WorkspaceId { get; set; }
 
     public Guid OrgId { get; set; }
 
-    public string Key { get; set; }
+    public PolicyStatement[] Permissions { get; }
 
     public Guid SourceEnvId { get; set; }
 
     public Guid TargetEnvId { get; set; }
 
-    public FlagSettingCopyOptions Options { get; set; }
+    public string Key { get; set; }
+
+    public CopyFlagSettings(
+        Guid workspaceId,
+        Guid orgId,
+        Guid sourceEnvId,
+        Guid targetEnvId,
+        string key,
+        PolicyStatement[] permissions,
+        CopyFlagSettingsPayload payload)
+    {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        SourceEnvId = sourceEnvId;
+        TargetEnvId = targetEnvId;
+        Key = key;
+        Permissions = permissions;
+
+        Options = payload.Options;
+    }
 }
 
 public class CopyFlagSettingsHandler(
@@ -24,17 +50,25 @@ public class CopyFlagSettingsHandler(
     IEndUserService endUserService,
     IEnvironmentService envService,
     ICurrentUser currentUser,
-    IPublisher publisher)
+    IPublisher publisher,
+    EnvironmentPermissionGuard envGuard,
+    FlagPermissionGuard flagGuard)
     : IRequestHandler<CopyFlagSettings, bool>
 {
-    public async Task<bool> Handle(CopyFlagSettings request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(CopyFlagSettings request, CancellationToken cancellationToken)
     {
+        await envGuard.EnsureAccessAsync(request.OrgId, request.SourceEnvId, request.Permissions);
+        await envGuard.EnsureAccessAsync(request.OrgId, request.TargetEnvId, request.Permissions);
+
         var source = await flagService.GetAsync(request.SourceEnvId, request.Key);
         var target = await flagService.GetAsync(request.TargetEnvId, request.Key);
         var relatedSegments = await flagService.GetRelatedSegmentsAsync([source, target]);
 
         var context = new FlagCopyContext(source, target, relatedSegments, request.Options);
         var dataChange = target.CopySettingsFrom(context, currentUser.Id);
+
+        await flagGuard.EnsureChangeAllowedAsync(request.OrgId, target, dataChange, request.Permissions);
+
         await flagService.UpdateAsync(target);
 
         await AddNewPropertiesAsync();

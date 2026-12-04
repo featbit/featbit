@@ -1,3 +1,5 @@
+using Domain.Segments;
+
 namespace Application.Segments;
 
 public class SegmentVm
@@ -19,4 +21,21 @@ public class SegmentVm
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    public SegmentVm()
+    {
+    }
+
+    public SegmentVm(Segment segment)
+    {
+        Id = segment.Id.ToString();
+        Name = segment.Name;
+        Key = segment.Key;
+        Type = segment.Type;
+        Scopes = segment.Scopes ?? [];
+        Tags = segment.Tags ?? [];
+        Description = segment.Description;
+        CreatedAt = segment.CreatedAt;
+        UpdatedAt = segment.UpdatedAt;
+    }
 }

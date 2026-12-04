@@ -26,4 +26,20 @@ public class AuditLogVm
     public DateTime CreatedAt { get; set; }
 
     public IEnumerable<Instruction> Instructions { get; set; }
+
+    public AuditLogVm()
+    {
+    }
+
+    public AuditLogVm(AuditLog auditLog)
+    {
+        Id = auditLog.Id.ToString();
+        RefId = auditLog.RefId;
+        RefType = auditLog.RefType;
+        Operation = auditLog.Operation;
+        DataChange = auditLog.DataChange;
+        Comment = auditLog.Comment;
+        CreatorId = auditLog.CreatorId;
+        CreatedAt = auditLog.CreatedAt;
+    }
 }

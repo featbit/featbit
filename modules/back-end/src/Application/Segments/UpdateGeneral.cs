@@ -30,21 +30,30 @@ public class UpdateGeneral : UpdateGeneralPayload, IRequest<bool>
 
     public Guid OrgId { get; set; }
 
+    public Guid EnvId { get; set; }
+
     public Guid Id { get; set; }
 
     public PolicyStatement[] Permissions { get; set; }
 
     public UpdateGeneral(
+        Guid workspaceId,
+        Guid orgId,
+        Guid envId,
         Guid segmentId,
         UpdateGeneralPayload payload,
         PolicyStatement[] permissions)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
+        EnvId = envId;
         Id = segmentId;
+        Permissions = permissions;
+
         Name = payload.Name;
         Description = payload.Description;
         Tags = payload.Tags;
         Comment = payload.Comment;
-        Permissions = permissions;
     }
 }
 
@@ -60,12 +69,12 @@ public class UpdateGeneralValidator : AbstractValidator<UpdateGeneral>
 
 public class UpdateGeneralHandler(
     ISegmentService service,
-    IPermissionGuard permissionGuard,
+    SegmentPermissionGuard segmentGuard,
     ICurrentUser currentUser,
     IPublisher publisher)
     : IRequestHandler<UpdateGeneral, bool>
 {
-    public async Task<bool> Handle(UpdateGeneral request, CancellationToken cancellationToken)
+    public async ValueTask<bool> Handle(UpdateGeneral request, CancellationToken cancellationToken)
     {
         var segment = await service.GetAsync(request.Id);
         var requestedTags = request.Tags ?? [];
@@ -77,6 +86,7 @@ public class UpdateGeneralHandler(
 
         if (!nameChanged && !descriptionChanged && !tagsChanged)
         {
+            await segmentGuard.EnsureInOrganizationAsync(request.OrgId, request.EnvId, request.Id);
             return true;
         }
 
@@ -85,7 +95,7 @@ public class UpdateGeneralHandler(
             request.Description,
             tagsChanged ? requestedTags : currentTags
         );
-        await permissionGuard.EnsureSegmentChangeAllowedAsync(segment, dataChange, request.Permissions);
+        await segmentGuard.EnsureChangeAllowedAsync(request.OrgId, request.EnvId, request.Id, dataChange, request.Permissions);
         await service.UpdateAsync(segment);
 
         var notification = new OnSegmentChange(

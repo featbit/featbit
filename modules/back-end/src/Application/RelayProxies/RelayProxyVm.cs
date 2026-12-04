@@ -23,4 +23,21 @@ public class RelayProxyVm
     public AutoAgent[] AutoAgents { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    public RelayProxyVm()
+    {
+    }
+
+    public RelayProxyVm(RelayProxy relayProxy)
+    {
+        Id = relayProxy.Id;
+        Name = relayProxy.Name;
+        Key = relayProxy.Key == null ? null : $"{relayProxy.Key[..15]}**************";
+        Description = relayProxy.Description;
+        IsAllEnvs = relayProxy.IsAllEnvs;
+        Scopes = relayProxy.Scopes ?? [];
+        Agents = relayProxy.Agents ?? [];
+        AutoAgents = relayProxy.AutoAgents?.OrderByDescending(x => x.RegisteredAt).ToArray() ?? [];
+        UpdatedAt = relayProxy.UpdatedAt;
+    }
 }
