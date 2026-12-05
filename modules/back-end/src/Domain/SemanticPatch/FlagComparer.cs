@@ -422,10 +422,9 @@ public static class FlagComparer
         }
 
         // for multiValueOps, we just need compare values
-        var multiValueOps = new[] { OperatorTypes.IsOneOf, OperatorTypes.NotOneOf };
         if (original.Property == current.Property &&
             original.Op == current.Op &&
-            multiValueOps.Contains(original.Op) &&
+            OperatorTypes.IsListOperator(original.Op) &&
             original.Value != current.Value)
         {
             CompareConditionValues();
