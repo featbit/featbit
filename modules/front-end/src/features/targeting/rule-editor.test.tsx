@@ -151,17 +151,15 @@ describe("SemVer rule editing", () => {
   it("does not show errors immediately after selecting a SemVer operator", () => {
     renderEditor("Equal", "", "plan")
     selectOperator("SemVer >")
-    expect(screen.getByPlaceholderText("Enter a version")).toHaveAttribute(
+    expect(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/)).toHaveAttribute(
       "aria-invalid",
       "false"
     )
-    expect(screen.getByText(/Examples: 4/)).toHaveClass("text-muted-foreground")
-    expect(screen.queryByText("Enter a version.")).not.toBeInTheDocument()
   })
 
   it("shows required errors after a save attempt and clears them as soon as corrected", () => {
     renderEditor("SemVerBiggerThan", "", "plan", true)
-    const input = screen.getByPlaceholderText("Enter a version")
+    const input = screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/)
     expect(input).toHaveAttribute("aria-invalid", "true")
     expect(screen.getByText("Enter a version.")).toBeVisible()
     fireEvent.change(input, { target: { value: "4" } })
@@ -181,15 +179,15 @@ describe("SemVer rule editing", () => {
     renderEditor("SemVerLessThan", "1.2", "plan")
     selectOperator("SemVer >=")
     expect(screen.getByTestId("condition-value")).toHaveTextContent("1.2")
-    fireEvent.change(screen.getByPlaceholderText("Enter a version"), {
+    fireEvent.change(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/), {
       target: { value: "1.2.3.4" },
     })
-    expect(screen.getByPlaceholderText("Enter a version")).toHaveAttribute(
+    expect(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/)).toHaveAttribute(
       "aria-invalid",
       "false"
     )
-    fireEvent.blur(screen.getByPlaceholderText("Enter a version"))
-    expect(screen.getByPlaceholderText("Enter a version")).toHaveAttribute(
+    fireEvent.blur(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/))
+    expect(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/)).toHaveAttribute(
       "aria-invalid",
       "true"
     )
@@ -204,7 +202,7 @@ describe("SemVer rule editing", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "2.0.0" }))
     expect(screen.getByTestId("condition-value")).toHaveTextContent("2.0.0")
-    expect(screen.getByPlaceholderText("Enter a version")).toHaveValue("2.0.0")
+    expect(screen.getByPlaceholderText(/^e\.g\. 1\.2\.3/)).toHaveValue("2.0.0")
   })
 
   it("preserves case-sensitive versions and commits pending input on close", () => {

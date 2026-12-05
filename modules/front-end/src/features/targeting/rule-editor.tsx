@@ -329,57 +329,49 @@ export function RuleEditor({
                           }
                         />
                       )}
-                      {isSemVerOperator(condition.op) && (
-                        <p
-                          className={
-                            showError
-                              ? "text-xs text-destructive"
-                              : "text-xs text-muted-foreground"
-                          }
-                        >
-                          {t(
-                            showError
-                              ? `targeting.rules.${errorKey}`
-                              : "targeting.rules.semVerHelp"
-                          )}
+                      {showError && (
+                        <p className="text-xs text-destructive">
+                          {t(`targeting.rules.${errorKey}`)}
                         </p>
                       )}
                       {pendingOperator?.id === condition.id && (
                         <div className="space-y-1 text-xs">
                           <p>{t("targeting.rules.semVerChoose")}</p>
-                          {values.map((value) => (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {values.map((value) => (
+                              <Button
+                                key={value}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={disabled}
+                                onClick={() => {
+                                  onChange({
+                                    ...rule,
+                                    conditions: rule.conditions.map((item) =>
+                                      item.id === condition.id
+                                        ? withConditionValues(
+                                            { ...item, op: pendingOperator.op },
+                                            [value]
+                                          )
+                                        : item
+                                    ),
+                                  })
+                                  setPendingOperator(null)
+                                }}
+                              >
+                                {value}
+                              </Button>
+                            ))}
                             <Button
-                              key={value}
                               type="button"
                               size="sm"
-                              variant="outline"
-                              disabled={disabled}
-                              onClick={() => {
-                                onChange({
-                                  ...rule,
-                                  conditions: rule.conditions.map((item) =>
-                                    item.id === condition.id
-                                      ? withConditionValues(
-                                          { ...item, op: pendingOperator.op },
-                                          [value]
-                                        )
-                                      : item
-                                  ),
-                                })
-                                setPendingOperator(null)
-                              }}
+                              variant="ghost"
+                              onClick={() => setPendingOperator(null)}
                             >
-                              {value}
+                              {t("targeting.rules.cancelSwitch")}
                             </Button>
-                          ))}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setPendingOperator(null)}
-                          >
-                            {t("targeting.rules.cancelSwitch")}
-                          </Button>
+                          </div>
                         </div>
                       )}
                     </div>

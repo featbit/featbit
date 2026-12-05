@@ -70,7 +70,7 @@ test("SemVer editing validates values and preserves versions across operators", 
     route.fulfill({ json: { success: true, data: flag } })
   )
   await page.goto("/en/feature-flags/semver/targeting")
-  const value = page.getByPlaceholder("Enter a version")
+  const value = page.getByPlaceholder(/^e\.g\. 1\.2\.3/)
   await expect(value).toHaveValue("2.3")
   await value.fill("")
   await page.getByRole("combobox", { name: "Select operator" }).click()

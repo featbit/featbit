@@ -128,7 +128,8 @@ public class OperatorTests
 
         Assert.Equal(
             OperatorTypes.All.OrderBy(operation => operation, StringComparer.Ordinal),
-            operations.OrderBy(operation => operation, StringComparer.Ordinal));
+            operations.OrderBy(operation => operation, StringComparer.Ordinal)
+        );
     }
 
     private static string GetOperation(Operator op)
