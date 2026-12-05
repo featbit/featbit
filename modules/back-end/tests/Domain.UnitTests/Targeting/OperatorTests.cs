@@ -126,9 +126,9 @@ public class OperatorTests
     {
         var operations = Operator.All.Select(GetOperation).ToArray();
 
-        Assert.Contains(OperatorTypes.LessThan, operations);
-        Assert.Contains(OperatorTypes.IsFalse, operations);
-        Assert.Equal(16, operations.Length);
+        Assert.Equal(
+            OperatorTypes.All.OrderBy(operation => operation, StringComparer.Ordinal),
+            operations.OrderBy(operation => operation, StringComparer.Ordinal));
     }
 
     private static string GetOperation(Operator op)

@@ -47,7 +47,7 @@ public class Condition
             return true;
         }
 
-        return OperatorTypes.IsMultiValue(Op);
+        return OperatorTypes.IsListOperator(Op);
     }
 
     public void Assign(Condition source)

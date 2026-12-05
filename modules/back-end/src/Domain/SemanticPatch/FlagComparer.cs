@@ -424,7 +424,7 @@ public static class FlagComparer
         // for multiValueOps, we just need compare values
         if (original.Property == current.Property &&
             original.Op == current.Op &&
-            OperatorTypes.IsMultiValue(original.Op) &&
+            OperatorTypes.IsListOperator(original.Op) &&
             original.Value != current.Value)
         {
             CompareConditionValues();

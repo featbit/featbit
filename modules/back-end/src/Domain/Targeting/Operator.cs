@@ -138,6 +138,24 @@ public class Operator
 
     #endregion
 
+    public static readonly Operator SemVerIsOneOf =
+        new(OperatorTypes.SemVerIsOneOf, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerIsOneOf, user, rule));
+
+    public static readonly Operator SemVerNotOneOf =
+        new(OperatorTypes.SemVerNotOneOf, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerNotOneOf, user, rule));
+
+    public static readonly Operator SemVerLessThan =
+        new(OperatorTypes.SemVerLessThan, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerLessThan, user, rule));
+
+    public static readonly Operator SemVerLessEqualThan =
+        new(OperatorTypes.SemVerLessEqualThan, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerLessEqualThan, user, rule));
+
+    public static readonly Operator SemVerBiggerThan =
+        new(OperatorTypes.SemVerBiggerThan, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerBiggerThan, user, rule));
+
+    public static readonly Operator SemVerBiggerEqualThan =
+        new(OperatorTypes.SemVerBiggerEqualThan, (user, rule) => MatchSemanticVersion(OperatorTypes.SemVerBiggerEqualThan, user, rule));
+
     public static IEnumerable<Operator> All => new[]
     {
         // numeric
@@ -159,7 +177,11 @@ public class Operator
         IsOneOf, NotOneOf,
 
         // is true/ is false
-        IsTrue, IsFalse
+        IsTrue, IsFalse,
+
+        // semantic versions
+        SemVerIsOneOf, SemVerNotOneOf,
+        SemVerLessThan, SemVerLessEqualThan, SemVerBiggerThan, SemVerBiggerEqualThan
     };
 
     /// <summary>
@@ -176,18 +198,31 @@ public class Operator
     /// </returns>
     private static bool MatchSemanticVersion(string op, string userValue, string ruleValue)
     {
-        if (!SemanticVersion.TryParse(userValue, out var user)) return false;
-        if (OperatorTypes.IsMultiValue(op))
+        if (!SemanticVersion.TryParse(userValue, out var user))
+        {
+            return false;
+        }
+
+        if (OperatorTypes.IsListOperator(op))
         {
             // Invalid or empty lists never match, even for NotOneOf.
-            if (!SemanticVersion.TryParseList(ruleValue, out var versions)) return false;
+            if (!SemanticVersion.TryParseList(ruleValue, out var versions))
+            {
+                return false;
+            }
+
             // Compare versions rather than raw strings: "4", "4.0.0", and "4.0.0+build.1"
             // are equal because missing components default to zero and build metadata is ignored.
             var matches = versions.Any(version => user.CompareTo(version) == 0);
             return op == OperatorTypes.SemVerIsOneOf ? matches : !matches;
         }
+
         // <, <=, >, and >= compare against a single version.
-        if (!SemanticVersion.TryParse(ruleValue, out var rule)) return false;
+        if (!SemanticVersion.TryParse(ruleValue, out var rule))
+        {
+            return false;
+        }
+
         // CompareTo handles numeric components and pre-release identifiers. A negative result
         // means the user's version is smaller, zero means equal, and a positive result means greater.
         var comparison = user.CompareTo(rule);
@@ -203,8 +238,6 @@ public class Operator
 
     public static Operator Get(string operation)
     {
-        if (OperatorTypes.IsSemVer(operation))
-            return new Operator(operation, (user, rule) => MatchSemanticVersion(operation, user, rule));
         var theOperator = All.FirstOrDefault(x => x.Operation == operation);
 
         // unrecognized operators are treated as non-matches, not errors

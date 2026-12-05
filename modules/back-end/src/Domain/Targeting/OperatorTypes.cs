@@ -2,14 +2,6 @@ namespace Domain.Targeting;
 
 public static class OperatorTypes
 {
-    // semantic versions
-    public const string SemVerIsOneOf = "SemVerIsOneOf";
-    public const string SemVerNotOneOf = "SemVerNotOneOf";
-    public const string SemVerLessThan = "SemVerLessThan";
-    public const string SemVerLessEqualThan = "SemVerLessEqualThan";
-    public const string SemVerBiggerThan = "SemVerBiggerThan";
-    public const string SemVerBiggerEqualThan = "SemVerBiggerEqualThan";
-
     // numeric
     public const string LessThan = "LessThan";
     public const string BiggerThan = "BiggerThan";
@@ -40,14 +32,16 @@ public static class OperatorTypes
     public const string IsTrue = "IsTrue";
     public const string IsFalse = "IsFalse";
 
+    // semantic versions
+    public const string SemVerIsOneOf = "SemVerIsOneOf";
+    public const string SemVerNotOneOf = "SemVerNotOneOf";
+    public const string SemVerLessThan = "SemVerLessThan";
+    public const string SemVerLessEqualThan = "SemVerLessEqualThan";
+    public const string SemVerBiggerThan = "SemVerBiggerThan";
+    public const string SemVerBiggerEqualThan = "SemVerBiggerEqualThan";
+
     public static readonly string[] All =
     [
-        SemVerIsOneOf,
-        SemVerNotOneOf,
-        SemVerLessThan,
-        SemVerLessEqualThan,
-        SemVerBiggerThan,
-        SemVerBiggerEqualThan,
         LessThan,
         BiggerThan,
         LessEqualThan,
@@ -69,12 +63,15 @@ public static class OperatorTypes
         NotOneOf,
 
         IsTrue,
-        IsFalse
+        IsFalse,
+
+        SemVerIsOneOf,
+        SemVerNotOneOf,
+        SemVerLessThan,
+        SemVerLessEqualThan,
+        SemVerBiggerThan,
+        SemVerBiggerEqualThan,
     ];
 
-    public static bool IsSemVer(string op) => op is SemVerIsOneOf or SemVerNotOneOf or SemVerLessThan or SemVerLessEqualThan or SemVerBiggerThan or SemVerBiggerEqualThan;
-
-    public static bool IsMultiValue(string op) => op is IsOneOf or NotOneOf or SemVerIsOneOf or SemVerNotOneOf;
-
-    public static bool IsDefined(string op) => All.Contains(op);
+    public static bool IsListOperator(string op) => op is IsOneOf or NotOneOf or SemVerIsOneOf or SemVerNotOneOf;
 }
