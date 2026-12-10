@@ -11,6 +11,7 @@ using Domain.Groups;
 using Domain.Members;
 using Domain.Mcp;
 using Domain.Organizations;
+using Domain.ReleaseHealth;
 using Domain.Policies;
 using Domain.Projects;
 using Domain.RefreshTokens;
@@ -86,7 +87,9 @@ public class MongoDbClient
         { typeof(McpAccessTokenSession), "McpAccessTokenSessions" },
         { typeof(RelayProxy), "RelayProxies" },
         { typeof(Webhook), "Webhooks" },
-        { typeof(WebhookDelivery), "WebhookDeliveries" }
+        { typeof(WebhookDelivery), "WebhookDeliveries" },
+
+        { typeof(MetricSource), "ReleaseHealthMetricSources" }
     };
 
     public IMongoCollection<TEntity> CollectionOf<TEntity>()
