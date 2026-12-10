@@ -1,5 +1,6 @@
 using Infrastructure.Persistence.EntityFrameworkCore.Configurations;
 using Microsoft.EntityFrameworkCore;
+using ReleaseHealth = Infrastructure.Persistence.EntityFrameworkCore.Configurations.ReleaseHealth;
 
 namespace Infrastructure.Persistence.EntityFrameworkCore;
 
@@ -49,6 +50,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new WebhookConfiguration());
         modelBuilder.ApplyConfiguration(new WebhookDeliveryConfiguration());
         modelBuilder.ApplyConfiguration(new QueueMessageConfiguration());
+
+        modelBuilder.ApplyConfiguration(new ReleaseHealth.MetricSourceConfiguration());
 
         modelBuilder.ApplyConfiguration(new DcLeaseConfiguration());
     }

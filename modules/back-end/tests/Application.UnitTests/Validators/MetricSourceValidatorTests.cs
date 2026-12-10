@@ -1,0 +1,58 @@
+using Application.Bases;
+using Application.ReleaseHealth;
+using Domain.ReleaseHealth;
+
+namespace Application.UnitTests.Validators;
+
+public class MetricSourceValidatorTests
+{
+    private static MetricSourcePayload Payload() => new()
+    {
+        Name = "Production Prometheus",
+        ProviderType = MetricSourceProviderTypes.PrometheusCompatible
+    };
+
+    [Fact]
+    public void Create_ValidPayload_IsValid()
+    {
+        var result = new CreateMetricSourceValidator().Validate(new CreateMetricSource(Guid.NewGuid(), Payload()));
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void Update_ValidPayload_IsValid()
+    {
+        var request = new UpdateMetricSource(Guid.NewGuid(), new MetricSourcePayload
+        {
+            Name = "Azure Monitor",
+            ProviderType = MetricSourceProviderTypes.AzureMonitor
+        });
+
+        var result = new UpdateMetricSourceValidator().Validate(request);
+
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
+    public void EmptyName_HasRequiredError()
+    {
+        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        request.Name = "";
+
+        var result = new CreateMetricSourceValidator().Validate(request);
+
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Required("name"));
+    }
+
+    [Fact]
+    public void UnknownProviderType_HasInvalidError()
+    {
+        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        request.ProviderType = "datadog";
+
+        var result = new CreateMetricSourceValidator().Validate(request);
+
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("providerType"));
+    }
+}
