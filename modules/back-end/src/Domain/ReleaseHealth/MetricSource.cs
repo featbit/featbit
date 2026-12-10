@@ -8,7 +8,6 @@ public class MetricSource : AuditedEntity
 
     public MetricSource(Guid envId, string name, string providerType)
     {
-        Id = Guid.NewGuid();
         EnvId = envId;
         Name = name;
         ProviderType = providerType;

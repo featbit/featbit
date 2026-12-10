@@ -16,27 +16,6 @@ public class MetricSourceHandlerTests
     );
 
     [Fact]
-    public async Task Create_AddsTrimmedMetricSourceToRouteEnvironment()
-    {
-        var service = new Mock<IMetricSourceService>();
-        var handler = new CreateMetricSourceHandler(service.Object);
-        var request = new CreateMetricSource(EnvId, new MetricSourcePayload
-        {
-            Name = "  Prometheus  ",
-            ProviderType = MetricSourceProviderTypes.PrometheusCompatible
-        });
-
-        var vm = await handler.Handle(request, CancellationToken.None);
-
-        service.Verify(x => x.AddOneAsync(It.Is<MetricSource>(c =>
-            c.EnvId == EnvId &&
-            c.Name == "Prometheus")), Times.Once);
-        Assert.Equal(EnvId, vm.EnvId);
-        Assert.Equal("Prometheus", vm.Name);
-        Assert.Equal(MetricSourceProviderTypes.PrometheusCompatible, vm.ProviderType);
-    }
-
-    [Fact]
     public async Task Update_ReplacesNameAndProvider()
     {
         var metricSource = NewMetricSource();

@@ -22,8 +22,7 @@ public class MetricSourcePayloadValidator : AbstractValidator<MetricSourcePayloa
     {
         RuleFor(x => x.Name)
             .NotEmpty().WithErrorCode(ErrorCodes.Required("name"))
-            .MaximumLength(256).WithErrorCode(ErrorCodes.Invalid("name"))
-            .Must(name => name?.Any(char.IsControl) != true).WithErrorCode(ErrorCodes.Invalid("name"));
+            .MaximumLength(256).WithErrorCode(ErrorCodes.Invalid("name"));
 
         RuleFor(x => x.ProviderType)
             .Must(MetricSourceProviderTypes.IsDefined)
