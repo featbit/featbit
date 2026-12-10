@@ -135,6 +135,12 @@ Model: `src/Domain/FeatureFlags/FeatureFlag.cs`.
 
 - Entities inherit `Entity` / `AuditedEntity` / `FullAuditedEntity` (`Domain/Bases`). Use
   `FullAuditedEntity` for user-owned resources (creator/updator + timestamps).
+- Don't set `Id` in an entity's constructor. The persistence layer assigns Guid ids on insert: MongoDB
+  through the `CombGuidGenerator` registered in `Infrastructure/Initialization.cs`, and EF Core by its
+  convention for Guid keys. Most entities rely on this (`FeatureFlag`, `Segment`, `AccessToken`…), and
+  a copy resets `Id = Guid.Empty` to get a new id (`FeatureFlag.Clone`, `CopyToEnv`). Set
+  `Id = Guid.NewGuid()` yourself only when code needs the id before the insert (`Environment`, whose
+  `CreateEnvironment` handler uses `env.Id` straight away) or when the id is a string (`Secret`).
 - State changes are entity methods that return a `DataChange` and call `MarkAsUpdated(operatorId)`
   (see `Archive`, `Restore`, `Toggle`). Handlers call these methods; they don't mutate fields ad hoc.
 - Business rules about an entity's or value object's data are methods on it (`Variation.IsValid()`,
