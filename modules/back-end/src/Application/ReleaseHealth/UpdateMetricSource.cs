@@ -31,7 +31,7 @@ public class UpdateMetricSourceHandler(IMetricSourceService service)
         CancellationToken cancellationToken)
     {
         var metricSource = await service.GetAsync(request.Id);
-        metricSource.Update(request.Name.Trim(), request.ProviderType);
+        metricSource.Update(request.Name, request.ProviderType);
 
         await service.UpdateAsync(metricSource);
 

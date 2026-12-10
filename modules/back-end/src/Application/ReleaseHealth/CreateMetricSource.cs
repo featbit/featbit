@@ -17,7 +17,7 @@ public class CreateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 
     public MetricSource AsMetricSource()
     {
-        return new MetricSource(EnvId, Name.Trim(), ProviderType);
+        return new MetricSource(EnvId, Name, ProviderType);
     }
 }
 
