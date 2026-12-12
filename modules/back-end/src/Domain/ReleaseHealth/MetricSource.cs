@@ -8,17 +8,17 @@ public class MetricSource : AuditedEntity
     public MetricSourceSettings Settings { get; set; }
 
     /// <summary>
-    /// The provider's secrets, such as a password, bearer token or client secret. Never returned by the API.
-    /// Stored as plain JSON for now; encrypting it is planned for a later PR.
+    /// The encrypted <see cref="MetricSourceCredential"/>: the provider's secrets, such as a password, bearer token
+    /// or client secret. Null when there is none. Never returned by the API.
     /// </summary>
-    public MetricSourceCredential Credential { get; set; }
+    public string Credential { get; set; }
 
     public MetricSource(
         Guid envId,
         string name,
         string providerType,
         MetricSourceSettings settings,
-        MetricSourceCredential credential)
+        string credential)
     {
         EnvId = envId;
         Name = name;
@@ -28,7 +28,7 @@ public class MetricSource : AuditedEntity
     }
 
     /// <summary>
-    /// Updates the metric source. A null <paramref name="credential"/> keeps the stored credential,
+    /// Updates the metric source with an encrypted credential. A null <paramref name="credential"/> keeps the stored credential,
     /// because the API never returns it for clients to send back. A credential belongs to one provider,
     /// so it is cleared when the provider type changes without a new one.
     /// </summary>
@@ -37,7 +37,7 @@ public class MetricSource : AuditedEntity
         string name,
         string providerType,
         MetricSourceSettings settings,
-        MetricSourceCredential credential)
+        string credential)
     {
         var credentialChanged = credential != null || providerType != ProviderType;
         if (credentialChanged)

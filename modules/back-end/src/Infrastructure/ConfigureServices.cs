@@ -1,5 +1,6 @@
 using Application;
 using Application.Insights;
+using Application.Services.ReleaseHealth;
 using Application.Usages;
 using Domain.Users;
 using Infrastructure.Caches;
@@ -78,6 +79,7 @@ public static class ConfigureServices
         services.AddDbSpecificServices(configuration);
         services.AddTransient<IEnvironmentAppService, AppServices.EnvironmentAppService>();
         services.AddTransient<IFeatureFlagAppService, AppServices.FeatureFlagAppService>();
+        services.AddSingleton<ICredentialProtector, Services.ReleaseHealth.CredentialProtector>();
         if (configuration.IsSaasHosting())
         {
             services.AddTransient<IBillingService, Services.BillingService>();
