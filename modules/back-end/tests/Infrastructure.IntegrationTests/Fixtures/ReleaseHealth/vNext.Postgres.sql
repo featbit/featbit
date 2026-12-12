@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS release_health_metric_sources
     name           varchar(256)             NOT NULL,
     provider_type  varchar(64)              NOT NULL,
     settings       jsonb                    NOT NULL,
-    credential     jsonb,
+    credential     text,
     created_at     timestamp with time zone NOT NULL,
     updated_at     timestamp with time zone NOT NULL
 );
