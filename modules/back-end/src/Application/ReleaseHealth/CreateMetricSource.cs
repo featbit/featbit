@@ -17,9 +17,9 @@ public class CreateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
         Credential = payload.Credential;
     }
 
-    public MetricSource AsMetricSource()
+    public MetricSource AsMetricSource(string protectedCredential)
     {
-        return new MetricSource(EnvId, Name, ProviderType, Settings, Credential);
+        return new MetricSource(EnvId, Name, ProviderType, Settings, protectedCredential);
     }
 }
 
@@ -31,14 +31,18 @@ public class CreateMetricSourceValidator : AbstractValidator<CreateMetricSource>
     }
 }
 
-public class CreateMetricSourceHandler(IMetricSourceService service)
+public class CreateMetricSourceHandler(IMetricSourceService service, ICredentialProtector protector)
     : IRequestHandler<CreateMetricSource, MetricSourceVm>
 {
     public async ValueTask<MetricSourceVm> Handle(
         CreateMetricSource request,
         CancellationToken cancellationToken)
     {
-        var metricSource = request.AsMetricSource();
+        var credential = request.Credential == null
+            ? null
+            : protector.Protect(request.EnvId, request.Credential);
+
+        var metricSource = request.AsMetricSource(credential);
         await service.AddOneAsync(metricSource);
 
         return new MetricSourceVm(metricSource);

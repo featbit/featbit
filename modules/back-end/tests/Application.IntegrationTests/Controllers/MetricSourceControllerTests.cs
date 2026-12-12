@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
@@ -22,7 +25,7 @@ public class MetricSourceControllerTests
     }
 
     [Fact]
-    public async Task Create_StoresMetricSourceInRouteEnvironment_AndSecretOnlyInCredential()
+    public async Task Create_StoresMetricSourceInRouteEnvironment_WithEncryptedCredential()
     {
         var service = new Mock<IMetricSourceService>();
         using var factory = CreateFactory(service.Object);
@@ -50,11 +53,21 @@ public class MetricSourceControllerTests
             c.Name == "Production Prometheus" &&
             c.Settings.Prometheus.Endpoint == "https://prometheus.example.com" &&
             !JsonSerializer.Serialize(c.Settings, JsonSerializerOptions.Web).Contains("S3cr3t-Value") &&
-            c.Credential.Prometheus.Password == "S3cr3t-Value")), Times.Once);
+            !c.Credential.Contains("S3cr3t-Value") &&
+            DecryptPassword(factory, c) == "S3cr3t-Value")), Times.Once);
         Assert.DoesNotContain("S3cr3t-Value", await response.Content.ReadAsStringAsync());
     }
 
     private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> CreateFactory(
         IMetricSourceService service) =>
-        _app.WithServices(services => services.Replace(ServiceDescriptor.Scoped(_ => service)));
+        _app.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ReleaseHealth:CredentialKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Scoped(_ => service)));
+        });
+
+    private static string DecryptPassword(
+        Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory, MetricSource metricSource) =>
+        factory.Services.GetRequiredService<ICredentialProtector>()
+            .Unprotect(metricSource.EnvId, metricSource.Credential).Prometheus.Password;
 }

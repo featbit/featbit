@@ -27,7 +27,7 @@ public class UpdateMetricSourceValidator : AbstractValidator<UpdateMetricSource>
     }
 }
 
-public class UpdateMetricSourceHandler(IMetricSourceService service)
+public class UpdateMetricSourceHandler(IMetricSourceService service, ICredentialProtector protector)
     : IRequestHandler<UpdateMetricSource, MetricSourceVm>
 {
     public async ValueTask<MetricSourceVm> Handle(
@@ -35,11 +35,15 @@ public class UpdateMetricSourceHandler(IMetricSourceService service)
         CancellationToken cancellationToken)
     {
         var metricSource = await service.GetAsync(request.Id);
+        var credential = request.Credential == null
+            ? null
+            : protector.Protect(metricSource.EnvId, request.Credential);
+
         var credentialChanged = metricSource.Update(
             request.Name,
             request.ProviderType,
             request.Settings,
-            request.Credential
+            credential
         );
 
         if (credentialChanged)

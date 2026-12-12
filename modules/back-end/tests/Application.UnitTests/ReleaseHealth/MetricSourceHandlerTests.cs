@@ -23,9 +23,11 @@ public class MetricSourceHandlerTests
         var metricSource = NewMetricSource();
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(metricSource.Id)).ReturnsAsync(metricSource);
-        var handler = new UpdateMetricSourceHandler(service.Object);
+        var protector = new Mock<ICredentialProtector>();
+        var handler = new UpdateMetricSourceHandler(service.Object, protector.Object);
         var settings = new MetricSourceSettings { AzureMonitor = new AzureMonitorSettings { WorkspaceId = "ws-1" } };
         var credential = new MetricSourceCredential { AzureMonitor = new AzureMonitorCredential { ClientSecret = "secret-1" } };
+        protector.Setup(x => x.Protect(EnvId, credential)).Returns("encrypted-1");
         var request = new UpdateMetricSource(metricSource.Id, new MetricSourcePayload
         {
             Name = "Azure",
@@ -40,7 +42,7 @@ public class MetricSourceHandlerTests
         Assert.Equal("Azure", vm.Name);
         Assert.Equal(MetricSourceProviderTypes.AzureMonitor, vm.ProviderType);
         Assert.Same(settings, vm.Settings);
-        Assert.Same(credential, metricSource.Credential);
+        Assert.Equal("encrypted-1", metricSource.Credential);
         service.Verify(x => x.UpdateKeepingCredentialAsync(It.IsAny<MetricSource>()), Times.Never);
     }
 
@@ -53,7 +55,7 @@ public class MetricSourceHandlerTests
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(metricSource.Id)).ReturnsAsync(metricSource);
         service.Setup(x => x.UpdateKeepingCredentialAsync(metricSource)).ReturnsAsync(saved);
-        var handler = new UpdateMetricSourceHandler(service.Object);
+        var handler = new UpdateMetricSourceHandler(service.Object, Mock.Of<ICredentialProtector>());
         var request = new UpdateMetricSource(metricSource.Id, new MetricSourcePayload
         {
             Name = "Renamed",

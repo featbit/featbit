@@ -12,6 +12,18 @@ below as bugs or security issues: each one is known and intentionally deferred t
   infra script once the module is finalized.
 - **The UI does not call these endpoints.** No part of `modules/front-end` uses them yet.
 
+## Credential encryption key
+
+Credentials (passwords, tokens, client secrets) are encrypted with AES-256-GCM before they are stored. The key
+comes from an environment variable of the API server:
+
+| Name | Description | Default |
+|---|---|---|
+| `ReleaseHealth__CredentialKey` | Base64 of 32 random bytes, e.g. from `openssl rand -base64 32`. Use the same value on every API instance, and keep it in a secret (a Kubernetes `Secret`, for example), apart from database backups. | none |
+
+The API server starts and runs without it. Only an operation that encrypts or decrypts a credential needs it, and
+returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed.
+
 ## Known gaps, deferred on purpose
 
 | Gap | Planned in |
@@ -19,6 +31,7 @@ below as bugs or security issues: each one is known and intentionally deferred t
 | Resource permission checks and access-token support (endpoints only require a signed-in member of the workspace and organization) | Authorization PR of the series |
 | Read, update and delete look up a metric source by `id` only, without checking it belongs to the route's `envId` | Authorization PR of the series |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
-| Encryption of the credential (passwords, tokens, client secrets), which is stored as plain-text `jsonb` for now | A later PR of the series |
+| Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
+| An update can change the endpoint and keep the stored credential, so the credential could be sent to a new endpoint. Nothing sends it yet | Connection test PR of the series |
 
 Remove this file once the module is complete and served.
