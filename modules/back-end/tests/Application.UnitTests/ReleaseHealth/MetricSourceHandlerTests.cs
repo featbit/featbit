@@ -48,7 +48,7 @@ public class MetricSourceHandlerTests
 
     [Theory]
     [InlineData(true)]
-    [InlineData(false)] // the provider was changed since the read
+    [InlineData(false)] // the stored credential was changed since the read
     public async Task Update_WithoutCredential_DoesNotWriteCredential(bool saved)
     {
         var metricSource = NewMetricSource();

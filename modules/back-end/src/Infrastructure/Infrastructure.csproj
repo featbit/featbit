@@ -16,6 +16,7 @@
         <PackageReference Include="AspNetCore.HealthChecks.Kafka" />
         <PackageReference Include="AspNetCore.HealthChecks.MongoDb" />
         <PackageReference Include="AspNetCore.HealthChecks.Redis" />
+        <PackageReference Include="Azure.Identity" />
         <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
         <PackageReference Include="Microsoft.Security.AntiSSRF" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" />

@@ -52,8 +52,8 @@ public class UpdateMetricSourceHandler(IMetricSourceService service, ICredential
         }
         else
         {
-            // don't write back the credential read above: a concurrent update may have replaced it since,
-            // and if that update also changed the provider, the stored credential belongs to another provider
+            // a concurrent update may have replaced the credential read above since, and the new one may belong to
+            // another provider or endpoint than the settings saved here
             var saved = await service.UpdateKeepingCredentialAsync(metricSource);
             if (!saved)
             {
