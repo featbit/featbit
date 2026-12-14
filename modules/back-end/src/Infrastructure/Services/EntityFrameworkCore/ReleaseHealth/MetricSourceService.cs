@@ -14,4 +14,18 @@ public class MetricSourceService(AppDbContext dbContext)
             .OrderBy(x => x.Name)
             .ToListAsync();
     }
+
+    public async Task<bool> UpdateKeepingCredentialAsync(MetricSource metricSource)
+    {
+        var updated = await Queryable
+            .Where(x => x.Id == metricSource.Id && x.ProviderType == metricSource.ProviderType)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Name, metricSource.Name)
+                .SetProperty(x => x.ProviderType, metricSource.ProviderType)
+                .SetProperty(x => x.Settings, metricSource.Settings)
+                .SetProperty(x => x.UpdatedAt, metricSource.UpdatedAt)
+            );
+
+        return updated > 0;
+    }
 }

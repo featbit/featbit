@@ -12,20 +12,26 @@ public class MetricSourceHandlerTests
     private static MetricSource NewMetricSource() => new(
         EnvId,
         "Prometheus",
-        MetricSourceProviderTypes.PrometheusCompatible
+        MetricSourceProviderTypes.PrometheusCompatible,
+        new MetricSourceSettings(),
+        null
     );
 
     [Fact]
-    public async Task Update_ReplacesNameAndProvider()
+    public async Task Update_ReplacesNameProviderSettingsAndCredential()
     {
         var metricSource = NewMetricSource();
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(metricSource.Id)).ReturnsAsync(metricSource);
         var handler = new UpdateMetricSourceHandler(service.Object);
+        var settings = new MetricSourceSettings { AzureMonitor = new AzureMonitorSettings { WorkspaceId = "ws-1" } };
+        var credential = new MetricSourceCredential { AzureMonitor = new AzureMonitorCredential { ClientSecret = "secret-1" } };
         var request = new UpdateMetricSource(metricSource.Id, new MetricSourcePayload
         {
             Name = "Azure",
-            ProviderType = MetricSourceProviderTypes.AzureMonitor
+            ProviderType = MetricSourceProviderTypes.AzureMonitor,
+            Settings = settings,
+            Credential = credential
         });
 
         var vm = await handler.Handle(request, CancellationToken.None);
@@ -33,6 +39,34 @@ public class MetricSourceHandlerTests
         service.Verify(x => x.UpdateAsync(metricSource), Times.Once);
         Assert.Equal("Azure", vm.Name);
         Assert.Equal(MetricSourceProviderTypes.AzureMonitor, vm.ProviderType);
+        Assert.Same(settings, vm.Settings);
+        Assert.Same(credential, metricSource.Credential);
+        service.Verify(x => x.UpdateKeepingCredentialAsync(It.IsAny<MetricSource>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // the provider was changed since the read
+    public async Task Update_WithoutCredential_DoesNotWriteCredential(bool saved)
+    {
+        var metricSource = NewMetricSource();
+        var service = new Mock<IMetricSourceService>();
+        service.Setup(x => x.GetAsync(metricSource.Id)).ReturnsAsync(metricSource);
+        service.Setup(x => x.UpdateKeepingCredentialAsync(metricSource)).ReturnsAsync(saved);
+        var handler = new UpdateMetricSourceHandler(service.Object);
+        var request = new UpdateMetricSource(metricSource.Id, new MetricSourcePayload
+        {
+            Name = "Renamed",
+            ProviderType = MetricSourceProviderTypes.PrometheusCompatible,
+            Settings = new MetricSourceSettings()
+        });
+
+        var handle = handler.Handle(request, CancellationToken.None).AsTask();
+
+        if (saved) await handle;
+        else await Assert.ThrowsAsync<ConflictException>(() => handle);
+        service.Verify(x => x.UpdateKeepingCredentialAsync(metricSource), Times.Once);
+        service.Verify(x => x.UpdateAsync(It.IsAny<MetricSource>()), Times.Never);
     }
 
     [Fact]

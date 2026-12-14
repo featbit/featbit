@@ -9,7 +9,15 @@ public class MetricSourceValidatorTests
     private static MetricSourcePayload Payload() => new()
     {
         Name = "Production Prometheus",
-        ProviderType = MetricSourceProviderTypes.PrometheusCompatible
+        ProviderType = MetricSourceProviderTypes.PrometheusCompatible,
+        Settings = new MetricSourceSettings
+        {
+            Prometheus = new PrometheusSettings
+            {
+                Endpoint = "https://prometheus.example.com",
+                Authentication = new PrometheusAuthentication { Type = PrometheusAuthenticationTypes.None }
+            }
+        }
     };
 
     [Fact]
@@ -23,13 +31,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void Update_ValidPayload_IsValid()
     {
-        var request = new UpdateMetricSource(Guid.NewGuid(), new MetricSourcePayload
-        {
-            Name = "Azure Monitor",
-            ProviderType = MetricSourceProviderTypes.AzureMonitor
-        });
-
-        var result = new UpdateMetricSourceValidator().Validate(request);
+        var result = new UpdateMetricSourceValidator().Validate(new UpdateMetricSource(Guid.NewGuid(), Payload()));
 
         Assert.True(result.IsValid);
     }
@@ -54,5 +56,29 @@ public class MetricSourceValidatorTests
         var result = new CreateMetricSourceValidator().Validate(request);
 
         Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("providerType"));
+    }
+
+    [Fact]
+    public void MissingSettings_HasRequiredError()
+    {
+        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        request.Settings = null;
+
+        var result = new CreateMetricSourceValidator().Validate(request);
+
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Required("settings"));
+    }
+
+    [Fact]
+    public void SettingsAndCredentialOfAnotherProvider_HaveInvalidErrors()
+    {
+        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        request.ProviderType = MetricSourceProviderTypes.AzureMonitor;
+        request.Credential = new MetricSourceCredential { Prometheus = new PrometheusCredential { Token = "token-1" } };
+
+        var result = new CreateMetricSourceValidator().Validate(request);
+
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("settings"));
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("credential"));
     }
 }

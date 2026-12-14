@@ -1,4 +1,6 @@
+using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
 
@@ -12,6 +14,8 @@ public class UpdateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 
         Name = payload.Name;
         ProviderType = payload.ProviderType;
+        Settings = payload.Settings;
+        Credential = payload.Credential;
     }
 }
 
@@ -31,9 +35,27 @@ public class UpdateMetricSourceHandler(IMetricSourceService service)
         CancellationToken cancellationToken)
     {
         var metricSource = await service.GetAsync(request.Id);
-        metricSource.Update(request.Name, request.ProviderType);
+        var credentialChanged = metricSource.Update(
+            request.Name,
+            request.ProviderType,
+            request.Settings,
+            request.Credential
+        );
 
-        await service.UpdateAsync(metricSource);
+        if (credentialChanged)
+        {
+            await service.UpdateAsync(metricSource);
+        }
+        else
+        {
+            // don't write back the credential read above: a concurrent update may have replaced it since,
+            // and if that update also changed the provider, the stored credential belongs to another provider
+            var saved = await service.UpdateKeepingCredentialAsync(metricSource);
+            if (!saved)
+            {
+                throw new ConflictException(nameof(MetricSource), metricSource.Id);
+            }
+        }
 
         return new MetricSourceVm(metricSource);
     }

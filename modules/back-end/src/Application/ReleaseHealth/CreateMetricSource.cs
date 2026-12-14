@@ -13,11 +13,13 @@ public class CreateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 
         Name = payload.Name;
         ProviderType = payload.ProviderType;
+        Settings = payload.Settings;
+        Credential = payload.Credential;
     }
 
     public MetricSource AsMetricSource()
     {
-        return new MetricSource(EnvId, Name, ProviderType);
+        return new MetricSource(EnvId, Name, ProviderType, Settings, Credential);
     }
 }
 

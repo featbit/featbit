@@ -6,12 +6,14 @@
 
 CREATE TABLE IF NOT EXISTS release_health_metric_sources
 (
-    id                       uuid PRIMARY KEY,
-    env_id                   uuid                     NOT NULL,
-    name                     varchar(256)             NOT NULL,
-    provider_type            varchar(64)              NOT NULL,
-    created_at               timestamp with time zone NOT NULL,
-    updated_at               timestamp with time zone NOT NULL
+    id             uuid PRIMARY KEY,
+    env_id         uuid                     NOT NULL,
+    name           varchar(256)             NOT NULL,
+    provider_type  varchar(64)              NOT NULL,
+    settings       jsonb                    NOT NULL,
+    credential     jsonb,
+    created_at     timestamp with time zone NOT NULL,
+    updated_at     timestamp with time zone NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_release_health_metric_sources_env_id
