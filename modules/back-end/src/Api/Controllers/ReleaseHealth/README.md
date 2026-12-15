@@ -32,6 +32,6 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Read, update and delete look up a metric source by `id` only, without checking it belongs to the route's `envId` | Authorization PR of the series |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
-| An update can change the endpoint and keep the stored credential, so the credential could be sent to a new endpoint. Nothing sends it yet | Connection test PR of the series |
+| The connection test can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
 
 Remove this file once the module is complete and served.

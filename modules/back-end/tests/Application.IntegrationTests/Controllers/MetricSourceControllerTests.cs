@@ -58,6 +58,33 @@ public class MetricSourceControllerTests
         Assert.DoesNotContain("S3cr3t-Value", await response.Content.ReadAsStringAsync());
     }
 
+    [Fact]
+    public async Task Test_UsesDecryptedCredential_AndReturnsReason()
+    {
+        var service = new Mock<IMetricSourceService>();
+        using var factory = CreateFactory(service.Object);
+        using var client = await _app.CreateAuthenticatedClientAsync(factory, includeTenantContext: true);
+        // a token with a line break is refused before anything is sent, but only once it has been decrypted
+        var credential = factory.Services.GetRequiredService<ICredentialProtector>().Protect(
+            TestWorkspace.Id, new MetricSourceCredential { Prometheus = new PrometheusCredential { Token = "token\n" } });
+        var settings = new MetricSourceSettings
+        {
+            Prometheus = new PrometheusSettings
+            {
+                Endpoint = "https://prometheus.example.com",
+                Authentication = new PrometheusAuthentication { Type = PrometheusAuthenticationTypes.BearerToken }
+            }
+        };
+        var id = Guid.NewGuid();
+        service.Setup(x => x.GetAsync(id)).ReturnsAsync(new MetricSource(
+            TestWorkspace.Id, "Prometheus", MetricSourceProviderTypes.PrometheusCompatible, settings, credential));
+
+        var response = await client.PostAsync($"{BasePath}/{id}/test", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("""{"success":false,"reason":"AuthenticationFailed"}""", await response.Content.ReadAsStringAsync());
+    }
+
     private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> CreateFactory(
         IMetricSourceService service) =>
         _app.WithWebHostBuilder(builder =>

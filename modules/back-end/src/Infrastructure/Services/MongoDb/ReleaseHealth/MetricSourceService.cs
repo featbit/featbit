@@ -18,7 +18,7 @@ public class MetricSourceService(MongoDbClient mongoDb)
     public async Task<bool> UpdateKeepingCredentialAsync(MetricSource metricSource)
     {
         var filter = Builders<MetricSource>.Filter.Where(
-            x => x.Id == metricSource.Id && x.ProviderType == metricSource.ProviderType
+            x => x.Id == metricSource.Id && x.Credential == metricSource.Credential
         );
         var update = Builders<MetricSource>.Update
             .Set(x => x.Name, metricSource.Name)

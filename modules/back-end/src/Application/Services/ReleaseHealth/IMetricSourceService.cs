@@ -10,10 +10,9 @@ public interface IMetricSourceService : IService<MetricSource>
     Task<ICollection<MetricSource>> GetListAsync(Guid envId);
 
     /// <summary>
-    /// Saves every field of the metric source except its credential, so an update that keeps the credential
-    /// can't overwrite one that a concurrent update saved after this one read it.
-    /// Saves nothing and returns false if the stored provider type is no longer the metric source's, because the
-    /// stored credential may then belong to another provider.
+    /// Saves every field of the metric source except its credential.
+    /// Saves nothing and returns false if the stored credential is no longer the metric source's, because the
+    /// stored one may then belong to another provider or endpoint.
     /// </summary>
     Task<bool> UpdateKeepingCredentialAsync(MetricSource metricSource);
 }

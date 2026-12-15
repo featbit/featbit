@@ -21,4 +21,15 @@ public class MetricSourceTests
         Assert.Equal(expectedChanged, credentialChanged);
         Assert.Equal(expectedCredential, metricSource.Credential);
     }
+
+    [Fact]
+    public void Update_WithAnotherPrometheusEndpoint_ClearsCredential()
+    {
+        var metricSource = new MetricSource(Guid.NewGuid(), "Prometheus", Prometheus, At("https://a.example.com"), "encrypted-1");
+
+        Assert.True(metricSource.Update("Prometheus", Prometheus, At("https://b.example.com"), null));
+        Assert.Null(metricSource.Credential);
+
+        static MetricSourceSettings At(string endpoint) => new() { Prometheus = new PrometheusSettings { Endpoint = endpoint } };
+    }
 }
