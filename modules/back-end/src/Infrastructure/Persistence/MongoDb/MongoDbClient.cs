@@ -89,7 +89,9 @@ public class MongoDbClient
         { typeof(Webhook), "Webhooks" },
         { typeof(WebhookDelivery), "WebhookDeliveries" },
 
-        { typeof(MetricSource), "ReleaseHealthMetricSources" }
+        { typeof(MetricSource), "ReleaseHealthMetricSources" },
+        { typeof(Metric), "ReleaseHealthMetrics" },
+        { typeof(MetricVersion), "ReleaseHealthMetricVersions" }
     };
 
     public IMongoCollection<TEntity> CollectionOf<TEntity>()
