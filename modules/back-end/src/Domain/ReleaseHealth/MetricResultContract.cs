@@ -77,6 +77,18 @@ public class MetricResultContract
     }
 
     /// <summary>
+    /// Whether a value is finite and within the unit's own range and the constraints.
+    /// </summary>
+    public bool Accepts(double value)
+    {
+        var (lowest, highest) = Unit.Range();
+
+        return double.IsFinite(value) &&
+               value >= Math.Max(lowest, Constraints?.Minimum ?? lowest) &&
+               value <= Math.Min(highest, Constraints?.Maximum ?? highest);
+    }
+
+    /// <summary>
     /// Whether the contract accepts the same results as another one.
     /// </summary>
     public bool IsSameAs(MetricResultContract other)

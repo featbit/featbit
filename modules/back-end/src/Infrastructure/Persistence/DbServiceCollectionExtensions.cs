@@ -68,6 +68,7 @@ public static class DbServiceCollectionExtensions
             services.AddTransient<IExperimentMetricService, MongoServices.ExperimentMetricService>();
             services.AddTransient<IMetricSourceService, MongoServices.ReleaseHealth.MetricSourceService>();
             services.AddTransient<IMetricService, MongoServices.ReleaseHealth.MetricService>();
+            services.AddTransient<ISourceBindingService, MongoServices.ReleaseHealth.SourceBindingService>();
             services.AddTransient<IAuditLogService, MongoServices.AuditLogService>();
             services.AddTransient<IAccessTokenService, MongoServices.AccessTokenService>();
             services.AddTransient<IRelayProxyService, MongoServices.RelayProxyService>();
@@ -115,6 +116,7 @@ public static class DbServiceCollectionExtensions
             services.AddTransient<IExperimentMetricService, EntityFrameworkCoreServices.ExperimentMetricService>();
             services.AddTransient<IMetricSourceService, EntityFrameworkCoreServices.ReleaseHealth.MetricSourceService>();
             services.AddTransient<IMetricService, EntityFrameworkCoreServices.ReleaseHealth.MetricService>();
+            services.AddTransient<ISourceBindingService, EntityFrameworkCoreServices.ReleaseHealth.SourceBindingService>();
             services.AddTransient<IAuditLogService, EntityFrameworkCoreServices.AuditLogService>();
             services.AddTransient<IAccessTokenService, EntityFrameworkCoreServices.AccessTokenService>();
             services.AddTransient<IRelayProxyService, EntityFrameworkCoreServices.RelayProxyService>();

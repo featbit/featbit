@@ -42,6 +42,10 @@ public static class ErrorCodes
     // release health
     public const string CredentialKeyMissingOrInvalid = nameof(CredentialKeyMissingOrInvalid);
     public const string CredentialCannotBeDecrypted = nameof(CredentialCannotBeDecrypted);
+    public const string ProviderNotSupported = nameof(ProviderNotSupported);
+    public const string QueryPreviewFailed = nameof(QueryPreviewFailed);
+    public const string MetricIsBeingUsed = nameof(MetricIsBeingUsed);
+    public const string MetricSourceIsBeingUsed = nameof(MetricSourceIsBeingUsed);
 
     public static string Required(string parameterName) => $"{parameterName}_is_required";
     public static string Invalid(string parameterName) => $"{parameterName}_is_invalid";

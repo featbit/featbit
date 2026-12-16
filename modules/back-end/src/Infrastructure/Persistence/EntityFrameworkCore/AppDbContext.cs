@@ -54,6 +54,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new ReleaseHealth.MetricSourceConfiguration());
         modelBuilder.ApplyConfiguration(new ReleaseHealth.MetricConfiguration());
         modelBuilder.ApplyConfiguration(new ReleaseHealth.MetricVersionConfiguration());
+        modelBuilder.ApplyConfiguration(new ReleaseHealth.SourceBindingConfiguration());
 
         modelBuilder.ApplyConfiguration(new DcLeaseConfiguration());
     }

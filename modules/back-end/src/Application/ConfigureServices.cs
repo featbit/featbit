@@ -30,6 +30,7 @@ public static class ConfigureServices
         services.AddTransient<SegmentPermissionGuard>();
         services.AddTransient<SegmentCreationScopeGuard>();
         services.AddTransient<FlagCopyChecks>();
+        services.AddTransient<Application.ReleaseHealth.SourceBindingChecks>();
         services.AddTransient<AuditLogAccessGuard>();
         services.AddTransient<ISegmentMessageService, SegmentMessageService>();
         if (configuration.UseControlPlane())

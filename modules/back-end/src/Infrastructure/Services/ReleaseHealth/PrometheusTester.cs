@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
@@ -58,36 +56,10 @@ public class PrometheusTester : IConnectionTester
             ["timeout"] = "5s"
         });
 
-        var authentication = settings.Prometheus.Authentication;
-        switch (authentication.Type)
+        var notReady = PrometheusAuthorization.Apply(request, settings.Prometheus, credential);
+        if (notReady != null)
         {
-            case PrometheusAuthenticationTypes.BearerToken:
-                var token = credential?.Prometheus?.Token;
-                if (string.IsNullOrWhiteSpace(token))
-                {
-                    return ConnectionTestResult.Failed(ConnectionTestReasons.CredentialMissing);
-                }
-
-                // a header can't carry other characters, such as a pasted line break
-                if (token.Any(x => x is < ' ' or > '~'))
-                {
-                    return ConnectionTestResult.Failed(ConnectionTestReasons.AuthenticationFailed);
-                }
-
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                break;
-
-            case PrometheusAuthenticationTypes.Basic:
-                var password = credential?.Prometheus?.Password;
-                if (string.IsNullOrWhiteSpace(password))
-                {
-                    return ConnectionTestResult.Failed(ConnectionTestReasons.CredentialMissing);
-                }
-
-                var userPassword = Encoding.UTF8.GetBytes($"{authentication.Username}:{password}");
-                request.Headers.Authorization =
-                    new AuthenticationHeaderValue("Basic", Convert.ToBase64String(userPassword));
-                break;
+            return ConnectionTestResult.Failed(notReady);
         }
 
         try

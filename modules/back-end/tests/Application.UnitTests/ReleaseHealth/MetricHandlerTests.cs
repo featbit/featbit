@@ -91,15 +91,29 @@ public class MetricHandlerTests
         service.Verify(x => x.UpdateAsync(metric), added ? Times.Once : Times.Never);
     }
 
-    [Fact]
-    public async Task Delete_RemovesTheMetricWithItsVersions()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_RemovesTheMetricWithItsVersions_UnlessABindingUsesIt(bool used)
     {
         var (metric, service) = Stored();
-        var handler = new DeleteMetricHandler(service.Object);
+        var bindings = new Mock<ISourceBindingService>();
+        bindings.Setup(x => x.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<SourceBinding, bool>>>()))
+            .ReturnsAsync(used);
+        var handler = new DeleteMetricHandler(service.Object, bindings.Object);
 
-        var success = await handler.Handle(new DeleteMetric { Id = metric.Id }, CancellationToken.None);
+        var handle = handler.Handle(new DeleteMetric { Id = metric.Id }, CancellationToken.None).AsTask();
 
-        Assert.True(success);
-        service.Verify(x => x.DeleteWithVersionsAsync(metric.Id), Times.Once);
+        if (used)
+        {
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => handle);
+            Assert.Equal(ErrorCodes.MetricIsBeingUsed, ex.Message);
+        }
+        else
+        {
+            Assert.True(await handle);
+        }
+
+        service.Verify(x => x.DeleteWithVersionsAsync(metric.Id), used ? Times.Never : Times.Once);
     }
 }

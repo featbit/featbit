@@ -1,3 +1,4 @@
+using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
@@ -71,22 +72,32 @@ public class MetricSourceHandlerTests
         service.Verify(x => x.UpdateAsync(It.IsAny<MetricSource>()), Times.Never);
     }
 
-    [Fact]
-    public async Task Delete_RemovesMetricSource()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Delete_RemovesMetricSource_UnlessABindingUsesIt(bool used)
     {
         var metricSource = NewMetricSource();
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(metricSource.Id)).ReturnsAsync(metricSource);
-        var handler = new DeleteMetricSourceHandler(service.Object);
+        var bindings = new Mock<ISourceBindingService>();
+        bindings.Setup(x => x.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<SourceBinding, bool>>>()))
+            .ReturnsAsync(used);
+        var handler = new DeleteMetricSourceHandler(service.Object, bindings.Object);
 
-        var success = await handler.Handle(
-            new DeleteMetricSource { Id = metricSource.Id },
-            CancellationToken.None
-        );
+        var handle = handler.Handle(new DeleteMetricSource { Id = metricSource.Id }, CancellationToken.None).AsTask();
 
-        Assert.True(success);
-        service.Verify(x => x.DeleteOneAsync(metricSource.Id), Times.Once);
-        service.Verify(x => x.UpdateAsync(It.IsAny<MetricSource>()), Times.Never);
+        if (used)
+        {
+            var ex = await Assert.ThrowsAsync<BusinessException>(() => handle);
+            Assert.Equal(ErrorCodes.MetricSourceIsBeingUsed, ex.Message);
+        }
+        else
+        {
+            Assert.True(await handle);
+        }
+
+        service.Verify(x => x.DeleteOneAsync(metricSource.Id), used ? Times.Never : Times.Once);
     }
 
     [Fact]

@@ -85,6 +85,13 @@ public static class ConfigureServices
                 Services.ReleaseHealth.PrometheusTester.CreateHandler(configuration.IsSaasHosting())
             );
         services
+            .AddHttpClient<IQueryPreviewer, Services.ReleaseHealth.PrometheusPreviewer>("ReleaseHealth.PrometheusPreview")
+            .RemoveAllLoggers()
+            .AddLogger<Services.ReleaseHealth.ConnectionTestLogger>()
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                Services.ReleaseHealth.PrometheusTester.CreateHandler(configuration.IsSaasHosting())
+            );
+        services
             .AddHttpClient<IConnectionTester, Services.ReleaseHealth.AzureMonitorTester>("ReleaseHealth.AzureMonitor")
             .RemoveAllLoggers()
             .AddLogger<Services.ReleaseHealth.ConnectionTestLogger>()
