@@ -108,6 +108,39 @@ public class UsageRecordAggregatorTests
     }
 
     [Fact]
+    public void Aggregate_MauOnlyRecords_PreservesUsersWithoutEventCounts()
+    {
+        var result = UsageRecordsAggregator.Aggregate([
+            new InsightsUsageRecord(EnvId1, Today, ["user1"], 0, 0),
+            new InsightsUsageRecord(EnvId1, Today, ["user1", "user2"], 0, 0)
+        ]);
+
+        var aggregate = Assert.Single(result);
+        Assert.Equal(new HashSet<string> { "user1", "user2" }, aggregate.EndUsers[EnvId1]);
+        Assert.Empty(aggregate.Events);
+    }
+
+    [Theory]
+    [InlineData(7, 0)]
+    [InlineData(0, 3)]
+    [InlineData(7, 3)]
+    public void Aggregate_MixedMauAndEventRecords_PreservesEventCounts(int evaluations, int metrics)
+    {
+        var result = UsageRecordsAggregator.Aggregate([
+            new InsightsUsageRecord(EnvId1, Today, ["user1"], 0, 0),
+            new InsightsUsageRecord(EnvId1, Today, [], evaluations, metrics),
+            new InsightsUsageRecord(EnvId1, Today, ["user2"], 0, 0),
+            new InsightsUsageRecord(EnvId2, Today, ["user3"], 0, 0)
+        ]);
+
+        var aggregate = Assert.Single(result);
+        Assert.Equal(new HashSet<string> { "user1", "user2" }, aggregate.EndUsers[EnvId1]);
+        Assert.Equal((evaluations, metrics), Assert.Single(aggregate.Events).Value);
+        Assert.True(aggregate.Events.ContainsKey(EnvId1));
+        Assert.Equal(new HashSet<string> { "user3" }, aggregate.EndUsers[EnvId2]);
+    }
+
+    [Fact]
     public void Aggregate_RecordWithoutEndUsers_ProducesEmptyEndUserSetWithEventCounts()
     {
         var record = new InsightsUsageRecord(EnvId1, Today, [], 7, 3);

@@ -1,0 +1,37 @@
+# Release Health (in development)
+
+The Release Health module is **under active development and not in service yet**. It is being built as a
+series of stacked pull requests, and the code here is one part of that series. Do not treat the gaps listed
+below as bugs or security issues: each one is known and intentionally deferred to a later pull request.
+
+## Why it is not in service
+
+- **No database schema is deployed.** The `release_health_metric_sources` table (PostgreSQL) and the
+  `ReleaseHealthMetricSources` collection (MongoDB) are not created by any script under `infra/`. A draft
+  schema lives in `tests/Infrastructure.IntegrationTests/Fixtures/ReleaseHealth` and moves to a versioned
+  infra script once the module is finalized.
+- **The UI does not call these endpoints.** No part of `modules/front-end` uses them yet.
+
+## Credential encryption key
+
+Credentials (passwords, tokens, client secrets) are encrypted with AES-256-GCM before they are stored. The key
+comes from an environment variable of the API server:
+
+| Name | Description | Default |
+|---|---|---|
+| `ReleaseHealth__CredentialKey` | Base64 of 32 random bytes, e.g. from `openssl rand -base64 32`. Use the same value on every API instance, and keep it in a secret (a Kubernetes `Secret`, for example), apart from database backups. | none |
+
+The API server starts and runs without it. Only an operation that encrypts or decrypts a credential needs it, and
+returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed.
+
+## Known gaps, deferred on purpose
+
+| Gap | Planned in |
+|---|---|
+| Resource permission checks and access-token support (endpoints only require a signed-in member of the workspace and organization) | Authorization PR of the series |
+| Read, update and delete look up a metric source by `id` only, without checking it belongs to the route's `envId` | Authorization PR of the series |
+| `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
+| Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
+| The connection test can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
+
+Remove this file once the module is complete and served.

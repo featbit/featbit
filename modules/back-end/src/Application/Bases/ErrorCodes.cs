@@ -39,6 +39,10 @@ public static class ErrorCodes
     public const string InvalidTriggerToken = nameof(InvalidTriggerToken);
     public const string TriggerTokenNotMatchOrHasExpired = nameof(TriggerTokenNotMatchOrHasExpired);
 
+    // release health
+    public const string CredentialKeyMissingOrInvalid = nameof(CredentialKeyMissingOrInvalid);
+    public const string CredentialCannotBeDecrypted = nameof(CredentialCannotBeDecrypted);
+
     public static string Required(string parameterName) => $"{parameterName}_is_required";
     public static string Invalid(string parameterName) => $"{parameterName}_is_invalid";
 }

@@ -51,6 +51,12 @@ public static class UsageRecordsAggregator
                             endUsers.Add(endUser);
                         }
 
+                        // MAU-only records do not require an event statistics write.
+                        if (iur.FlagEvaluations == 0 && iur.CustomMetrics == 0)
+                        {
+                            break;
+                        }
+
                         // for flag evaluations and custom metrics, we sum them up
                         var existing = eventRecords.GetValueOrDefault(iur.EnvId, (flagEvals: 0, customMetrics: 0));
                         eventRecords[iur.EnvId] = (

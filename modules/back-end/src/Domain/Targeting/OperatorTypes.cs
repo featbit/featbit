@@ -32,6 +32,14 @@ public static class OperatorTypes
     public const string IsTrue = "IsTrue";
     public const string IsFalse = "IsFalse";
 
+    // semantic versions
+    public const string SemVerIsOneOf = "SemVerIsOneOf";
+    public const string SemVerNotOneOf = "SemVerNotOneOf";
+    public const string SemVerLessThan = "SemVerLessThan";
+    public const string SemVerLessEqualThan = "SemVerLessEqualThan";
+    public const string SemVerBiggerThan = "SemVerBiggerThan";
+    public const string SemVerBiggerEqualThan = "SemVerBiggerEqualThan";
+
     public static readonly string[] All =
     [
         LessThan,
@@ -55,8 +63,15 @@ public static class OperatorTypes
         NotOneOf,
 
         IsTrue,
-        IsFalse
+        IsFalse,
+
+        SemVerIsOneOf,
+        SemVerNotOneOf,
+        SemVerLessThan,
+        SemVerLessEqualThan,
+        SemVerBiggerThan,
+        SemVerBiggerEqualThan,
     ];
 
-    public static bool IsDefined(string op) => All.Contains(op);
+    public static bool IsListOperator(string op) => op is IsOneOf or NotOneOf or SemVerIsOneOf or SemVerNotOneOf;
 }

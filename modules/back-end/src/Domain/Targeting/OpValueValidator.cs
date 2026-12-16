@@ -10,6 +10,11 @@ public static class OpValueValidator
     {
         return op switch
         {
+            // Semantic version operators, value must be a valid semantic version or list of semantic versions
+            OperatorTypes.SemVerLessThan or OperatorTypes.SemVerLessEqualThan or
+                OperatorTypes.SemVerBiggerThan or OperatorTypes.SemVerBiggerEqualThan => SemanticVersion.TryParse(value, out _),
+            OperatorTypes.SemVerIsOneOf or OperatorTypes.SemVerNotOneOf => SemanticVersion.TryParseList(value, out _),
+
             // Equality operators, value must be non-null
             OperatorTypes.Equal or OperatorTypes.NotEqual => value != null,
 

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using MongoServices = Infrastructure.Services.MongoDb;
 using EntityFrameworkCoreServices = Infrastructure.Services.EntityFrameworkCore;
 using ClickHouseServices = Infrastructure.Services.ClickHouse;
+using Application.Services.ReleaseHealth;
 
 namespace Infrastructure.Persistence;
 
@@ -65,6 +66,7 @@ public static class DbServiceCollectionExtensions
             services.AddTransient<IExperimentService, MongoServices.ExperimentService>();
             services.AddTransient<IExperimentLayerService, MongoServices.ExperimentLayerService>();
             services.AddTransient<IExperimentMetricService, MongoServices.ExperimentMetricService>();
+            services.AddTransient<IMetricSourceService, MongoServices.ReleaseHealth.MetricSourceService>();
             services.AddTransient<IAuditLogService, MongoServices.AuditLogService>();
             services.AddTransient<IAccessTokenService, MongoServices.AccessTokenService>();
             services.AddTransient<IRelayProxyService, MongoServices.RelayProxyService>();
@@ -110,6 +112,7 @@ public static class DbServiceCollectionExtensions
             services.AddTransient<IExperimentService, EntityFrameworkCoreServices.ExperimentService>();
             services.AddTransient<IExperimentLayerService, EntityFrameworkCoreServices.ExperimentLayerService>();
             services.AddTransient<IExperimentMetricService, EntityFrameworkCoreServices.ExperimentMetricService>();
+            services.AddTransient<IMetricSourceService, EntityFrameworkCoreServices.ReleaseHealth.MetricSourceService>();
             services.AddTransient<IAuditLogService, EntityFrameworkCoreServices.AuditLogService>();
             services.AddTransient<IAccessTokenService, EntityFrameworkCoreServices.AccessTokenService>();
             services.AddTransient<IRelayProxyService, EntityFrameworkCoreServices.RelayProxyService>();

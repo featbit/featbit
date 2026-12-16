@@ -23,7 +23,7 @@ public class StreamingServiceCollectionExtensionsTests
         Assert.Same(services, builder.Services);
 
         // Inspect registrations directly (don't build a provider — some services depend on
-        // IStore/IEvaluator which are added by separate UseStore/AddEvaluator calls).
+        // IStore/IEvaluator which are added by separate UseStore/AddDomainServices calls).
         Assert.Contains(services, d => d.ServiceType == typeof(StreamingOptions));
         AssertRegistered<ISystemClock, SystemClock>(services);
         AssertRegistered<IRequestValidator, RequestValidator>(services);
