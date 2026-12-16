@@ -1,0 +1,25 @@
+using Application.Bases.Models;
+using Application.ReleaseHealth;
+using Application.Services.ReleaseHealth;
+using Domain.ReleaseHealth;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Services.EntityFrameworkCore.ReleaseHealth;
+
+public class MetricService(AppDbContext dbContext)
+    : EntityFrameworkCoreService<Metric>(dbContext), IMetricService
+{
+    public async Task<PagedResult<Metric>> GetListAsync(Guid projectId, MetricFilter filter)
+    {
+        var query = Queryable.Where(x => x.ProjectId == projectId);
+
+        var totalCount = await query.CountAsync();
+        var items = await query
+            .OrderBy(x => x.Name)
+            .Skip(filter.PageIndex * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+
+        return new PagedResult<Metric>(totalCount, items);
+    }
+}
