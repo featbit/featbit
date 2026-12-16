@@ -1,4 +1,6 @@
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
 
@@ -14,6 +16,8 @@ public class UpdateMetric : MetricPayload, IRequest<MetricVm>
         Description = payload.Description;
         Category = payload.Category;
         FractionDigits = payload.FractionDigits;
+        ResultSemantics = payload.ResultSemantics;
+        ResultContract = payload.ResultContract;
     }
 }
 
@@ -25,15 +29,24 @@ public class UpdateMetricValidator : AbstractValidator<UpdateMetric>
     }
 }
 
-public class UpdateMetricHandler(IMetricService service) : IRequestHandler<UpdateMetric, MetricVm>
+public class UpdateMetricHandler(IMetricService service, ICurrentUser currentUser)
+    : IRequestHandler<UpdateMetric, MetricVm>
 {
     public async ValueTask<MetricVm> Handle(UpdateMetric request, CancellationToken cancellationToken)
     {
         var metric = await service.GetAsync(request.Id);
 
-        metric.Update(request.Name, request.Description, request.Category, request.FractionDigits);
+        metric.Update(
+            request.Name,
+            request.Description,
+            request.Category,
+            request.FractionDigits,
+            request.ResultSemantics,
+            request.ResultContract,
+            currentUser.Id
+        );
         await service.UpdateAsync(metric);
 
-        return new MetricVm(metric);
+        return new MetricVm(metric, includeVersions: true);
     }
 }

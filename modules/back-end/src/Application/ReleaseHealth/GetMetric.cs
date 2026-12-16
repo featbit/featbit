@@ -13,6 +13,6 @@ public class GetMetricHandler(IMetricService service) : IRequestHandler<GetMetri
     {
         var metric = await service.GetAsync(request.Id);
 
-        return new MetricVm(metric);
+        return new MetricVm(metric, includeVersions: true);
     }
 }

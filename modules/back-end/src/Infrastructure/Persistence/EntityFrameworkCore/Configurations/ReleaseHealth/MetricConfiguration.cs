@@ -15,5 +15,6 @@ public class MetricConfiguration : IEntityTypeConfiguration<Metric>
         builder.Property(x => x.Name).HasMaxLength(256).IsRequired();
         builder.Property(x => x.Description).HasMaxLength(1024).IsRequired(false);
         builder.Property(x => x.Category).HasMaxLength(32).IsRequired(false);
+        builder.Property(x => x.Versions).HasColumnType("jsonb").IsRequired();
     }
 }

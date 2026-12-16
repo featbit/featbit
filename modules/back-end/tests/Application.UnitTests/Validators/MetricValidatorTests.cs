@@ -10,7 +10,13 @@ public class MetricValidatorTests
     {
         Key = "checkout_error_rate",
         Name = "Checkout error rate",
-        Category = MetricCategories.Reliability
+        Category = MetricCategories.Reliability,
+        ResultSemantics = "The percentage of checkout requests that failed in the last 5 minutes.",
+        ResultContract = new MetricResultContract
+        {
+            MeasurementKind = MeasurementKinds.Ratio,
+            Unit = new MetricUnit { Kind = MetricUnitKinds.Percent }
+        }
     });
 
     [Fact]
@@ -34,5 +40,16 @@ public class MetricValidatorTests
         var result = new CreateMetricValidator().Validate(request);
 
         Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("key"));
+    }
+
+    [Fact]
+    public void ResultSemanticsRepeatingTheName_HasInvalidError()
+    {
+        var request = Request();
+        request.ResultSemantics = " checkout error rate ";
+
+        var result = new CreateMetricValidator().Validate(request);
+
+        Assert.Contains(result.Errors, x => x.ErrorCode == ErrorCodes.Invalid("resultSemantics"));
     }
 }

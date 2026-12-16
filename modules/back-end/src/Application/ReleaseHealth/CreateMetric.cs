@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Application.Users;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
@@ -28,12 +29,14 @@ public class CreateMetric : CreateMetricPayload, IRequest<MetricVm>
         Description = payload.Description;
         Category = payload.Category;
         FractionDigits = payload.FractionDigits;
+        ResultSemantics = payload.ResultSemantics;
+        ResultContract = payload.ResultContract;
     }
 
-    public Metric AsMetric()
+    public Metric AsMetric(Guid creatorId)
     {
         var metric = new Metric(ProjectId, Key);
-        metric.Update(Name, Description, Category, FractionDigits);
+        metric.Update(Name, Description, Category, FractionDigits, ResultSemantics, ResultContract, creatorId);
 
         return metric;
     }
@@ -55,7 +58,8 @@ public partial class CreateMetricValidator : AbstractValidator<CreateMetric>
     private static partial Regex KeyRegex();
 }
 
-public class CreateMetricHandler(IMetricService service) : IRequestHandler<CreateMetric, MetricVm>
+public class CreateMetricHandler(IMetricService service, ICurrentUser currentUser)
+    : IRequestHandler<CreateMetric, MetricVm>
 {
     public async ValueTask<MetricVm> Handle(CreateMetric request, CancellationToken cancellationToken)
     {
@@ -65,9 +69,9 @@ public class CreateMetricHandler(IMetricService service) : IRequestHandler<Creat
             throw new BusinessException(ErrorCodes.KeyHasBeenUsed);
         }
 
-        var metric = request.AsMetric();
+        var metric = request.AsMetric(currentUser.Id);
         await service.AddOneAsync(metric);
 
-        return new MetricVm(metric);
+        return new MetricVm(metric, includeVersions: true);
     }
 }

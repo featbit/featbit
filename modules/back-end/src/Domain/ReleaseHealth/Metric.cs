@@ -1,7 +1,8 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// A release metric: a project-wide definition of what release health observes.
+/// A release metric: a project-wide definition of what release health observes. What one data point means is kept in
+/// its <see cref="MetricVersion"/>s, stored in the same row; <see cref="CurrentVersionId"/> names the latest one.
 /// </summary>
 public class Metric : AuditedEntity
 {
@@ -26,18 +27,52 @@ public class Metric : AuditedEntity
     /// </summary>
     public int FractionDigits { get; set; }
 
+    /// <summary>
+    /// The id of the latest version, the one in use.
+    /// </summary>
+    public Guid CurrentVersionId { get; set; }
+
+    /// <summary>
+    /// Every version, ordered by number.
+    /// </summary>
+    public List<MetricVersion> Versions { get; set; } = [];
+
     public Metric(Guid projectId, string key)
     {
         ProjectId = projectId;
         Key = key;
     }
 
-    public void Update(string name, string description, string category, int fractionDigits)
+    public MetricVersion GetCurrentVersion()
+    {
+        return Versions.Single(x => x.Id == CurrentVersionId);
+    }
+
+    /// <summary>
+    /// Sets the fields, and adds the next version, made current, when the result semantics or the contract differ from
+    /// the current version or there is no version yet. The other fields need no new version.
+    /// </summary>
+    public void Update(
+        string name,
+        string description,
+        string category,
+        int fractionDigits,
+        string resultSemantics,
+        MetricResultContract resultContract,
+        Guid operatorId)
     {
         Name = name;
         Description = description;
         Category = category;
         FractionDigits = fractionDigits;
+
+        if (Versions.Count == 0 || !GetCurrentVersion().HasSameResult(resultSemantics, resultContract))
+        {
+            var version = new MetricVersion(Versions.Count + 1, resultSemantics, resultContract, operatorId);
+            Versions.Add(version);
+            CurrentVersionId = version.Id;
+        }
+
         UpdatedAt = DateTime.UtcNow;
     }
 }
