@@ -19,7 +19,7 @@ public class GetMetricsValidator : AbstractValidator<GetMetrics>
             .GreaterThanOrEqualTo(0).WithErrorCode(ErrorCodes.Invalid("pageIndex"));
 
         RuleFor(x => x.Filter.PageSize)
-            .GreaterThan(0).WithErrorCode(ErrorCodes.Invalid("pageSize"));
+            .InclusiveBetween(1, 100).WithErrorCode(ErrorCodes.Invalid("pageSize"));
 
         // the services skip PageIndex * PageSize metrics, which must fit in an int
         RuleFor(x => x.Filter)

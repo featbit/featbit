@@ -41,6 +41,8 @@ public class MetricValidatorTests
     [InlineData(0, 10, true)]
     [InlineData(-1, 10, false)]
     [InlineData(0, 0, false)]
+    [InlineData(0, 100, true)]
+    [InlineData(0, 101, false)]
     [InlineData(429496730, 10, false)]
     public void ListPage_MustBeInRange(int pageIndex, int pageSize, bool expected)
     {
