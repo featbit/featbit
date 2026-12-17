@@ -17,6 +17,7 @@ public class MetricService(MongoDbClient mongoDb)
         var totalCount = await query.CountAsync();
         var items = await query
             .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
             .Skip(filter.PageIndex * filter.PageSize)
             .Take(filter.PageSize)
             .ToListAsync();

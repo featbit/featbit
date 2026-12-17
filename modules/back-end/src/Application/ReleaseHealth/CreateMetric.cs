@@ -54,7 +54,7 @@ public partial class CreateMetricValidator : AbstractValidator<CreateMetric>
         Include(new MetricPayloadValidator());
     }
 
-    [GeneratedRegex("^[a-z][a-z0-9_]*$")]
+    [GeneratedRegex(@"\A[a-z][a-z0-9_]*\z")]
     private static partial Regex KeyRegex();
 }
 

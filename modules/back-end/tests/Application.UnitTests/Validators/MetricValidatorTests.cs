@@ -32,6 +32,7 @@ public class MetricValidatorTests
     [Theory]
     [InlineData("Checkout")]
     [InlineData("checkout-error")]
+    [InlineData("checkout_error_rate\n")]
     public void InvalidKey_HasError(string key)
     {
         var request = Request();
