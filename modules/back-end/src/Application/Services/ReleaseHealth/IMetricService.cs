@@ -7,7 +7,7 @@ namespace Application.Services.ReleaseHealth;
 public interface IMetricService : IService<Metric>
 {
     /// <summary>
-    /// Returns a page of the metrics of a project, ordered by name.
+    /// Returns a page of the metrics of a project, newest first.
     /// </summary>
     Task<PagedResult<Metric>> GetListAsync(Guid projectId, MetricFilter filter);
 }
