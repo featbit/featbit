@@ -32,10 +32,7 @@ public class CreateMetric : CreateMetricPayload, IRequest<MetricVm>
 
     public Metric AsMetric()
     {
-        var metric = new Metric(ProjectId, Key);
-        metric.Update(Name, Description, Category, FractionDigits);
-
-        return metric;
+        return new Metric(ProjectId, Key, Name, Description, Category, FractionDigits);
     }
 }
 

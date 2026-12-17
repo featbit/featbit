@@ -26,10 +26,18 @@ public class Metric : AuditedEntity
     /// </summary>
     public int FractionDigits { get; set; }
 
-    public Metric(Guid projectId, string key)
+    public Metric()
+    {
+    }
+
+    public Metric(Guid projectId, string key, string name, string description, string category, int fractionDigits)
     {
         ProjectId = projectId;
         Key = key;
+        Name = name;
+        Description = description;
+        Category = category;
+        FractionDigits = fractionDigits;
     }
 
     public void Update(string name, string description, string category, int fractionDigits)
