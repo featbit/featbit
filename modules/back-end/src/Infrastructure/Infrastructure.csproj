@@ -16,8 +16,11 @@
         <PackageReference Include="AspNetCore.HealthChecks.Kafka" />
         <PackageReference Include="AspNetCore.HealthChecks.MongoDb" />
         <PackageReference Include="AspNetCore.HealthChecks.Redis" />
+        <PackageReference Include="Azure.Identity" />
         <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
         <PackageReference Include="Microsoft.Security.AntiSSRF" />
+        <!-- IdentityModel 8.25.0 still allows the version affected by CVE-2026-128145. -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
         <PackageReference Include="StackExchange.Redis" />
         <PackageReference Include="Dapper" />

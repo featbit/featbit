@@ -23,7 +23,8 @@ public class MetricSourcePayload
 
     /// <summary>
     /// The secrets of the selected provider, e.g. { "prometheus": { "password": "..." } }. Write-only: responses never
-    /// include it. Leave it out on update to keep the stored credential.
+    /// include it. Leave it out on update to keep the stored credential, which is cleared if the provider type or the
+    /// Prometheus endpoint changes.
     /// </summary>
     public MetricSourceCredential Credential { get; set; }
 }

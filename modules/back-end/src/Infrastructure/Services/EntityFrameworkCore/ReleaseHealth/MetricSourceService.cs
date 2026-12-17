@@ -18,7 +18,7 @@ public class MetricSourceService(AppDbContext dbContext)
     public async Task<bool> UpdateKeepingCredentialAsync(MetricSource metricSource)
     {
         var updated = await Queryable
-            .Where(x => x.Id == metricSource.Id && x.ProviderType == metricSource.ProviderType)
+            .Where(x => x.Id == metricSource.Id && x.Credential == metricSource.Credential)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Name, metricSource.Name)
                 .SetProperty(x => x.ProviderType, metricSource.ProviderType)

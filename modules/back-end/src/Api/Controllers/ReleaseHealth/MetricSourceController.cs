@@ -49,6 +49,18 @@ public class MetricSourceController : ApiControllerBase
         return Ok(metricSource);
     }
 
+    [HttpPost("{id:guid}/test")]
+    public async Task<ApiResponse<ConnectionTestResult>> TestAsync(Guid id)
+    {
+        var request = new TestMetricSource
+        {
+            Id = id
+        };
+
+        var result = await Mediator.Send(request);
+        return Ok(result);
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<ApiResponse<bool>> DeleteAsync(Guid id)
     {

@@ -24,7 +24,7 @@ public sealed class RedisDcMutationLockTests : IntegrationTestBase, IAsyncLifeti
         _fixture = fixture;
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (!DockerAvailability.IsAvailable)
         {
@@ -37,7 +37,7 @@ public sealed class RedisDcMutationLockTests : IntegrationTestBase, IAsyncLifeti
         await _mux.GetDatabase().ExecuteAsync("FLUSHDB");
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_mux is not null)
         {

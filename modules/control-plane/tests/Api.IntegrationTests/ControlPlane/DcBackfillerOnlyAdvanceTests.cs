@@ -57,7 +57,7 @@ public sealed class DcBackfillerOnlyAdvanceTests : IntegrationTestBase, IAsyncLi
         _redisFixture = redisFixture;
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (!DockerAvailability.IsAvailable)
         {
@@ -95,7 +95,7 @@ public sealed class DcBackfillerOnlyAdvanceTests : IntegrationTestBase, IAsyncLi
             NullLogger<CompositeRedisCacheService>.Instance);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _mux.GetDatabase(0).ExecuteAsync("FLUSHDB");
         await _mux.GetDatabase(1).ExecuteAsync("FLUSHDB");

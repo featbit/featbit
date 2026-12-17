@@ -1,5 +1,6 @@
 using Application;
 using Application.Insights;
+using Application.Services.ReleaseHealth;
 using Application.Usages;
 using Domain.Users;
 using Infrastructure.Caches;
@@ -74,10 +75,26 @@ public static class ConfigureServices
                 Services.WebhookHandlerFactory.CreateHandler(webhookAllowedAddresses, webhookAllowedHosts)
             );
 
+        // The default loggers are replaced: at trace level they pass the real Authorization header to Serilog.
+        services.AddSingleton<Services.ReleaseHealth.ConnectionTestLogger>();
+        services
+            .AddHttpClient<IConnectionTester, Services.ReleaseHealth.PrometheusTester>("ReleaseHealth.Prometheus")
+            .RemoveAllLoggers()
+            .AddLogger<Services.ReleaseHealth.ConnectionTestLogger>()
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                Services.ReleaseHealth.PrometheusTester.CreateHandler(configuration.IsSaasHosting())
+            );
+        services
+            .AddHttpClient<IConnectionTester, Services.ReleaseHealth.AzureMonitorTester>("ReleaseHealth.AzureMonitor")
+            .RemoveAllLoggers()
+            .AddLogger<Services.ReleaseHealth.ConnectionTestLogger>()
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+
         // custom services
         services.AddDbSpecificServices(configuration);
         services.AddTransient<IEnvironmentAppService, AppServices.EnvironmentAppService>();
         services.AddTransient<IFeatureFlagAppService, AppServices.FeatureFlagAppService>();
+        services.AddSingleton<ICredentialProtector, Services.ReleaseHealth.CredentialProtector>();
         if (configuration.IsSaasHosting())
         {
             services.AddTransient<IBillingService, Services.BillingService>();

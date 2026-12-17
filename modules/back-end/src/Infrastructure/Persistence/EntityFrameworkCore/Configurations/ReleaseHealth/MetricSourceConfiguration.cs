@@ -14,6 +14,6 @@ public class MetricSourceConfiguration : IEntityTypeConfiguration<MetricSource>
         builder.Property(x => x.Name).HasMaxLength(256).IsRequired();
         builder.Property(x => x.ProviderType).HasMaxLength(64).IsRequired();
         builder.Property(x => x.Settings).HasColumnType("jsonb").IsRequired();
-        builder.Property(x => x.Credential).HasColumnType("jsonb").IsRequired(false);
+        builder.Property(x => x.Credential).HasColumnType("text").IsRequired(false);
     }
 }

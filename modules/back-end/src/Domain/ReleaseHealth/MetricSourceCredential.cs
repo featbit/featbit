@@ -1,7 +1,7 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// The metric source's secrets, stored as one JSON document apart from <see cref="MetricSourceSettings"/>.
+/// The metric source's secrets, encrypted as one JSON document and stored apart from <see cref="MetricSourceSettings"/>.
 /// Each provider has its own credential class with its own fields; only the one matching the metric source's
 /// provider type is set. Add a property here for a new provider.
 /// </summary>
