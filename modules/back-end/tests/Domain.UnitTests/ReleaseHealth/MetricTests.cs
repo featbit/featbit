@@ -67,13 +67,10 @@ public class MetricTests
         Assert.False(version.ResultContract.Constraints.AllowInfinity);
     }
 
-    private static Metric NewMetric()
-    {
-        var metric = new Metric(Guid.NewGuid(), "checkout_error_rate");
-        metric.Update("Checkout error rate", null, null, 2, "Error percentage", Contract("ratio", "percent", 0, 100), Guid.NewGuid());
-
-        return metric;
-    }
+    private static Metric NewMetric() => new(
+        Guid.NewGuid(), "checkout_error_rate", "Checkout error rate", null, null, 2, "Error percentage",
+        Contract("ratio", "percent", 0, 100), Guid.NewGuid()
+    );
 
     [Fact]
     public void Update_WithTheSameResult_KeepsTheVersion()

@@ -27,8 +27,10 @@ public class MetricHandlerTests
 
     private static (Metric, Mock<IMetricService>) Stored()
     {
-        var metric = new Metric(Guid.NewGuid(), "checkout_error_rate");
-        metric.Update("Checkout error rate", null, null, 2, "Error percentage", Contract(), Guid.NewGuid());
+        var metric = new Metric(
+            Guid.NewGuid(), "checkout_error_rate", "Checkout error rate", null, null, 2, "Error percentage", Contract(),
+            Guid.NewGuid()
+        );
         var service = new Mock<IMetricService>();
         service.Setup(x => x.GetAsync(metric.Id)).ReturnsAsync(metric);
 

@@ -35,10 +35,17 @@ public class CreateMetric : CreateMetricPayload, IRequest<MetricVm>
 
     public Metric AsMetric(Guid creatorId)
     {
-        var metric = new Metric(ProjectId, Key);
-        metric.Update(Name, Description, Category, FractionDigits, ResultSemantics, ResultContract, creatorId);
-
-        return metric;
+        return new Metric(
+            ProjectId,
+            Key,
+            Name,
+            Description,
+            Category,
+            FractionDigits,
+            ResultSemantics,
+            ResultContract,
+            creatorId
+        );
     }
 }
 

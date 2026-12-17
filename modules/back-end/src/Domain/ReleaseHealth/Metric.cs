@@ -48,10 +48,32 @@ public class Metric : AuditedEntity
     [JsonIgnore]
     public uint Xmin { get; private set; }
 
-    public Metric(Guid projectId, string key)
+    public Metric()
+    {
+    }
+
+    /// <summary>
+    /// Makes the metric with its first version.
+    /// </summary>
+    public Metric(
+        Guid projectId,
+        string key,
+        string name,
+        string description,
+        string category,
+        int fractionDigits,
+        string resultSemantics,
+        MetricResultContract resultContract,
+        Guid creatorId)
     {
         ProjectId = projectId;
         Key = key;
+        Name = name;
+        Description = description;
+        Category = category;
+        FractionDigits = fractionDigits;
+
+        AddVersion(resultSemantics, resultContract, creatorId);
     }
 
     public MetricVersion GetCurrentVersion()
@@ -61,7 +83,7 @@ public class Metric : AuditedEntity
 
     /// <summary>
     /// Sets the fields, and adds the next version, made current, when the result semantics or the contract differ from
-    /// the current version or there is no version yet. The other fields need no new version.
+    /// the current version. The other fields need no new version.
     /// </summary>
     public void Update(
         string name,
@@ -77,13 +99,18 @@ public class Metric : AuditedEntity
         Category = category;
         FractionDigits = fractionDigits;
 
-        if (Versions.Count == 0 || !GetCurrentVersion().HasSameResult(resultSemantics, resultContract))
+        if (!GetCurrentVersion().HasSameResult(resultSemantics, resultContract))
         {
-            var version = new MetricVersion(Versions.Count + 1, resultSemantics, resultContract, operatorId);
-            Versions.Add(version);
-            CurrentVersionId = version.Id;
+            AddVersion(resultSemantics, resultContract, operatorId);
         }
 
         UpdatedAt = DateTime.UtcNow;
+    }
+
+    private void AddVersion(string resultSemantics, MetricResultContract resultContract, Guid creatorId)
+    {
+        var version = new MetricVersion(Versions.Count + 1, resultSemantics, resultContract, creatorId);
+        Versions.Add(version);
+        CurrentVersionId = version.Id;
     }
 }
