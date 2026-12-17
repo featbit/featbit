@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Domain.ReleaseHealth;
 
 /// <summary>
@@ -36,6 +38,15 @@ public class Metric : AuditedEntity
     /// Every version, ordered by number.
     /// </summary>
     public List<MetricVersion> Versions { get; set; } = [];
+
+    /// <summary>
+    /// Postgres <c>xmin</c> system column, used as the optimistic concurrency token, so a racing update fails instead of
+    /// dropping the version another update added. It is a real property rather than an EF shadow property because the
+    /// DbContext queries with no tracking, and shadow values only live on a tracking entry - they would be lost before
+    /// the update. Unused by the Mongo provider.
+    /// </summary>
+    [JsonIgnore]
+    public uint Xmin { get; private set; }
 
     public Metric(Guid projectId, string key)
     {

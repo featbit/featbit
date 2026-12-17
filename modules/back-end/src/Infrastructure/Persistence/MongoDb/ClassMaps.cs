@@ -1,6 +1,7 @@
 using Domain.ControlPlane;
 using Domain.FeatureFlags;
 using Domain.Organizations;
+using Domain.ReleaseHealth;
 using Domain.Segments;
 using Domain.Users;
 using MongoDB.Bson;
@@ -63,6 +64,14 @@ public static class ClassMaps
                     DictionaryRepresentation.Document, new GuidSerializer(BsonType.String), new Int64Serializer()
                 )
             );
+        });
+
+        BsonClassMap.RegisterClassMap<Metric>(map =>
+        {
+            map.AutoMap();
+
+            // Postgres-only concurrency token; never persisted to Mongo.
+            map.UnmapMember(x => x.Xmin);
         });
     }
 }
