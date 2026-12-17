@@ -3,8 +3,6 @@
 > 状态：设计草案。日期：2026-12-08。本文不包含实现或数据库迁移脚本。
 >
 > 已确认方向：已有 Flag 保持环境级；新模型中的 Flag 定义属于 Project，开关和 targeting 属于 Environment。旧 Flag 不在版本升级时自动合并。
->
-> `ExptIncludeAllTargets` 将由另一 PR 移除，本文不将其纳入新模型、兼容逻辑或迁移任务。
 
 ## 1. 目标与边界
 
