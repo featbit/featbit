@@ -6,8 +6,8 @@ below as bugs or security issues: each one is known and intentionally deferred t
 
 ## Why it is not in service
 
-- **No database schema is deployed.** The `release_health_metric_sources` table (PostgreSQL) and the
-  `ReleaseHealthMetricSources` collection (MongoDB) are not created by any script under `infra/`. A draft
+- **No database schema is deployed.** The `release_health_*` tables (PostgreSQL) and the `ReleaseHealth*`
+  collections (MongoDB) are not created by any script under `infra/`. A draft
   schema lives in `tests/Infrastructure.IntegrationTests/Fixtures/ReleaseHealth` and moves to a versioned
   infra script once the module is finalized.
 - **The UI does not call these endpoints.** No part of `modules/front-end` uses them yet.
@@ -29,7 +29,7 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Gap | Planned in |
 |---|---|
 | Resource permission checks and access-token support (endpoints only require a signed-in member of the workspace and organization) | Authorization PR of the series |
-| Read, update and delete look up a metric source by `id` only, without checking it belongs to the route's `envId` | Authorization PR of the series |
+| Read, update and delete look up a metric source or metric by `id` only, without checking it belongs to the route's `envId` or `projectId` | Authorization PR of the series |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | The connection test can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
