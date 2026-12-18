@@ -1,6 +1,5 @@
 <Project>
     <PropertyGroup>
-        <PackageVersion>5.4.2</PackageVersion>
         <Authors>FeatBit</Authors>
         <Owners>FeatBit</Owners>
         <Company>FeatBit</Company>
