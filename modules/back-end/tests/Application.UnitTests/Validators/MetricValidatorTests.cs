@@ -60,17 +60,20 @@ public class MetricValidatorTests
     [InlineData(0, 0, false)]
     [InlineData(0, 100, true)]
     [InlineData(0, 101, false)]
+    [InlineData(int.MaxValue, 1, true)]
     [InlineData(429496730, 10, false)]
-    public void ListPage_MustBeInRange(int pageIndex, int pageSize, bool expected)
+    public void MetricsAndBindingHistory_ValidatePaging(int pageIndex, int pageSize, bool expected)
     {
-        var request = new GetMetrics
+        var filter = new MetricFilter { PageIndex = pageIndex, PageSize = pageSize };
+        var metrics = new GetMetrics { ProjectId = Guid.NewGuid(), Filter = filter };
+        var history = new GetBindingHistory
         {
-            ProjectId = Guid.NewGuid(),
-            Filter = new MetricFilter { PageIndex = pageIndex, PageSize = pageSize }
+            EnvId = Guid.NewGuid(),
+            MetricId = Guid.NewGuid(),
+            Filter = filter
         };
 
-        var result = new GetMetricsValidator().Validate(request);
-
-        Assert.Equal(expected, result.IsValid);
+        Assert.Equal(expected, new GetMetricsValidator().Validate(metrics).IsValid);
+        Assert.Equal(expected, new GetBindingHistoryValidator().Validate(history).IsValid);
     }
 }

@@ -30,6 +30,8 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 |---|---|
 | Resource permission checks and access-token support (endpoints only require a signed-in member of the workspace and organization) | Authorization PR of the series |
 | Read, update and delete look up a metric source or metric by `id` only, without checking it belongs to the route's `envId` or `projectId` | Authorization PR of the series |
+| Binding endpoints do not yet check that the metric belongs to the environment's project or that the environment belongs to the current organization | PR 12 |
+| Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | The connection test can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
