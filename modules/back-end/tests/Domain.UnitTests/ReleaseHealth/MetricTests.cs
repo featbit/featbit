@@ -9,8 +9,8 @@ public class MetricTests
         string unitKind,
         double? minimum = null,
         double? maximum = null,
-        string numerator = null,
-        string per = null) => new()
+        string? numerator = null,
+        string? per = null) => new()
     {
         MeasurementKind = measurementKind,
         Unit = new MetricUnit { Kind = unitKind, Numerator = numerator, Per = per },
@@ -31,7 +31,7 @@ public class MetricTests
     [InlineData("requests", "second", true)]
     [InlineData("users", "second", false)]
     [InlineData(null, null, false)]
-    public void HasSupportedUnit_RateNeedsAKnownNumeratorAndPeriod(string numerator, string per, bool expected)
+    public void HasSupportedUnit_RateNeedsAKnownNumeratorAndPeriod(string? numerator, string? per, bool expected)
     {
         var contract = Contract("rate", "rate", numerator: numerator, per: per);
 
