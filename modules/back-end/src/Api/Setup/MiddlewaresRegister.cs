@@ -2,6 +2,7 @@ using Api.Middlewares;
 using Api.Setup.OpenApi;
 using Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -13,6 +14,22 @@ public static class MiddlewaresRegister
 {
     public static WebApplication SetupMiddleware(this WebApplication app)
     {
+        // The app is deployed behind a TLS-terminating ingress/load balancer, so requests reach
+        // the pod as plain HTTP. Without honoring X-Forwarded-Proto, Request.Scheme (and anything
+        // derived from it, e.g. the auto-generated OpenAPI "servers" URL used by Scalar) resolves
+        // to "http" even when the public-facing request was "https", causing browsers to block the
+        // resulting requests as mixed content. KnownNetworks/KnownProxies are cleared because the
+        // proxy address isn't static/known ahead of time in a cluster deployment; the cluster's
+        // network boundary (only the ingress can reach the pod) is what makes trusting the header
+        // safe here.
+        var forwardedHeadersOptions = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedProto
+        };
+        forwardedHeadersOptions.KnownNetworks.Clear();
+        forwardedHeadersOptions.KnownProxies.Clear();
+        app.UseForwardedHeaders(forwardedHeadersOptions);
+
         app.UseApiExceptionHandler();
 
         // reference: https://andrewlock.net/deploying-asp-net-core-applications-to-kubernetes-part-6-adding-health-checks-with-liveness-readiness-and-startup-probes/
