@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS release_health_metrics
     description        varchar(1024),
     category           varchar(32),
     fraction_digits    integer                   NOT NULL,
+    current_version_id uuid                      NOT NULL,
+    versions           jsonb                     NOT NULL,
     created_at         timestamp with time zone  NOT NULL,
     updated_at         timestamp with time zone  NOT NULL
 );

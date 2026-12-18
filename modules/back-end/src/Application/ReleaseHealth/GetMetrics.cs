@@ -34,6 +34,6 @@ public class GetMetricsHandler(IMetricService service) : IRequestHandler<GetMetr
     {
         var metrics = await service.GetListAsync(request.ProjectId, request.Filter);
 
-        return metrics.Select(metric => new MetricVm(metric));
+        return metrics.Select(metric => new MetricVm(metric, includeVersions: false));
     }
 }
