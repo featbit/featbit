@@ -7,6 +7,7 @@ using Infrastructure.MQ.Postgres;
 using Infrastructure.MQ.Redis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -112,10 +113,22 @@ public static class MqServiceCollectionExtensions
 
         void AddMessageHandlers()
         {
-            services.AddKeyedTransient<IMessageHandler, EndUserMessageHandler>(Topics.EndUser);
+            services.TryAddSingleton<IDatabaseReadOnlyDetector>(DatabaseReadOnlyDetector.Create);
+
+            // these handlers write to the database, so they skip messages while it is read-only (#1074)
+            AddReadOnlyGuardedHandler<EndUserMessageHandler>(Topics.EndUser);
+            AddReadOnlyGuardedHandler<UsageMessageHandler>(Topics.Usage);
+
             services.AddKeyedTransient<IMessageHandler, InsightMessageHandler>(Topics.Insights);
-            services.AddKeyedTransient<IMessageHandler, UsageMessageHandler>(Topics.Usage);
             services.AddKeyedTransient<IMessageHandler, ControlPlaneWebHooksMessageHandler>(ControlPlaneTopics.ControlPlaneWebHooks);
+        }
+
+        void AddReadOnlyGuardedHandler<THandler>(string topic) where THandler : IMessageHandler
+        {
+            services.AddKeyedTransient<IMessageHandler>(topic, (sp, _) => new ReadOnlyGuardedMessageHandler(
+                ActivatorUtilities.CreateInstance<THandler>(sp),
+                sp.GetRequiredService<IDatabaseReadOnlyDetector>()
+            ));
         }
     }
 }
