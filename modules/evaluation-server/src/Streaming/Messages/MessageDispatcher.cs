@@ -16,8 +16,8 @@ public sealed partial class MessageDispatcher
     // Default buffer size for receiving messages (in bytes)
     private const int DefaultBufferSize = 2 * 1024;
 
-    // Maximum number of fragments for a message, for most of the time messages should be single-fragment
-    private const int MaxMessageFragment = 4;
+    // Maximum number of reads per message. Most messages fit in a single read.
+    private const int MaxMessageFragment = 8;
 
     private readonly Dictionary<string, IMessageHandler> _handlers;
     private readonly ILogger<MessageDispatcher> _logger;
@@ -97,9 +97,10 @@ public sealed partial class MessageDispatcher
             {
                 // multi-fragment message, this should be a rare case
                 var fragments = new MessageFragments();
-                fragments.Append(buffer, receiveResult.Count);
                 try
                 {
+                    fragments.Append(buffer, receiveResult.Count);
+
                     do
                     {
                         receiveResult = await ws.ReceiveAsync(buffer, token);
@@ -115,6 +116,16 @@ public sealed partial class MessageDispatcher
                     if (!receiveResult.EndOfMessage)
                     {
                         Log.TooManyFragments(_logger, connection);
+
+                        try
+                        {
+                            await ws.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "Too many message fragments", token);
+                        }
+                        catch
+                        {
+                            ws.Abort();
+                        }
+
                         return;
                     }
 
