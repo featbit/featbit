@@ -25,6 +25,16 @@ public class MetricSourceBindingController : ApiControllerBase
         return Ok(binding);
     }
 
+    [HttpPost("preview")]
+    public async Task<ApiResponse<PreviewResult>> PreviewAsync(
+        Guid envId, Guid metricId, SourceBindingPayload payload)
+    {
+        var request = new PreviewSourceBinding(envId, metricId, payload);
+        var result = await Mediator.Send(request);
+
+        return Ok(result);
+    }
+
     [HttpGet("history")]
     public async Task<ApiResponse<PagedResult<SourceBindingVm>>> GetHistoryAsync(
         Guid envId, Guid metricId, [FromQuery] MetricFilter filter)
