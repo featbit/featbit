@@ -1,4 +1,4 @@
--- Draft/reference schema for release health metric sources and metrics.
+-- Draft/reference schema for release health metric sources, metrics and bindings.
 -- Not loaded by deployment initialization or integration fixtures.
 -- Promote into a versioned infra script after the schema is finalized.
 
@@ -36,3 +36,23 @@ CREATE TABLE IF NOT EXISTS release_health_metrics
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_release_health_metrics_project_id_key
     ON release_health_metrics (project_id, key);
+
+CREATE TABLE IF NOT EXISTS release_health_metric_source_bindings
+(
+    id                  uuid                     PRIMARY KEY,
+    env_id              uuid                     NOT NULL,
+    metric_id           uuid                     NOT NULL,
+    metric_version_id   uuid                     NOT NULL,
+    metric_source_id    uuid                     NOT NULL,
+    query_configuration jsonb                    NOT NULL,
+    created_at          timestamp with time zone NOT NULL,
+    revision            integer                  NOT NULL,
+    query_status        varchar(32)              NOT NULL,
+    last_queried_at     timestamp with time zone
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_release_health_metric_source_bindings_revision
+    ON release_health_metric_source_bindings (env_id, metric_version_id, revision DESC);
+
+CREATE INDEX IF NOT EXISTS ix_release_health_metric_source_bindings_history
+    ON release_health_metric_source_bindings (env_id, metric_id, created_at DESC, id);
