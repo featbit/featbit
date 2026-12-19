@@ -34,6 +34,6 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
-| The connection test can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
+| The connection test and the binding preview can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
 
 Remove this file once the module is complete and served.
