@@ -16,6 +16,9 @@ namespace Infrastructure.Services.ReleaseHealth;
 /// </summary>
 public class PrometheusTester : IConnectionTester
 {
+    // the last second of the year 9999, the latest time a DateTimeOffset can hold
+    private const long MaxUnixSeconds = 253402300799;
+
     private readonly HttpClient _client;
 
     public PrometheusTester(HttpClient client)
@@ -215,7 +218,13 @@ public class PrometheusTester : IConnectionTester
                 return PreviewResult.Failed(ConnectionTestReasons.UnexpectedResponse);
             }
 
-            var timestamp = DateTimeOffset.FromUnixTimeMilliseconds((long)(time.GetDouble() * 1000)).UtcDateTime;
+            var seconds = time.GetDouble();
+            if (seconds is < 0 or > MaxUnixSeconds)
+            {
+                return PreviewResult.Failed(ConnectionTestReasons.UnexpectedResponse);
+            }
+
+            var timestamp = DateTimeOffset.FromUnixTimeMilliseconds((long)(seconds * 1000)).UtcDateTime;
             points.Add(new MetricPoint(timestamp, parsed));
         }
 
