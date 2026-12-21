@@ -30,4 +30,16 @@ public interface IFlagScheduleService : IService<FlagSchedule>
     ///     instance crashed mid-apply) by their claim age.
     /// </summary>
     Task ReleaseStaleClaimsAsync(TimeSpan staleAfter, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Marks a claimed schedule as Applied, but only while this caller still
+    ///     owns the claim. The success write is fenced by the claim token, so a
+    ///     stale owner whose claim was swept and taken over cannot overwrite the
+    ///     new owner's Applying state mid-apply.
+    /// </summary>
+    /// <returns>
+    ///     true when this caller completed the schedule, false when ownership
+    ///     was lost (the schedule is left to its new owner).
+    /// </returns>
+    Task<bool> CompleteClaimedScheduleAsync(Guid id, Guid claimToken, Guid updatorId, CancellationToken cancellationToken = default);
 }

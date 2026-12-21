@@ -1,5 +1,6 @@
 using Application.Services;
 using Domain.AuditLogs;
+using Domain.FlagChangeRequests;
 using Domain.FlagSchedules;
 using Domain.Organizations;
 using Infrastructure.AppService;
@@ -33,6 +34,9 @@ public class FlagScheduleWorkerTests
             .SetupSequence(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(claimToken)
             .ReturnsAsync((Guid?)null);
+        _flagScheduleService
+            .Setup(x => x.CompleteClaimedScheduleAsync(schedule.Id, claimToken, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         var worker = CreateWorker();
         await worker.RunOnceAsync(CancellationToken.None);
@@ -42,7 +46,11 @@ public class FlagScheduleWorkerTests
             x => x.ApplyDraftAsync(
                 org.WorkspaceId, org.Id, schedule.FlagDraftId, Operations.ApplyFlagSchedule, schedule.CreatorId),
             Times.Once);
-        _flagScheduleService.Verify(x => x.UpdateAsync(schedule), Times.Once);
+        // Completion goes through the claim-fenced write, never the plain
+        // update: a stale owner must not overwrite a newer owner's claim.
+        _flagScheduleService.Verify(
+            x => x.CompleteClaimedScheduleAsync(schedule.Id, claimToken, It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+        _flagScheduleService.Verify(x => x.UpdateAsync(It.IsAny<FlagSchedule>()), Times.Never);
         _flagScheduleService.Verify(
             x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -64,15 +72,24 @@ public class FlagScheduleWorkerTests
         _flagScheduleService
             .Setup(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(claimToken);
+        _flagScheduleService
+            .Setup(x => x.CompleteClaimedScheduleAsync(schedule.Id, claimToken, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
         _featureFlagAppService
             .SetupSequence(x => x.ApplyDraftAsync(
                 It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid>()))
             .ThrowsAsync(new InvalidOperationException("flag update failed"))
             .Returns(Task.CompletedTask);
 
+        // Run both ticks under a cancelled token: the release must still carry
+        // a token shutdown cannot cancel, and the test fails if the worker
+        // ever leaks the ambient token into the release call.
+        using var cancelledCts = new CancellationTokenSource();
+        await cancelledCts.CancelAsync();
+
         var worker = CreateWorker();
-        await worker.RunOnceAsync(CancellationToken.None);
-        await worker.RunOnceAsync(CancellationToken.None);
+        await worker.RunOnceAsync(cancelledCts.Token);
+        await worker.RunOnceAsync(cancelledCts.Token);
 
         // The release carries the claim's own token (a stale owner cannot drop
         // a newer claim) and a token shutdown cannot cancel.
@@ -84,7 +101,9 @@ public class FlagScheduleWorkerTests
             x => x.ApplyDraftAsync(
                 It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid>()),
             Times.Exactly(2));
-        _flagScheduleService.Verify(x => x.UpdateAsync(schedule), Times.Once);
+        _flagScheduleService.Verify(
+            x => x.CompleteClaimedScheduleAsync(schedule.Id, claimToken, It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
+        _flagScheduleService.Verify(x => x.UpdateAsync(It.IsAny<FlagSchedule>()), Times.Never);
     }
 
     [Fact]
@@ -111,30 +130,73 @@ public class FlagScheduleWorkerTests
     }
 
     [Fact]
-    public async Task RequeuesStaleClaimsBeforeLookingForNewWork()
+    public async Task LostOwnershipMidApplySkipsCompletionAndChangeRequest()
     {
+        var schedule = CreatePendingSchedule(changeRequestId: Guid.NewGuid());
+        var org = new Organization(Guid.NewGuid(), "org", "org-key");
+        _organizationService
+            .Setup(x => x.GetAsync(schedule.OrgId))
+            .ReturnsAsync(org);
         _flagScheduleService
             .Setup(x => x.FindManyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<FlagSchedule, bool>>>()))
+            .ReturnsAsync([schedule]);
+        _flagScheduleService
+            .Setup(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Guid.NewGuid());
+        // The stale-claim sweep handed the schedule to a newer worker between
+        // the claim and the completion write: the fenced write matches nothing.
+        _flagScheduleService
+            .Setup(x => x.CompleteClaimedScheduleAsync(
+                schedule.Id, It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var worker = CreateWorker();
+        await worker.RunOnceAsync(CancellationToken.None);
+
+        // The draft was applied (its side effects are not transactional), but
+        // completion and the change request update are left to the new owner.
+        _featureFlagAppService.Verify(
+            x => x.ApplyDraftAsync(
+                org.WorkspaceId, org.Id, schedule.FlagDraftId, Operations.ApplyFlagSchedule, schedule.CreatorId),
+            Times.Once);
+        _flagChangeRequestService.Verify(x => x.UpdateAsync(It.IsAny<FlagChangeRequest>()), Times.Never);
+        _flagScheduleService.Verify(x => x.UpdateAsync(It.IsAny<FlagSchedule>()), Times.Never);
+        _flagScheduleService.Verify(
+            x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RequeuesStaleClaimsBeforeLookingForNewWork()
+    {
+        var callOrder = new List<string>();
+        _flagScheduleService
+            .Setup(x => x.ReleaseStaleClaimsAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Callback(() => callOrder.Add("sweep"))
+            .Returns(Task.CompletedTask);
+        _flagScheduleService
+            .Setup(x => x.FindManyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<FlagSchedule, bool>>>()))
+            .Callback(() => callOrder.Add("query"))
             .ReturnsAsync(Array.Empty<FlagSchedule>());
 
         var worker = CreateWorker();
         await worker.RunOnceAsync(CancellationToken.None);
 
         _flagScheduleService.Verify(
-            x => x.ReleaseStaleClaimsAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Once);
-        _flagScheduleService.Verify(
             x => x.ReleaseStaleClaimsAsync(
                 It.Is<TimeSpan>(span => span == TimeSpan.FromMinutes(5)), It.IsAny<CancellationToken>()),
             Times.Once);
+        // The stale-claim sweep must re-queue abandoned applies before the
+        // pending query, or a just-swept schedule would wait a full extra tick.
+        Assert.Equal(["sweep", "query"], callOrder);
     }
 
-    private static FlagSchedule CreatePendingSchedule()
+    private static FlagSchedule CreatePendingSchedule(Guid? changeRequestId = null)
     {
         var creatorId = Guid.NewGuid();
         return new FlagSchedule(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             FlagScheduleStatus.PendingExecution, "due schedule",
-            DateTime.UtcNow.AddMinutes(-1), creatorId, null);
+            DateTime.UtcNow.AddMinutes(-1), creatorId, changeRequestId);
     }
 
     private FlagScheduleWorker CreateWorker()

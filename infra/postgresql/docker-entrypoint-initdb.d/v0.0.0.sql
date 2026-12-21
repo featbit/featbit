@@ -202,6 +202,7 @@ CREATE TABLE flag_schedules
     title             character varying(128)   NOT NULL,
     scheduled_time    timestamp with time zone NOT NULL,
     change_request_id uuid,
+    claim_token       uuid,
     created_at        timestamp with time zone NOT NULL,
     updated_at        timestamp with time zone NOT NULL,
     creator_id        uuid                     NOT NULL,

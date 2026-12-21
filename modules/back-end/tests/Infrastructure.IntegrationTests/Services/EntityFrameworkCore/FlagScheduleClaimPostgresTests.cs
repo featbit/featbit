@@ -112,6 +112,13 @@ public sealed class FlagScheduleClaimPostgresTests : IntegrationTestBase, IAsync
         var staleToken = await staleOwner.TryClaimPendingScheduleAsync(schedule.Id);
         Assert.NotNull(staleToken);
 
+        // Backdate the claim so the sweep's strict UpdatedAt < staleBefore
+        // comparison matches it regardless of clock resolution: a claim
+        // stamped in the same tick as the sweep would not look stale.
+        var claimedSchedule = await staleOwner.GetAsync(schedule.Id);
+        claimedSchedule.UpdatedAt = DateTime.UtcNow.AddMinutes(-10);
+        await staleOwner.UpdateAsync(claimedSchedule);
+
         // The stale claim is taken over: it goes back to pending and a newer
         // worker claims it with its own token.
         await staleOwner.ReleaseStaleClaimsAsync(TimeSpan.Zero);
@@ -135,5 +142,39 @@ public sealed class FlagScheduleClaimPostgresTests : IntegrationTestBase, IAsync
         var released = await finalContext.Set<FlagSchedule>().SingleAsync(x => x.Id == schedule.Id);
         Assert.Equal(FlagScheduleStatus.PendingExecution, released.Status);
         Assert.Null(released.ClaimToken);
+    }
+
+    [DockerFact]
+    public async Task CompletionWriteIsFencedByTheClaimToken()
+    {
+        var schedule = CreatePendingSchedule();
+        await using (var seedContext = new AppDbContext(CreateOptions()))
+        {
+            await seedContext.Set<FlagSchedule>().AddAsync(schedule);
+            await seedContext.SaveChangesAsync();
+        }
+
+        var owner = new FlagScheduleService(new AppDbContext(CreateOptions()));
+        var token = await owner.TryClaimPendingScheduleAsync(schedule.Id);
+        Assert.NotNull(token);
+
+        // A completion with someone else's token matches nothing: the
+        // schedule stays claimed by its owner.
+        var stolen = await owner.CompleteClaimedScheduleAsync(schedule.Id, Guid.NewGuid(), schedule.CreatorId);
+        Assert.False(stolen);
+        await using (var verifyContext = new AppDbContext(CreateOptions()))
+        {
+            var stillClaimed = await verifyContext.Set<FlagSchedule>().SingleAsync(x => x.Id == schedule.Id);
+            Assert.Equal(FlagScheduleStatus.Applying, stillClaimed.Status);
+            Assert.Equal(token, stillClaimed.ClaimToken);
+        }
+
+        // The owner's own completion flips it to Applied and drops the token.
+        var completed = await owner.CompleteClaimedScheduleAsync(schedule.Id, token.Value, schedule.CreatorId);
+        Assert.True(completed);
+        await using var appliedContext = new AppDbContext(CreateOptions());
+        var applied = await appliedContext.Set<FlagSchedule>().SingleAsync(x => x.Id == schedule.Id);
+        Assert.Equal(FlagScheduleStatus.Applied, applied.Status);
+        Assert.Null(applied.ClaimToken);
     }
 }

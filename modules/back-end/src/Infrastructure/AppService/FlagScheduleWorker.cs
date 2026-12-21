@@ -67,9 +67,10 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                         continue;
                     }
 
+                    bool applied;
                     try
                     {
-                        await ApplyScheduleAsync(schedule);
+                        applied = await ApplyScheduleAsync(schedule, claimToken.Value);
                     }
                     catch
                     {
@@ -80,6 +81,19 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                         await flagScheduleService.ReleaseClaimedScheduleAsync(
                             schedule.Id, claimToken.Value, CancellationToken.None);
                         throw;
+                    }
+
+                    if (!applied)
+                    {
+                        // Ownership was lost mid-apply: the stale-claim sweep
+                        // re-queued this schedule and another instance took it
+                        // over. Leave completion (and the change request) to
+                        // that owner.
+                        logger.LogWarning(
+                            "{ScheduleId}:{ScheduleTitle}: Flag schedule claim was lost while applying; leaving completion to the new owner.",
+                            schedule.Id, schedule.Title
+                        );
+                        continue;
                     }
 
                     logger.LogInformation(
@@ -107,7 +121,7 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
 
         return;
 
-        async Task ApplyScheduleAsync(FlagSchedule schedule)
+        async Task<bool> ApplyScheduleAsync(FlagSchedule schedule, Guid claimToken)
         {
             // apply flag draft
             var organization = await organizationService.GetAsync(schedule.OrgId);
@@ -115,9 +129,16 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                 organization.WorkspaceId, organization.Id, schedule.FlagDraftId, Operations.ApplyFlagSchedule, schedule.CreatorId
             );
 
-            // update schedule status
-            schedule.Applied(schedule.CreatorId);
-            await flagScheduleService.UpdateAsync(schedule);
+            // Fenced completion: the success write only lands while this
+            // instance still owns the claim. A stale owner whose claim was
+            // swept and taken over must not overwrite the new owner's
+            // Applying state (and clear its token) mid-apply.
+            var owned = await flagScheduleService.CompleteClaimedScheduleAsync(
+                schedule.Id, claimToken, schedule.CreatorId);
+            if (!owned)
+            {
+                return false;
+            }
 
             // update change request status
             if (schedule.ChangeRequestId.HasValue)
@@ -126,6 +147,8 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                 changeRequest.Applied(schedule.CreatorId);
                 await flagChangeRequestService.UpdateAsync(changeRequest);
             }
+
+            return true;
         }
     }
 }

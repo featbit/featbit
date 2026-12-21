@@ -62,4 +62,21 @@ public class FlagScheduleService(AppDbContext dbContext)
                 .SetProperty(x => x.UpdatedAt, DateTime.UtcNow)
             , cancellationToken);
     }
+
+    public async Task<bool> CompleteClaimedScheduleAsync(Guid id, Guid claimToken, Guid updatorId, CancellationToken cancellationToken = default)
+    {
+        // The success write is fenced like the release: it only lands while
+        // this caller still owns the claim, so a stale owner cannot overwrite
+        // the newer owner's Applying state (and clear its token) mid-apply.
+        var completed = await SetOf<FlagSchedule>()
+            .Where(x => x.Id == id && x.Status == FlagScheduleStatus.Applying && x.ClaimToken == claimToken)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Status, FlagScheduleStatus.Applied)
+                .SetProperty(x => x.ClaimToken, (Guid?)null)
+                .SetProperty(x => x.UpdatorId, updatorId)
+                .SetProperty(x => x.UpdatedAt, DateTime.UtcNow)
+            , cancellationToken);
+
+        return completed == 1;
+    }
 }
