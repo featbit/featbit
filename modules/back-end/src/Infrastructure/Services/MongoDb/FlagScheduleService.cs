@@ -14,30 +14,40 @@ public class FlagScheduleService(MongoDbClient mongoDb) : MongoDbService<FlagSch
         await MongoDb.CollectionOf<FlagChangeRequest>().DeleteOneAsync(x => x.ScheduleId == id);
     }
 
-    public async Task<bool> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Guid?> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default)
     {
         // One conditional UPDATE: the instance whose update matches the row
         // flips it from PendingExecution to Applying and owns the schedule;
-        // every other instance matches zero documents.
+        // every other instance matches zero documents. The claim token is
+        // stamped by the same update, so ownership is never separable from
+        // the status flip.
+        var claimToken = Guid.NewGuid();
+
         var filter = Builders<FlagSchedule>.Filter.And(
             Builders<FlagSchedule>.Filter.Eq(x => x.Id, id),
             Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.PendingExecution));
         var update = Builders<FlagSchedule>.Update
             .Set(x => x.Status, FlagScheduleStatus.Applying)
+            .Set(x => x.ClaimToken, claimToken)
             .Set(x => x.UpdatedAt, DateTime.UtcNow);
 
         var result = await Collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
 
-        return result.ModifiedCount == 1;
+        return result.ModifiedCount == 1 ? claimToken : null;
     }
 
-    public async Task ReleaseClaimedScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task ReleaseClaimedScheduleAsync(Guid id, Guid claimToken, CancellationToken cancellationToken = default)
     {
+        // Only the claim the releasing worker acquired is dropped; a stale
+        // owner whose claim was taken over cannot undo the newer worker's
+        // claim.
         var filter = Builders<FlagSchedule>.Filter.And(
             Builders<FlagSchedule>.Filter.Eq(x => x.Id, id),
-            Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.Applying));
+            Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.Applying),
+            Builders<FlagSchedule>.Filter.Eq(x => x.ClaimToken, claimToken));
         var update = Builders<FlagSchedule>.Update
             .Set(x => x.Status, FlagScheduleStatus.PendingExecution)
+            .Set(x => x.ClaimToken, (Guid?)null)
             .Set(x => x.UpdatedAt, DateTime.UtcNow);
 
         await Collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);

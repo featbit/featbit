@@ -58,8 +58,11 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                 {
                     // Only the instance that flips the schedule from
                     // PendingExecution to Applying owns it; every other
-                    // instance skips it without applying anything.
-                    if (!await flagScheduleService.TryClaimPendingScheduleAsync(schedule.Id, cancellationToken))
+                    // instance skips it without applying anything. The claim
+                    // token proves ownership on release, so a stale owner
+                    // whose claim was taken over cannot drop the newer one.
+                    var claimToken = await flagScheduleService.TryClaimPendingScheduleAsync(schedule.Id, cancellationToken);
+                    if (claimToken is null)
                     {
                         continue;
                     }
@@ -71,8 +74,11 @@ public class FlagScheduleWorker(IServiceProvider serviceProvider, ILogger<FlagSc
                     catch
                     {
                         // Give the schedule back so a later tick (of any
-                        // instance) can retry it.
-                        await flagScheduleService.ReleaseClaimedScheduleAsync(schedule.Id, cancellationToken);
+                        // instance) can retry it. The release must survive a
+                        // shutdown-cancelled token, or the schedule would be
+                        // stranded in Applying until the stale-claim sweep.
+                        await flagScheduleService.ReleaseClaimedScheduleAsync(
+                            schedule.Id, claimToken.Value, CancellationToken.None);
                         throw;
                     }
 

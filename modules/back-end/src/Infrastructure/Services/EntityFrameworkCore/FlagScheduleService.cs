@@ -15,27 +15,36 @@ public class FlagScheduleService(AppDbContext dbContext)
         await SetOf<FlagChangeRequest>().Where(x => x.ScheduleId == id).ExecuteDeleteAsync();
     }
 
-    public async Task<bool> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Guid?> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default)
     {
         // One conditional UPDATE: the instance whose statement flips the row
         // from PendingExecution to Applying owns the schedule, and every other
         // instance's statement updates zero rows. No read-then-write window.
+        // The claim token is stamped by the same statement, so ownership is
+        // never separable from the status flip.
+        var claimToken = Guid.NewGuid();
+
         var claimed = await SetOf<FlagSchedule>()
             .Where(x => x.Id == id && x.Status == FlagScheduleStatus.PendingExecution)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Status, FlagScheduleStatus.Applying)
+                .SetProperty(x => x.ClaimToken, claimToken)
                 .SetProperty(x => x.UpdatedAt, DateTime.UtcNow)
             , cancellationToken);
 
-        return claimed == 1;
+        return claimed == 1 ? claimToken : null;
     }
 
-    public async Task ReleaseClaimedScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task ReleaseClaimedScheduleAsync(Guid id, Guid claimToken, CancellationToken cancellationToken = default)
     {
+        // Only the claim the releasing worker acquired is dropped; a stale
+        // owner whose claim was taken over cannot undo the newer worker's
+        // claim.
         await SetOf<FlagSchedule>()
-            .Where(x => x.Id == id && x.Status == FlagScheduleStatus.Applying)
+            .Where(x => x.Id == id && x.Status == FlagScheduleStatus.Applying && x.ClaimToken == claimToken)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(x => x.Status, FlagScheduleStatus.PendingExecution)
+                .SetProperty(x => x.ClaimToken, (Guid?)null)
                 .SetProperty(x => x.UpdatedAt, DateTime.UtcNow)
             , cancellationToken);
     }

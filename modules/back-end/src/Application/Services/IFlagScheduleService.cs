@@ -9,15 +9,21 @@ public interface IFlagScheduleService : IService<FlagSchedule>
     /// <summary>
     ///     Atomically moves one schedule from PendingExecution to Applying so that
     ///     only the winning API instance applies it, however many instances poll.
+    ///     The winner receives its claim token; the token must be handed back when
+    ///     releasing, so a stale owner cannot drop a newer worker's claim.
     /// </summary>
-    /// <returns>true when this caller won the claim, false when another instance holds it.</returns>
-    Task<bool> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <returns>
+    ///     The claim token when this caller won the claim, null when another
+    ///     instance holds it.
+    /// </returns>
+    Task<Guid?> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Hands a claimed schedule back to PendingExecution after a failed apply,
-    ///     so a later tick (of any instance) can retry it.
+    ///     so a later tick (of any instance) can retry it. Only the claim whose
+    ///     token matches is released.
     /// </summary>
-    Task ReleaseClaimedScheduleAsync(Guid id, CancellationToken cancellationToken = default);
+    Task ReleaseClaimedScheduleAsync(Guid id, Guid claimToken, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Re-queues Applying schedules whose claim was abandoned (the applying

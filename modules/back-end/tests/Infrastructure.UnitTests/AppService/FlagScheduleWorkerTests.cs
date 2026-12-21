@@ -28,10 +28,11 @@ public class FlagScheduleWorkerTests
             .Setup(x => x.FindManyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<FlagSchedule, bool>>>()))
             .ReturnsAsync([schedule]);
         // Two instances poll the same due schedule: only the first claim wins.
+        var claimToken = Guid.NewGuid();
         _flagScheduleService
             .SetupSequence(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true)
-            .ReturnsAsync(false);
+            .ReturnsAsync(claimToken)
+            .ReturnsAsync((Guid?)null);
 
         var worker = CreateWorker();
         await worker.RunOnceAsync(CancellationToken.None);
@@ -43,7 +44,7 @@ public class FlagScheduleWorkerTests
             Times.Once);
         _flagScheduleService.Verify(x => x.UpdateAsync(schedule), Times.Once);
         _flagScheduleService.Verify(
-            x => x.ReleaseClaimedScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()), Times.Never);
+            x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -59,9 +60,10 @@ public class FlagScheduleWorkerTests
             .ReturnsAsync([schedule]);
         // The first tick claims the schedule but fails to apply; after the
         // release, the schedule is pending again and the next tick succeeds.
+        var claimToken = Guid.NewGuid();
         _flagScheduleService
             .Setup(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+            .ReturnsAsync(claimToken);
         _featureFlagAppService
             .SetupSequence(x => x.ApplyDraftAsync(
                 It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid>()))
@@ -72,8 +74,12 @@ public class FlagScheduleWorkerTests
         await worker.RunOnceAsync(CancellationToken.None);
         await worker.RunOnceAsync(CancellationToken.None);
 
+        // The release carries the claim's own token (a stale owner cannot drop
+        // a newer claim) and a token shutdown cannot cancel.
         _flagScheduleService.Verify(
-            x => x.ReleaseClaimedScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()), Times.Once);
+            x => x.ReleaseClaimedScheduleAsync(schedule.Id, claimToken, CancellationToken.None), Times.Once);
+        _flagScheduleService.Verify(
+            x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Once);
         _featureFlagAppService.Verify(
             x => x.ApplyDraftAsync(
                 It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<Guid>()),
@@ -90,7 +96,7 @@ public class FlagScheduleWorkerTests
             .ReturnsAsync([schedule]);
         _flagScheduleService
             .Setup(x => x.TryClaimPendingScheduleAsync(schedule.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+            .ReturnsAsync((Guid?)null);
 
         var worker = CreateWorker();
         await worker.RunOnceAsync(CancellationToken.None);
@@ -101,7 +107,7 @@ public class FlagScheduleWorkerTests
             Times.Never);
         _flagScheduleService.Verify(x => x.UpdateAsync(It.IsAny<FlagSchedule>()), Times.Never);
         _flagScheduleService.Verify(
-            x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+            x => x.ReleaseClaimedScheduleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
