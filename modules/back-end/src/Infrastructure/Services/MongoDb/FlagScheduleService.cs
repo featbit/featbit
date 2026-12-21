@@ -1,4 +1,4 @@
-﻿using Domain.FlagChangeRequests;
+using Domain.FlagChangeRequests;
 using Domain.FlagSchedules;
 using MongoDB.Driver;
 
@@ -12,5 +12,49 @@ public class FlagScheduleService(MongoDbClient mongoDb) : MongoDbService<FlagSch
 
         // delete related flag change requests
         await MongoDb.CollectionOf<FlagChangeRequest>().DeleteOneAsync(x => x.ScheduleId == id);
+    }
+
+    public async Task<bool> TryClaimPendingScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        // One conditional UPDATE: the instance whose update matches the row
+        // flips it from PendingExecution to Applying and owns the schedule;
+        // every other instance matches zero documents.
+        var filter = Builders<FlagSchedule>.Filter.And(
+            Builders<FlagSchedule>.Filter.Eq(x => x.Id, id),
+            Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.PendingExecution));
+        var update = Builders<FlagSchedule>.Update
+            .Set(x => x.Status, FlagScheduleStatus.Applying)
+            .Set(x => x.UpdatedAt, DateTime.UtcNow);
+
+        var result = await Collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
+
+        return result.ModifiedCount == 1;
+    }
+
+    public async Task ReleaseClaimedScheduleAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var filter = Builders<FlagSchedule>.Filter.And(
+            Builders<FlagSchedule>.Filter.Eq(x => x.Id, id),
+            Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.Applying));
+        var update = Builders<FlagSchedule>.Update
+            .Set(x => x.Status, FlagScheduleStatus.PendingExecution)
+            .Set(x => x.UpdatedAt, DateTime.UtcNow);
+
+        await Collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
+    }
+
+    public async Task ReleaseStaleClaimsAsync(TimeSpan staleAfter, CancellationToken cancellationToken = default)
+    {
+        // A claim whose apply has not finished within staleAfter was abandoned
+        // (the applying instance crashed mid-apply): hand the schedule back.
+        var staleBefore = DateTime.UtcNow - staleAfter;
+        var filter = Builders<FlagSchedule>.Filter.And(
+            Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.Applying),
+            Builders<FlagSchedule>.Filter.Lt(x => x.UpdatedAt, staleBefore));
+        var update = Builders<FlagSchedule>.Update
+            .Set(x => x.Status, FlagScheduleStatus.PendingExecution)
+            .Set(x => x.UpdatedAt, DateTime.UtcNow);
+
+        await Collection.UpdateManyAsync(filter, update, cancellationToken: cancellationToken);
     }
 }
