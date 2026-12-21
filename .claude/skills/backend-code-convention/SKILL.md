@@ -180,6 +180,9 @@ And register/configure in all of:
    - Table and collection names are the module plus the resource, in plain words: `release_health_metric_sources`
      / `ReleaseHealthMetricSources`, not `release_metric_source_connections`. Leave out words like
      `connection` that the resource doesn't need. Indexes follow the table (`ix_release_health_metric_sources_env_id`).
+   - Index names live only in the SQL scripts. In EF, declare the index with `HasIndex`, `IsUnique` and
+     `IsDescending` like `AuditLogConfiguration`, without `HasDatabaseName`: the schema comes from the scripts, not
+     from EF, so EF never uses the name.
    - A module's entries go in their own block at the end of `AppDbContext` and `_collectionNameMap`, never inside
      another feature's group. In `AppDbContext`, apply them through an alias named after the module, so the call
      shows where the configuration belongs:
