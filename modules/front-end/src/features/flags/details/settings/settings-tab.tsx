@@ -230,6 +230,7 @@ export function SettingsTab({
               key={`${flag.id}-${flag.revision ?? ""}`}
               id="flag-description"
               value={draft.description}
+              savedValue={baseline.description}
               disabled={archived || !canUpdateDescription}
               onChange={(description) =>
                 form.setValue("description", description, {

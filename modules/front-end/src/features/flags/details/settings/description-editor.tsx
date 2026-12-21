@@ -28,6 +28,9 @@ type Mode = "write" | "preview"
 type Props = {
   id: string
   value: string
+  // The saved description. It decides the opening mode, because the draft in
+  // `value` can lag behind it for one render after the flag changes.
+  savedValue: string
   disabled?: boolean
   onChange: (value: string) => void
 }
@@ -61,12 +64,19 @@ const toolbarActions: {
 
 const labelPrefix = "featureFlags.detailsPage.settings.descriptionEditor"
 
-// Opens in preview when there is a description to read and in write mode when
-// it is empty. Remount it (with a key) to apply that default to new content.
-export function DescriptionEditor({ id, value, disabled, onChange }: Props) {
+// Opens in preview when there is a saved description to read and in write mode
+// when it is empty. Remount it (with a key) to apply that default to new
+// content.
+export function DescriptionEditor({
+  id,
+  value,
+  savedValue,
+  disabled,
+  onChange,
+}: Props) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>(() =>
-    value.trim() ? "preview" : "write"
+    savedValue.trim() ? "preview" : "write"
   )
   const [expanded, setExpanded] = useState(false)
 
@@ -108,7 +118,7 @@ export function DescriptionEditor({ id, value, disabled, onChange }: Props) {
   )
 }
 
-type FrameProps = Props & {
+type FrameProps = Omit<Props, "savedValue"> & {
   mode: Mode
   expanded: boolean
   onModeChange: (mode: Mode) => void

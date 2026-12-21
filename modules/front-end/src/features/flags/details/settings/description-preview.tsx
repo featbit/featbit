@@ -8,7 +8,8 @@ type Props = {
 }
 
 // react-markdown renders to React elements and ignores raw HTML, so the
-// description cannot inject markup.
+// description cannot inject markup. Images are dropped as well: loading one
+// would make every viewer's browser contact a host the author chose.
 export function DescriptionPreview({ value, className }: Props) {
   return (
     <div
@@ -26,6 +27,7 @@ export function DescriptionPreview({ value, className }: Props) {
     >
       <Markdown
         remarkPlugins={[remarkBreaks]}
+        disallowedElements={["img"]}
         components={{
           a: ({ href, title, children }) => (
             <a
