@@ -6,11 +6,21 @@ import {
   Italic,
   Link,
   List,
+  ListOrdered,
+  ListTodo,
   Maximize2,
   Minimize2,
+  Strikethrough,
+  TextQuote,
   type LucideIcon,
 } from "lucide-react"
-import { useEffect, useRef, useState, type HTMLAttributes } from "react"
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+} from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { DescriptionPreview } from "./description-preview"
@@ -47,19 +58,38 @@ declare module "react" {
   }
 }
 
-type ToolbarAction = "bold" | "italic" | "heading" | "list" | "code" | "link"
+type ToolbarAction =
+  | "heading"
+  | "bold"
+  | "italic"
+  | "strikethrough"
+  | "quote"
+  | "code"
+  | "link"
+  | "list"
+  | "orderedList"
+  | "taskList"
 
-const toolbarActions: {
-  action: ToolbarAction
-  style: string
-  icon: LucideIcon
-}[] = [
-  { action: "bold", style: "bold", icon: Bold },
-  { action: "italic", style: "italic", icon: Italic },
-  { action: "heading", style: "header-2", icon: Heading2 },
-  { action: "list", style: "unordered-list", icon: List },
-  { action: "code", style: "code", icon: Code },
-  { action: "link", style: "link", icon: Link },
+type ToolbarButton = { action: ToolbarAction; style: string; icon: LucideIcon }
+
+// Grouped like GitHub's comment toolbar. Each style is one the library knows.
+const toolbarGroups: ToolbarButton[][] = [
+  [
+    { action: "heading", style: "header-2", icon: Heading2 },
+    { action: "bold", style: "bold", icon: Bold },
+    { action: "italic", style: "italic", icon: Italic },
+    { action: "strikethrough", style: "strikethrough", icon: Strikethrough },
+  ],
+  [
+    { action: "quote", style: "quote", icon: TextQuote },
+    { action: "code", style: "code", icon: Code },
+    { action: "link", style: "link", icon: Link },
+  ],
+  [
+    { action: "list", style: "unordered-list", icon: List },
+    { action: "orderedList", style: "ordered-list", icon: ListOrdered },
+    { action: "taskList", style: "task-list", icon: ListTodo },
+  ],
 ]
 
 const labelPrefix = "featureFlags.detailsPage.settings.descriptionEditor"
@@ -178,22 +208,32 @@ function EditorFrame({
         <markdown-toolbar
           for={id}
           aria-label={t(`${labelPrefix}.toolbar`)}
-          className="flex items-center gap-0.5"
+          className="flex flex-wrap items-center gap-0.5"
         >
-          {toolbarActions.map(({ action, style, icon: Icon }) => (
-            <Button
-              key={action}
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground"
-              disabled={disabled || mode === "preview"}
-              data-md-button={style}
-              aria-label={t(`${labelPrefix}.${action}`)}
-              title={t(`${labelPrefix}.${action}`)}
-            >
-              <Icon />
-            </Button>
+          {toolbarGroups.map((group, index) => (
+            <Fragment key={group[0].action}>
+              {index > 0 ? (
+                <Separator
+                  orientation="vertical"
+                  className="mx-1 data-vertical:h-4 data-vertical:self-center"
+                />
+              ) : null}
+              {group.map(({ action, style, icon: Icon }) => (
+                <Button
+                  key={action}
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-muted-foreground"
+                  disabled={disabled || mode === "preview"}
+                  data-md-button={style}
+                  aria-label={t(`${labelPrefix}.${action}`)}
+                  title={t(`${labelPrefix}.${action}`)}
+                >
+                  <Icon />
+                </Button>
+              ))}
+            </Fragment>
           ))}
         </markdown-toolbar>
         <div className="ml-auto flex items-center gap-1">
