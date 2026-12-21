@@ -1,3 +1,4 @@
+using Application.Insights;
 using Application.Usages;
 using Application.Services;
 using Domain.Messages;
@@ -17,6 +18,7 @@ public class MqServiceCollectionExtensionsTests
         services.AddLogging();
         services.AddSingleton(Mock.Of<IEndUserService>());
         services.AddSingleton(new UsageTracker(Options.Create(new UsageTrackingOptions())));
+        services.AddSingleton(new InsightsTracker(Options.Create(new InsightsTrackingOptions())));
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { [MqProvider.SectionName] = MqProvider.Kafka })
@@ -29,6 +31,7 @@ public class MqServiceCollectionExtensionsTests
     [Theory]
     [InlineData(Topics.EndUser, typeof(EndUserMessageHandler))]
     [InlineData(Topics.Usage, typeof(UsageMessageHandler))]
+    [InlineData(Topics.Insights, typeof(InsightMessageHandler))]
     public void AddMq_DatabaseWritingTopic_RegistersAReadOnlyGuardedHandler(string topic, Type innerType)
     {
         using var provider = CreateSut();
@@ -39,10 +42,8 @@ public class MqServiceCollectionExtensionsTests
         Assert.IsType(innerType, guarded.Inner);
     }
 
-    [Theory]
-    [InlineData(Topics.Insights)]
-    [InlineData(ControlPlaneTopics.ControlPlaneWebHooks)]
-    public void AddMq_OtherTopic_RegistersTheHandlerUnguarded(string topic)
+    [Fact]
+    public void AddMq_ControlPlaneWebHooks_RegistersTheHandlerUnguarded()
     {
         var services = new ServiceCollection();
         var configuration = new ConfigurationBuilder()
@@ -51,7 +52,7 @@ public class MqServiceCollectionExtensionsTests
 
         services.AddMq(configuration);
 
-        var descriptor = Assert.Single(services, d => d.IsKeyedService && Equals(d.ServiceKey, topic));
+        var descriptor = Assert.Single(services, d => d.IsKeyedService && Equals(d.ServiceKey, ControlPlaneTopics.ControlPlaneWebHooks));
         Assert.NotNull(descriptor.KeyedImplementationType);
     }
 }

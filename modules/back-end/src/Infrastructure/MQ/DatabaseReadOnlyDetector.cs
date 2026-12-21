@@ -1,3 +1,5 @@
+using Infrastructure.Persistence;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -16,7 +18,7 @@ public interface IDatabaseReadOnlyDetector
 /// <summary>
 /// Asks the database at most once per <see cref="CacheFor"/>, so a promotion to read-write is picked up
 /// without a restart. A failed check counts as writable, so writes are attempted as they would be without
-/// the detector. Without PostgreSQL (for example with MongoDB) the database is never read-only.
+/// the detector. The probe is only enabled when DbProvider is Postgres.
 /// </summary>
 public sealed partial class DatabaseReadOnlyDetector(
     Func<CancellationToken, Task<bool>>? probe,
@@ -28,13 +30,16 @@ public sealed partial class DatabaseReadOnlyDetector(
     public const string PostgresProbeSql =
         "select pg_is_in_recovery() or current_setting('transaction_read_only') = 'on'";
 
-    private readonly Lock _lock = new();
-    private bool _readOnly;
-    private DateTimeOffset _expiresAt = DateTimeOffset.MinValue;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private volatile CacheEntry _cache = new(false, DateTimeOffset.MinValue);
 
-    public static DatabaseReadOnlyDetector Create(IServiceProvider services)
+    private sealed record CacheEntry(bool ReadOnly, DateTimeOffset ExpiresAt);
+
+    public static DatabaseReadOnlyDetector Create(IServiceProvider services, IConfiguration configuration)
     {
-        var dataSource = services.GetService<NpgsqlDataSource>();
+        var dataSource = configuration.GetDbProvider().Name == DbProvider.Postgres
+            ? services.GetRequiredService<NpgsqlDataSource>()
+            : null;
         Func<CancellationToken, Task<bool>>? probe = dataSource is null
             ? null
             : async cancellationToken =>
@@ -57,44 +62,49 @@ public sealed partial class DatabaseReadOnlyDetector(
             return false;
         }
 
-        var now = timeProvider.GetUtcNow();
-        lock (_lock)
+        var cache = _cache;
+        if (timeProvider.GetUtcNow() < cache.ExpiresAt)
         {
-            if (now < _expiresAt)
-            {
-                return _readOnly;
-            }
+            return cache.ReadOnly;
         }
 
-        bool readOnly;
+        await _refreshLock.WaitAsync(cancellationToken);
         try
         {
-            readOnly = await probe(cancellationToken);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Log.CheckFailed(logger, ex);
-            readOnly = false;
-        }
+            cache = _cache;
+            if (timeProvider.GetUtcNow() < cache.ExpiresAt)
+            {
+                return cache.ReadOnly;
+            }
 
-        bool wasReadOnly;
-        lock (_lock)
-        {
-            wasReadOnly = _readOnly;
-            _readOnly = readOnly;
-            _expiresAt = now + CacheFor;
-        }
+            bool readOnly;
+            try
+            {
+                readOnly = await probe(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Log.CheckFailed(logger, ex);
+                readOnly = false;
+            }
 
-        if (readOnly && !wasReadOnly)
-        {
-            Log.BecameReadOnly(logger);
-        }
-        else if (!readOnly && wasReadOnly)
-        {
-            Log.BecameWritable(logger);
-        }
+            _cache = new CacheEntry(readOnly, timeProvider.GetUtcNow() + CacheFor);
 
-        return readOnly;
+            if (readOnly && !cache.ReadOnly)
+            {
+                Log.BecameReadOnly(logger);
+            }
+            else if (!readOnly && cache.ReadOnly)
+            {
+                Log.BecameWritable(logger);
+            }
+
+            return readOnly;
+        }
+        finally
+        {
+            _refreshLock.Release();
+        }
     }
 
     private static partial class Log

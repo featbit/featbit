@@ -48,6 +48,41 @@ public class DatabaseReadOnlyDetectorTests
     }
 
     [Fact]
+    public async Task IsReadOnlyAsync_ConcurrentCallsAfterCacheExpires_ProbeOnce()
+    {
+        var probes = 0;
+        var refresh = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sut = CreateSut(_ => ++probes == 1 ? Task.FromResult(false) : refresh.Task);
+
+        Assert.False(await sut.IsReadOnlyAsync(CancellationToken.None));
+        _time.Now += DatabaseReadOnlyDetector.CacheFor;
+
+        var first = sut.IsReadOnlyAsync(CancellationToken.None).AsTask();
+        var second = sut.IsReadOnlyAsync(CancellationToken.None).AsTask();
+        refresh.SetResult(true);
+
+        Assert.True(await first);
+        Assert.True(await second);
+        Assert.Equal(2, probes);
+        Assert.Single(_logger.Collector.GetSnapshot());
+    }
+
+    [Fact]
+    public async Task IsReadOnlyAsync_CanceledProbe_AllowsNextCallToRefresh()
+    {
+        var probes = 0;
+        var sut = CreateSut(_ => ++probes == 1
+            ? Task.FromCanceled<bool>(new CancellationToken(true))
+            : Task.FromResult(true));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => sut.IsReadOnlyAsync(CancellationToken.None).AsTask());
+
+        Assert.True(await sut.IsReadOnlyAsync(CancellationToken.None));
+        Assert.Equal(2, probes);
+    }
+
+    [Fact]
     public async Task IsReadOnlyAsync_DatabaseBecomesWritable_ReturnsFalseOnceTheCacheExpires()
     {
         var readOnly = true;

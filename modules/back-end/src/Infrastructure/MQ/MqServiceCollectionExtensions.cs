@@ -113,13 +113,13 @@ public static class MqServiceCollectionExtensions
 
         void AddMessageHandlers()
         {
-            services.TryAddSingleton<IDatabaseReadOnlyDetector>(DatabaseReadOnlyDetector.Create);
+            services.TryAddSingleton<IDatabaseReadOnlyDetector>(sp => DatabaseReadOnlyDetector.Create(sp, configuration));
 
             // these handlers write to the database, so they skip messages while it is read-only (#1074)
             AddReadOnlyGuardedHandler<EndUserMessageHandler>(Topics.EndUser);
             AddReadOnlyGuardedHandler<UsageMessageHandler>(Topics.Usage);
+            AddReadOnlyGuardedHandler<InsightMessageHandler>(Topics.Insights);
 
-            services.AddKeyedTransient<IMessageHandler, InsightMessageHandler>(Topics.Insights);
             services.AddKeyedTransient<IMessageHandler, ControlPlaneWebHooksMessageHandler>(ControlPlaneTopics.ControlPlaneWebHooks);
         }
 
