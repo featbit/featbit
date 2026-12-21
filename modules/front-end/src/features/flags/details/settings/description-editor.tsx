@@ -1,3 +1,4 @@
+import "@github/markdown-toolbar-element"
 import {
   Bold,
   Code,
@@ -9,7 +10,7 @@ import {
   Minimize2,
   type LucideIcon,
 } from "lucide-react"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type HTMLAttributes } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,10 +21,6 @@ import {
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import {
-  applyMarkdownAction,
-  type MarkdownAction,
-} from "./description-markdown"
 import { DescriptionPreview } from "./description-preview"
 
 type Mode = "write" | "preview"
@@ -35,13 +32,31 @@ type Props = {
   onChange: (value: string) => void
 }
 
-const toolbarActions: { action: MarkdownAction; icon: LucideIcon }[] = [
-  { action: "bold", icon: Bold },
-  { action: "italic", icon: Italic },
-  { action: "heading", icon: Heading2 },
-  { action: "list", icon: List },
-  { action: "code", icon: Code },
-  { action: "link", icon: Link },
+// <markdown-toolbar> comes from @github/markdown-toolbar-element. It applies
+// the style named by a button's data-md-button to the textarea it is "for".
+declare module "react" {
+  // JSX element types can only be added through the JSX namespace.
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "markdown-toolbar": HTMLAttributes<HTMLElement> & { for: string }
+    }
+  }
+}
+
+type ToolbarAction = "bold" | "italic" | "heading" | "list" | "code" | "link"
+
+const toolbarActions: {
+  action: ToolbarAction
+  style: string
+  icon: LucideIcon
+}[] = [
+  { action: "bold", style: "bold", icon: Bold },
+  { action: "italic", style: "italic", icon: Italic },
+  { action: "heading", style: "header-2", icon: Heading2 },
+  { action: "list", style: "unordered-list", icon: List },
+  { action: "code", style: "code", icon: Code },
+  { action: "link", style: "link", icon: Link },
 ]
 
 const labelPrefix = "featureFlags.detailsPage.settings.descriptionEditor"
@@ -114,31 +129,25 @@ function EditorFrame({
 }: FrameProps) {
   const { t } = useTranslation()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const pendingSelection = useRef<{ start: number; end: number } | null>(null)
+  const latest = useRef({ value, onChange })
 
-  useLayoutEffect(() => {
-    const selection = pendingSelection.current
-    const textarea = textareaRef.current
-    if (!selection || !textarea) return
-    pendingSelection.current = null
-    textarea.focus()
-    textarea.setSelectionRange(selection.start, selection.end)
-  }, [value])
+  useEffect(() => {
+    latest.current = { value, onChange }
+  })
 
-  function runAction(action: MarkdownAction) {
+  // The toolbar edits the textarea directly. Where the browser cannot insert
+  // text as an undoable edit, it assigns the value and fires a plain "input"
+  // event that React's onChange ignores, so pick that up here.
+  useEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return
-    const next = applyMarkdownAction(action, {
-      value,
-      selectionStart: textarea.selectionStart,
-      selectionEnd: textarea.selectionEnd,
-    })
-    pendingSelection.current = {
-      start: next.selectionStart,
-      end: next.selectionEnd,
+    const sync = () => {
+      if (textarea.value !== latest.current.value)
+        latest.current.onChange(textarea.value)
     }
-    onChange(next.value)
-  }
+    textarea.addEventListener("input", sync)
+    return () => textarea.removeEventListener("input", sync)
+  }, [])
 
   function showWrite() {
     onModeChange("write")
@@ -156,12 +165,12 @@ function EditorFrame({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b bg-muted/40 px-2 py-1">
-        <div
-          role="toolbar"
+        <markdown-toolbar
+          for={id}
           aria-label={t(`${labelPrefix}.toolbar`)}
           className="flex items-center gap-0.5"
         >
-          {toolbarActions.map(({ action, icon: Icon }) => (
+          {toolbarActions.map(({ action, style, icon: Icon }) => (
             <Button
               key={action}
               type="button"
@@ -169,14 +178,14 @@ function EditorFrame({
               size="icon-sm"
               className="text-muted-foreground"
               disabled={disabled || mode === "preview"}
+              data-md-button={style}
               aria-label={t(`${labelPrefix}.${action}`)}
               title={t(`${labelPrefix}.${action}`)}
-              onClick={() => runAction(action)}
             >
               <Icon />
             </Button>
           ))}
-        </div>
+        </markdown-toolbar>
         <div className="ml-auto flex items-center gap-1">
           <div
             role="group"
