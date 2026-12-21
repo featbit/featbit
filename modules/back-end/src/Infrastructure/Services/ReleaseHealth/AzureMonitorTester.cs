@@ -24,8 +24,6 @@ public class AzureMonitorTester : IConnectionTester
     // for getting the token and running the query together
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    private static readonly string[] NumericTypes = ["int", "long", "real", "decimal"];
-
     private readonly HttpClient _client;
 
     public AzureMonitorTester(HttpClient client)
@@ -200,14 +198,14 @@ public class AzureMonitorTester : IConnectionTester
         }
 
         // another column, such as a name in "by bin(TimeGenerated, 5m), Name", makes more than one series
-        var timeColumn = Array.FindIndex(columns, x => x?.Type == "datetime");
+        var timeColumn = Array.FindIndex(columns, x => x?.Type == AzureMonitorColumnTypes.DateTime);
         if (columns.Length != 2 || timeColumn < 0)
         {
             return PreviewResult.Failed(PreviewReasons.NotSingleSeries);
         }
 
         var valueColumn = 1 - timeColumn;
-        if (!NumericTypes.Contains(columns[valueColumn]?.Type))
+        if (!AzureMonitorColumnTypes.IsNumeric(columns[valueColumn]?.Type))
         {
             return PreviewResult.Failed(PreviewReasons.NonNumericValue);
         }
