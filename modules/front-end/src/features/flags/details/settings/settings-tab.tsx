@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { InsightsSettingsSection } from "./insights-settings-section"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ApiRequestError } from "@/lib/api/authenticated-api"
 import {
   archiveFeatureFlag,
@@ -22,7 +23,6 @@ import {
   type FlagConfirmation,
 } from "../../index/components/flag-confirm-dialog"
 import { FlagTagPicker } from "../../index/components/flag-tag-picker"
-import { DescriptionEditor } from "./description-editor"
 import { SettingsReviewDialog } from "./settings-review-dialog"
 import {
   flagSettingsOf,
@@ -30,6 +30,14 @@ import {
   stableFlagSettings,
   type FlagSettingsValues,
 } from "./settings-utils"
+
+// The editor brings the Markdown renderer, sanitizer and toolbar, so it loads
+// only when the Settings tab shows it rather than with every flag page.
+const DescriptionEditor = lazy(() =>
+  import("./description-editor").then((module) => ({
+    default: module.DescriptionEditor,
+  }))
+)
 
 type Props = {
   envId: string
@@ -226,18 +234,22 @@ export function SettingsTab({
                 {` ${t("featureFlags.detailsPage.review.optional")}`}
               </span>
             </Label>
-            <DescriptionEditor
-              key={`${flag.id}-${flag.revision ?? ""}`}
-              id="flag-description"
-              value={draft.description}
-              savedValue={baseline.description}
-              disabled={archived || !canUpdateDescription}
-              onChange={(description) =>
-                form.setValue("description", description, {
-                  shouldDirty: true,
-                })
-              }
-            />
+            <Suspense
+              fallback={<Skeleton className="h-56 w-full rounded-lg" />}
+            >
+              <DescriptionEditor
+                key={`${flag.id}-${flag.revision ?? ""}`}
+                id="flag-description"
+                value={draft.description}
+                savedValue={baseline.description}
+                disabled={archived || !canUpdateDescription}
+                onChange={(description) =>
+                  form.setValue("description", description, {
+                    shouldDirty: true,
+                  })
+                }
+              />
+            </Suspense>
           </div>
 
           <div className="space-y-2">
