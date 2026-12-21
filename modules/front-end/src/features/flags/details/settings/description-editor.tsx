@@ -155,7 +155,7 @@ function EditorFrame({
         expanded && "flex min-h-0 flex-1 flex-col"
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-2 py-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b bg-muted/40 px-2 py-1">
         <div
           role="toolbar"
           aria-label={t(`${labelPrefix}.toolbar`)}
@@ -177,7 +177,7 @@ function EditorFrame({
             </Button>
           ))}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           <div
             role="group"
             aria-label={t(`${labelPrefix}.mode`)}
