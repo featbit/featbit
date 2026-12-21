@@ -51,6 +51,18 @@ public class MetricTests
         Assert.Equal(expected, contract.HasValidConstraints());
     }
 
+    [Theory]
+    [InlineData(null, null, 100d, true)]
+    [InlineData(null, null, 100.5d, false)] // above the unit's own range
+    [InlineData(1d, 5d, 5d, true)]
+    [InlineData(1d, 5d, 0.5d, false)]
+    [InlineData(null, null, double.NaN, false)]
+    public void Accepts_FiniteValuesWithinTheConstraintsAndTheUnitRange(
+        double? minimum, double? maximum, double value, bool expected)
+    {
+        Assert.Equal(expected, Contract("ratio", "percent", minimum, maximum).Accepts(value));
+    }
+
     [Fact]
     public void NewVersion_SetsTheFixedContractFields()
     {

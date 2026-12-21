@@ -158,6 +158,10 @@ Model: `src/Domain/FeatureFlags/FeatureFlag.cs`.
     Domain classes are also read back from the database, where a strict class fails on older rows.
 - String "enums" are a class of `public const string` values plus `All` and `IsDefined(...)`, like
   `VariationTypes`, `Permissions`, `MetricSourceProviderTypes`.
+- Rules about what a provider's data means, such as which result column types count as numeric, are Domain
+  classes too (`AzureMonitorColumnTypes.IsNumeric`), never private constants or arrays in the Infrastructure client
+  that calls the provider. Infrastructure sends the request and reads the response; Domain decides what the values
+  mean.
 - Plain classes with public get/set properties (serialized by both Mongo and EF). No persistence attributes.
 
 ## Infrastructure layer

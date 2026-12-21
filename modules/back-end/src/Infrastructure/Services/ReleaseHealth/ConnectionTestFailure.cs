@@ -17,6 +17,15 @@ internal static class ConnectionTestFailure
         }
     );
 
+    /// <summary>
+    /// Maps a failed preview of a user's query. Providers answer 400 for a query they can't parse, and Prometheus 422
+    /// for one it can't run.
+    /// </summary>
+    public static string FromQuery(HttpStatusCode statusCode) =>
+        statusCode is HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity
+            ? PreviewReasons.QueryInvalid
+            : From(statusCode).Reason;
+
     public static ConnectionTestResult From(HttpRequestException exception) => ConnectionTestResult.Failed(
         exception.HttpRequestError switch
         {
