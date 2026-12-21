@@ -10,11 +10,9 @@ public class MetricSourceBindingConfiguration : IEntityTypeConfiguration<MetricS
     {
         builder.ToTable("release_health_metric_source_bindings");
         builder.HasIndex(x => new { x.EnvId, x.MetricVersionId, x.Revision })
-            .HasDatabaseName("ix_release_health_metric_source_bindings_revision")
             .IsUnique()
             .IsDescending(false, false, true);
         builder.HasIndex(x => new { x.EnvId, x.MetricId, x.CreatedAt, x.Id })
-            .HasDatabaseName("ix_release_health_metric_source_bindings_history")
             .IsDescending(false, false, true, false);
 
         builder.Property(x => x.QueryConfiguration).HasColumnType("jsonb").IsRequired();
