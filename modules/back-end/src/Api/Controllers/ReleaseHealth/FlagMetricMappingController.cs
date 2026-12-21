@@ -1,0 +1,44 @@
+using Application.ReleaseHealth;
+
+namespace Api.Controllers.ReleaseHealth;
+
+[Route("api/v{version:apiVersion}/envs/{envId:guid}/release-health/feature-flags/{key}/metric-mappings")]
+public class FlagMetricMappingController : ApiControllerBase
+{
+    [HttpGet]
+    public async Task<ApiResponse<IEnumerable<MetricMappingVm>>> GetListAsync(Guid envId, string key)
+    {
+        var request = new GetMetricMappings { EnvId = envId, Key = key };
+        var mappings = await Mediator.Send(request);
+
+        return Ok(mappings);
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<ApiResponse<MetricMappingVm>> GetAsync(Guid envId, string key, Guid id)
+    {
+        var request = new GetMetricMapping { EnvId = envId, Key = key, Id = id };
+        var mapping = await Mediator.Send(request);
+
+        return Ok(mapping);
+    }
+
+    [HttpPost]
+    public async Task<ApiResponse<MetricMappingVm>> CreateAsync(
+        Guid envId, string key, CreateMetricMappingPayload payload)
+    {
+        var request = new CreateMetricMapping(envId, key, payload);
+        var mapping = await Mediator.Send(request);
+
+        return Ok(mapping);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, string key, Guid id)
+    {
+        var request = new DeleteMetricMapping { EnvId = envId, Key = key, Id = id };
+        var success = await Mediator.Send(request);
+
+        return Ok(success);
+    }
+}

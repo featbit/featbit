@@ -1,4 +1,4 @@
-// Draft/reference schema for release health metric sources, metrics and bindings.
+// Draft/reference schema for release health metric sources, metrics, bindings and flag metric mappings.
 // Not loaded by deployment initialization or integration fixtures.
 // Promote into a versioned infra script after the schema is finalized.
 
@@ -11,3 +11,4 @@ db.ReleaseHealthMetricSourceBindings.createIndex(
     { unique: true }
 );
 db.ReleaseHealthMetricSourceBindings.createIndex({ envId: 1, metricId: 1, createdAt: -1, _id: 1 });
+db.ReleaseHealthFlagMetricMappings.createIndex({ envId: 1, flagId: 1, metricId: 1 }, { unique: true });
