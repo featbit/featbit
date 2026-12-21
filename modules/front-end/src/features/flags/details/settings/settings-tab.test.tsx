@@ -188,6 +188,7 @@ describe("SettingsTab", () => {
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Checkout rollout" },
     })
+    fireEvent.click(screen.getByRole("button", { name: "Write" }))
     fireEvent.change(screen.getByLabelText(/Description/), {
       target: { value: "Updated description" },
     })
@@ -229,6 +230,7 @@ describe("SettingsTab", () => {
       canUpdateTags: false,
     })
 
+    fireEvent.click(screen.getByRole("button", { name: "Write" }))
     fireEvent.change(screen.getByLabelText(/Description/), {
       target: { value: "Updated description" },
     })

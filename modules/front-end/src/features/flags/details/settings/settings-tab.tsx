@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { InsightsSettingsSection } from "./insights-settings-section"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { ApiRequestError } from "@/lib/api/authenticated-api"
 import {
   archiveFeatureFlag,
@@ -23,6 +22,7 @@ import {
   type FlagConfirmation,
 } from "../../index/components/flag-confirm-dialog"
 import { FlagTagPicker } from "../../index/components/flag-tag-picker"
+import { DescriptionEditor } from "./description-editor"
 import { SettingsReviewDialog } from "./settings-review-dialog"
 import {
   flagSettingsOf,
@@ -226,11 +226,16 @@ export function SettingsTab({
                 {` ${t("featureFlags.detailsPage.review.optional")}`}
               </span>
             </Label>
-            <Textarea
+            <DescriptionEditor
+              key={`${flag.id}-${flag.revision ?? ""}`}
               id="flag-description"
-              rows={4}
+              value={draft.description}
               disabled={archived || !canUpdateDescription}
-              {...form.register("description")}
+              onChange={(description) =>
+                form.setValue("description", description, {
+                  shouldDirty: true,
+                })
+              }
             />
           </div>
 
