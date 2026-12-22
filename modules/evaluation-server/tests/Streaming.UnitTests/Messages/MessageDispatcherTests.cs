@@ -90,20 +90,64 @@ public class MessageDispatcherTests
     }
 
     [Fact]
-    public async Task DispatchAsync_MessageWithMoreThanFourFragments_LogsAndDoesNotInvokeHandler()
+    public async Task DispatchAsync_MessageAtFragmentLimit_ReassemblesAndEchoes()
     {
-        _wsMock.SetupSequence(ws => ws.State)
-            .Returns(WebSocketState.Open)
-            .Returns(WebSocketState.Closed);
+        var message = CreateEchoMessage(16 * 1024);
+        SetupReceive(message.Chunk(2048).ToArray());
 
-        // 5 fragments
-        SetupReceive([[], [], [], [], [], []]);
+        await _dispatcher.DispatchAsync(_connectionCtx, CancellationToken.None);
+
+        VerifyMessageEchoed(message);
+        _wsMock.Verify(ws => ws.CloseOutputAsync(It.IsAny<WebSocketCloseStatus>(), It.IsAny<string>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(16 * 1024 + 1, 2048)]
+    [InlineData(65, 8)]
+    [InlineData(0, 0)]
+    public async Task DispatchAsync_MessageExceedsFragmentLimit_ClosesConnectionWithoutHandlingMessage(int messageSize, int fragmentSize)
+    {
+        var state = WebSocketState.Open;
+        _wsMock.Setup(ws => ws.State).Returns(() => state);
+        _wsMock.Setup(ws => ws.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "Too many message fragments",
+                It.IsAny<CancellationToken>()))
+            .Callback(() => state = WebSocketState.CloseSent)
+            .Returns(Task.CompletedTask);
+
+        var fragments = fragmentSize == 0
+            ? Enumerable.Repeat(Array.Empty<byte>(), 8).Append(_echoMessage).ToArray()
+            : CreateEchoMessage(messageSize).Chunk(fragmentSize).ToArray();
+        SetupReceive(fragments);
 
         await _dispatcher.DispatchAsync(_connectionCtx, CancellationToken.None);
 
         Assert.Equal("Too many fragments for message", _logger.LatestRecord.Message);
+        VerifyEchoHandlerNeverCalled();
+        _wsMock.Verify(ws => ws.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "Too many message fragments",
+            It.IsAny<CancellationToken>()), Times.Once);
+        // Stop reading at the limit if the message has not ended.
+        _wsMock.Verify(ws => ws.ReceiveAsync(It.IsAny<ArraySegment<byte>>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(8));
+    }
+
+    [Fact]
+    public async Task DispatchAsync_MessageExceedsFragmentLimitAndCloseFails_AbortsConnection()
+    {
+        var state = WebSocketState.Open;
+        _wsMock.Setup(ws => ws.State).Returns(() => state);
+        _wsMock.Setup(ws => ws.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "Too many message fragments",
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new WebSocketException(WebSocketError.Faulted));
+        _wsMock.Setup(ws => ws.Abort()).Callback(() => state = WebSocketState.Aborted);
+
+        SetupReceive(CreateEchoMessage(16 * 1024 + 1).Chunk(2048).ToArray());
+
+        await _dispatcher.DispatchAsync(_connectionCtx, CancellationToken.None);
 
         VerifyEchoHandlerNeverCalled();
+        _wsMock.Verify(ws => ws.Abort(), Times.Once);
+        Assert.Equal("Too many fragments for message", _logger.LatestRecord.Message);
     }
 
     [Fact]
@@ -160,11 +204,19 @@ public class MessageDispatcherTests
         }
     }
 
-    private void VerifyMessageEchoed()
+    private static byte[] CreateEchoMessage(int messageSize)
     {
+        const string prefix = "{\"messageType\":\"echo\",\"data\":{\"value\":\"";
+        const string suffix = "\"}}";
+        return Encoding.UTF8.GetBytes(prefix + new string('a', messageSize - prefix.Length - suffix.Length) + suffix);
+    }
+
+    private void VerifyMessageEchoed(byte[]? message = null)
+    {
+        message ??= _echoMessage;
         _wsMock.Verify(
             x => x.SendAsync(
-                It.Is<ArraySegment<byte>>(y => y.SequenceEqual(_echoMessage)),
+                It.Is<ArraySegment<byte>>(y => y.SequenceEqual(message)),
                 WebSocketMessageType.Text, true, It.IsAny<CancellationToken>()
             ), Times.Once
         );
