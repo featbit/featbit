@@ -94,6 +94,11 @@ const toolbarGroups: ToolbarButton[][] = [
 
 const labelPrefix = "featureFlags.detailsPage.settings.descriptionEditor"
 
+// The selected Edit/View button keeps a clearly darker background, also on
+// hover, in both themes.
+const modeButtonClass =
+  "aria-pressed:bg-foreground/10 aria-pressed:hover:bg-foreground/10"
+
 // Opens in preview when there is a saved description to read and in write mode
 // when it is empty. Remount it (with a key) to apply that default to new
 // content.
@@ -246,7 +251,7 @@ function EditorFrame({
               type="button"
               variant="ghost"
               size="sm"
-              className={cn(mode === "write" && "bg-muted")}
+              className={modeButtonClass}
               aria-pressed={mode === "write"}
               onClick={showWrite}
             >
@@ -256,7 +261,7 @@ function EditorFrame({
               type="button"
               variant="ghost"
               size="sm"
-              className={cn(mode === "preview" && "bg-muted")}
+              className={modeButtonClass}
               aria-pressed={mode === "preview"}
               onClick={() => onModeChange("preview")}
             >
