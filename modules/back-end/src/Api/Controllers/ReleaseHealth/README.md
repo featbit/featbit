@@ -31,7 +31,9 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Resource permission checks and access-token support (endpoints only require a signed-in member of the workspace and organization) | Authorization PR of the series |
 | Read, update and delete look up a metric source or metric by `id` only, without checking it belongs to the route's `envId` or `projectId` | Authorization PR of the series |
 | Binding endpoints do not yet check that the metric belongs to the environment's project or that the environment belongs to the current organization | PR 12 |
+| Flag metric mapping endpoints have no flag permission checks and do not check that the environment belongs to the current organization | PR 12 |
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
+| Deleting a feature flag or a metric leaves the flag metric mappings that reference it | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | Prometheus endpoints can use `http`, so the connection test and the binding preview can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |
