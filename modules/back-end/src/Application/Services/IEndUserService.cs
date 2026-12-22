@@ -25,4 +25,6 @@ public interface IEndUserService : IService<EndUser>
     Task<EndUserProperty> UpsertPropertyAsync(EndUserProperty property);
 
     Task DeletePropertyAsync(Guid propertyId);
+
+    Task DeleteManyAsync(Guid envId, string[] keyIds);
 }

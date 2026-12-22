@@ -346,6 +346,11 @@ public class EndUserService(AppDbContext dbContext)
         await properties.Where(x => x.Id == propertyId).ExecuteDeleteAsync();
     }
 
+    public async Task DeleteManyAsync(Guid envId, string[] keyIds)
+    {
+        await Queryable.Where(x => x.EnvId == envId && keyIds.Contains(x.KeyId)).ExecuteDeleteAsync();
+    }
+
     private static Query TranslateFilter(Guid envId, EndUserFilter userFilter)
     {
         var query = new Query("end_users").Where("env_id", envId);
