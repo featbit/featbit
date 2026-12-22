@@ -14,7 +14,6 @@ export const enEndUsers = {
   actions: "Actions",
   evaluate: "Evaluate",
   details: "Details",
-  moreActions: "More actions",
   delete: "Delete",
   deleteDialog: {
     title: "Delete end user?",
@@ -140,7 +139,6 @@ export const zhEndUsers = {
   actions: "操作",
   evaluate: "评估",
   details: "详情",
-  moreActions: "更多操作",
   delete: "删除",
   deleteDialog: {
     title: "删除目标用户？",

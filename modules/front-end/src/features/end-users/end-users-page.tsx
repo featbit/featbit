@@ -1,13 +1,7 @@
 import { useListQuery, useListSearch } from "@/lib/use-list-query"
 import { parsePageCursor } from "./page-cursor"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  Download,
-  MoreHorizontal,
-  Settings,
-  Trash2,
-  Upload,
-} from "lucide-react"
+import { Download, MoreHorizontal, Settings, Upload } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
@@ -266,29 +260,15 @@ export function EndUsersPage() {
             >
               {t("endUsers.details")}
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("endUsers.moreActions")}
-                  />
-                }
-              >
-                <MoreHorizontal />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  className="text-destructive"
-                  onClick={() => setDeleteTarget({ envId, user: row.original })}
-                >
-                  <Trash2 />
-                  {t("endUsers.delete")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="font-medium text-destructive hover:text-destructive"
+              onClick={() => setDeleteTarget({ envId, user: row.original })}
+            >
+              {t("endUsers.delete")}
+            </Button>
           </div>
         ),
       },
