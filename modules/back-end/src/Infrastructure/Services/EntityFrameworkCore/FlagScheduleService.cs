@@ -77,6 +77,17 @@ public class FlagScheduleService(AppDbContext dbContext)
                 .SetProperty(x => x.UpdatedAt, DateTime.UtcNow)
             , cancellationToken);
 
-        return completed == 1;
+        if (completed == 1)
+        {
+            return true;
+        }
+
+        // A zero-row result is not always lost ownership. With
+        // EnableRetryOnFailure a transient failure can follow a completion
+        // that already committed, and the retried statement then updates zero
+        // rows. Applied is terminal and only a fenced completion writes it,
+        // so an already Applied schedule says this completion landed.
+        return await SetOf<FlagSchedule>()
+            .AnyAsync(x => x.Id == id && x.Status == FlagScheduleStatus.Applied, cancellationToken);
     }
 }

@@ -177,4 +177,35 @@ public sealed class FlagScheduleClaimPostgresTests : IntegrationTestBase, IAsync
         Assert.Equal(FlagScheduleStatus.Applied, applied.Status);
         Assert.Null(applied.ClaimToken);
     }
+
+    [DockerFact]
+    public async Task ACompletionReplayedAfterItsCommitStillReportsOwnership()
+    {
+        var schedule = CreatePendingSchedule();
+        await using (var seedContext = new AppDbContext(CreateOptions()))
+        {
+            await seedContext.Set<FlagSchedule>().AddAsync(schedule);
+            await seedContext.SaveChangesAsync();
+        }
+
+        var owner = new FlagScheduleService(new AppDbContext(CreateOptions()));
+        var token = await owner.TryClaimPendingScheduleAsync(schedule.Id);
+        Assert.NotNull(token);
+
+        // The completion commits; with EnableRetryOnFailure a transient
+        // failure after the commit makes EF replay the same statement, which
+        // then updates zero rows. Applied is terminal, so the replay must
+        // still report ownership — the worker reads the zero-row result as
+        // "the schedule is already done", not "someone else owns it now".
+        Assert.True(await owner.CompleteClaimedScheduleAsync(schedule.Id, token.Value, schedule.CreatorId));
+        Assert.True(await owner.CompleteClaimedScheduleAsync(schedule.Id, token.Value, schedule.CreatorId));
+
+        // A claim that was taken over reports no ownership: the schedule is
+        // Applying under a newer token, not Applied.
+        await owner.ReleaseClaimedScheduleAsync(schedule.Id, token.Value);
+        var newerOwner = new FlagScheduleService(new AppDbContext(CreateOptions()));
+        var newerToken = await newerOwner.TryClaimPendingScheduleAsync(schedule.Id);
+        Assert.NotNull(newerToken);
+        Assert.False(await owner.CompleteClaimedScheduleAsync(schedule.Id, token.Value, schedule.CreatorId));
+    }
 }

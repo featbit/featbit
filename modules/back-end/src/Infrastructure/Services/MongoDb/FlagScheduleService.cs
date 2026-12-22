@@ -85,6 +85,20 @@ public class FlagScheduleService(MongoDbClient mongoDb) : MongoDbService<FlagSch
 
         var result = await Collection.UpdateOneAsync(filter, update, cancellationToken: cancellationToken);
 
-        return result.ModifiedCount == 1;
+        if (result.ModifiedCount == 1)
+        {
+            return true;
+        }
+
+        // A zero-modified result is not always lost ownership. A retryable
+        // write whose acknowledgement was lost is retried by the driver and
+        // then matches zero documents. Applied is terminal and only a fenced
+        // completion writes it, so an already Applied schedule says this
+        // completion landed.
+        return await Collection
+            .Find(Builders<FlagSchedule>.Filter.And(
+                Builders<FlagSchedule>.Filter.Eq(x => x.Id, id),
+                Builders<FlagSchedule>.Filter.Eq(x => x.Status, FlagScheduleStatus.Applied)))
+            .AnyAsync(cancellationToken);
     }
 }
