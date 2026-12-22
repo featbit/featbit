@@ -92,7 +92,8 @@ public class MongoDbClient
         { typeof(MetricSource), "ReleaseHealthMetricSources" },
         { typeof(Metric), "ReleaseHealthMetrics" },
         { typeof(MetricSourceBinding), "ReleaseHealthMetricSourceBindings" },
-        { typeof(FlagMetricMapping), "ReleaseHealthFlagMetricMappings" }
+        { typeof(FlagMetricMapping), "ReleaseHealthFlagMetricMappings" },
+        { typeof(MetricMonitor), "ReleaseHealthMetricMonitors" }
     };
 
     public IMongoCollection<TEntity> CollectionOf<TEntity>()
