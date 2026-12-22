@@ -7,6 +7,11 @@ export const enLayout = {
     description: "The page you are looking for does not exist or has moved.",
     goHome: "Go home",
   },
+  loadError: {
+    title: "Something went wrong",
+    description: "This page couldn't be loaded. Reload the page to try again.",
+    reload: "Reload page",
+  },
   sidebar: {
     collapse: "Collapse sidebar",
     expand: "Expand sidebar",
@@ -103,6 +108,11 @@ export const enLayout = {
 
 export const zhLayout = {
   placeholder: "认证布局已就绪，页面内容将在后续步骤迁移。",
+  loadError: {
+    title: "页面出现问题",
+    description: "此页面无法加载。请重新加载页面后重试。",
+    reload: "重新加载页面",
+  },
   sidebar: {
     collapse: "收起侧边栏",
     expand: "展开侧边栏",

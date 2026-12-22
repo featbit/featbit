@@ -39,6 +39,7 @@
     "react": "^19.2.6",
     "react-day-picker": "^10.0.1",
     "react-dom": "^19.2.6",
+    "react-error-boundary": "^6.1.7",
     "react-hook-form": "^7.80.0",
     "react-i18next": "^17.0.8",
     "react-router-dom": "^7.18.0",
