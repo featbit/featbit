@@ -150,7 +150,7 @@ export function EndUsersPage() {
       deleteEndUsers(target.envId, [target.user.keyId]),
     onSuccess: async (_, target) => {
       setDeleteTarget(null)
-      if (target.envId === envId && data.items.length === 1 && cursor.value) {
+      if (target.envId === envId && data.items.length <= 1 && cursor.value) {
         setCursor({ direction: null })
       }
       toast.success(t("endUsers.operationSucceeded"))
