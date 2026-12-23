@@ -5,18 +5,22 @@ using Application.Bases.Models;
 using Application.EndUsers;
 using Application.FeatureFlags;
 using Domain.EndUsers;
+using Domain.Policies;
 using Domain.Utils;
 
 namespace Api.Controllers;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/end-users")]
 public class EndUserController : ApiControllerBase
 {
     [HttpGet("{id:guid}")]
-    public async Task<ApiResponse<EndUser>> GetAsync(Guid id)
+    public async Task<ApiResponse<EndUser>> GetAsync(Guid envId, Guid id)
     {
         var request = new GetEndUser
         {
+            WorkspaceId = WorkspaceId,
+            EnvId = envId,
             Id = id
         };
 
@@ -82,6 +86,7 @@ public class EndUserController : ApiControllerBase
     {
         var request = new GetEndUserFlags
         {
+            WorkspaceId = WorkspaceId,
             EnvId = envId,
             Id = id,
             Filter = filter
