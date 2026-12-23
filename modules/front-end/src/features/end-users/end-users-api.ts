@@ -11,7 +11,10 @@ import type {
   PagedResult,
 } from "./end-users-types"
 
-function jsonRequest(method: "POST" | "PUT", body: unknown): RequestInit {
+function jsonRequest(
+  method: "POST" | "PUT" | "DELETE",
+  body: unknown
+): RequestInit {
   return {
     method,
     headers: { "Content-Type": "application/json" },
@@ -56,6 +59,10 @@ export function uploadEndUsers(envId: string, file: File) {
     method: "POST",
     body: formData,
   })
+}
+
+export function deleteEndUsers(envId: string, keyIds: string[]) {
+  return fetchApi<boolean>(endUsersPath(envId), jsonRequest("DELETE", keyIds))
 }
 
 export function downloadEndUsers(envId: string, filter: EndUserFilter) {
