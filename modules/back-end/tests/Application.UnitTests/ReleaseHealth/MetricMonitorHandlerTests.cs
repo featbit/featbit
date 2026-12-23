@@ -1,36 +1,29 @@
 using System.Linq.Expressions;
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
-using Application.Services;
 using Application.Services.ReleaseHealth;
-using Domain.Environments;
 using Domain.ReleaseHealth;
 
 namespace Application.UnitTests.ReleaseHealth;
 
 public class MetricMonitorHandlerTests
 {
-    private readonly Mock<IEnvironmentService> _environments = new();
     private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IMetricSourceBindingService> _bindings = new();
     private readonly Mock<IFlagMetricMappingService> _mappings = new();
     private readonly Mock<IMetricMonitorService> _monitors = new();
     private readonly Guid _envId = Guid.NewGuid();
-    private readonly Guid _projectId = Guid.NewGuid();
     private readonly Metric _metric;
 
     public MetricMonitorHandlerTests()
     {
         _metric = new Metric(
-            _projectId, "error_rate", "Error rate", null, null, 2, "Error percentage", Contract(), Guid.NewGuid())
+            Guid.NewGuid(), "error_rate", "Error rate", null, null, 2, "Error percentage", Contract(), Guid.NewGuid())
         {
             Id = Guid.NewGuid()
         };
 
-        _environments.Setup(x => x.GetResourceDescriptorAsync(_envId))
-            .ReturnsAsync(new ResourceDescriptor { Project = new IdNameKeyProps { Id = _projectId } });
         _metrics.Setup(x => x.GetAsync(_metric.Id)).ReturnsAsync(_metric);
-        _bindings.Setup(x => x.GetCurrentRevisionsAsync(_envId, It.IsAny<Guid[]>())).ReturnsAsync([]);
     }
 
     private static MetricResultContract Contract() => new()
@@ -40,8 +33,7 @@ public class MetricMonitorHandlerTests
     };
 
     private ValueTask<MetricMonitorVm> GetAsync() =>
-        new GetMetricMonitorHandler(
-                _environments.Object, _metrics.Object, _bindings.Object, _mappings.Object, _monitors.Object)
+        new GetMetricMonitorHandler(_metrics.Object, _bindings.Object, _mappings.Object, _monitors.Object)
             .Handle(new GetMetricMonitor { EnvId = _envId, MetricId = _metric.Id }, CancellationToken.None);
 
     private ValueTask<bool> PauseAsync() =>
@@ -68,20 +60,13 @@ public class MetricMonitorHandlerTests
     }
 
     [Fact]
-    public async Task PauseAndResume_WithoutABinding_AreNotFound()
+    public async Task WithoutABinding_IsNotFound()
     {
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await GetAsync());
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await PauseAsync());
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await ResumeAsync());
 
         _monitors.Verify(x => x.AddOneAsync(It.IsAny<MetricMonitor>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Get_MetricOfAnotherProject_IsNotFound()
-    {
-        _metric.ProjectId = Guid.NewGuid();
-
-        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await GetAsync());
     }
 
     [Fact]
@@ -97,22 +82,13 @@ public class MetricMonitorHandlerTests
         _bindings.Setup(x => x.GetCurrentRevisionsAsync(_envId, It.IsAny<Guid[]>()))
             .ReturnsAsync(new Dictionary<Guid, int> { [first.Id] = 3 });
         _bindings.Setup(x => x.GetCurrentAsync(_envId, first.Id)).ReturnsAsync(binding);
-        _monitors.Setup(x => x.AnyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(true);
+        _monitors.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>()))
+            .ReturnsAsync(new MetricMonitor(_envId, _metric.Id));
 
-        var result = await GetAsync();
-
-        Assert.False(result.IsPaused);
-        Assert.Equal(1, result.MetricVersion);
-        Assert.Equal(binding.Id, result.SourceBinding.Id);
-    }
-
-    [Fact]
-    public async Task Get_WithoutABinding_IsPausedWithNoVersionInUse()
-    {
         var result = await GetAsync();
 
         Assert.True(result.IsPaused);
-        Assert.Null(result.MetricVersion);
-        Assert.Null(result.SourceBinding);
+        Assert.Equal(1, result.MetricVersion);
+        Assert.Equal(binding.Id, result.SourceBinding.Id);
     }
 }

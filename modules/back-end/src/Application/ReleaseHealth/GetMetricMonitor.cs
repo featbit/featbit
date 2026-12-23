@@ -11,7 +11,6 @@ public class GetMetricMonitor : IRequest<MetricMonitorVm>
 }
 
 public class GetMetricMonitorHandler(
-    IEnvironmentService environments,
     IMetricService metrics,
     IMetricSourceBindingService bindings,
     IFlagMetricMappingService mappings,
@@ -19,12 +18,13 @@ public class GetMetricMonitorHandler(
 {
     public async ValueTask<MetricMonitorVm> Handle(GetMetricMonitor request, CancellationToken cancellationToken)
     {
-        var env = await environments.GetResourceDescriptorAsync(request.EnvId);
-        var metric = await metrics.GetAsync(request.MetricId);
-        if (metric.ProjectId != env?.Project.Id)
+        var monitor = await monitors.FindOneAsync(x => x.EnvId == request.EnvId && x.MetricId == request.MetricId);
+        if (monitor == null)
         {
-            throw new EntityNotFoundException(nameof(Metric), request.MetricId.ToString());
+            throw new EntityNotFoundException(nameof(MetricMonitor), request.MetricId.ToString());
         }
+
+        var metric = await metrics.GetAsync(request.MetricId);
 
         // only the versions the environment has a binding for have a revision
         var versionIds = metric.Versions.Select(x => x.Id).ToArray();
@@ -34,8 +34,7 @@ public class GetMetricMonitorHandler(
 
         return new MetricMonitorVm
         {
-            IsPaused = !await monitors.AnyAsync(x =>
-                x.EnvId == request.EnvId && x.MetricId == request.MetricId && !x.IsPaused),
+            IsPaused = monitor.IsPaused,
             FlagCount = await mappings.CountAsync(x => x.EnvId == request.EnvId && x.MetricId == request.MetricId),
             MetricVersion = version?.Version,
             SourceBinding = binding == null ? null : new SourceBindingVm(binding, isCurrent: true)

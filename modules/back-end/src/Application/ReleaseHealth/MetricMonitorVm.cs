@@ -3,7 +3,7 @@ namespace Application.ReleaseHealth;
 public class MetricMonitorVm
 {
     /// <summary>
-    /// True until someone resumes the metric for the first time, also when the environment has no source binding.
+    /// True until someone resumes the metric for the first time.
     /// </summary>
     public bool IsPaused { get; set; }
 
