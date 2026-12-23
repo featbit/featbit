@@ -1,8 +1,9 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// Whether a metric is paused in an environment, for every flag that uses it there. There is at most one per environment
-/// and metric, made the first time it is paused: a metric without one isn't paused.
+/// Whether a metric is paused in an environment, for every flag that uses it there. There is one per environment and
+/// metric, made with the first source binding and kept when the binding changes. It starts paused: the metric is only
+/// collected after someone resumes it.
 /// </summary>
 public class MetricMonitor : AuditedEntity
 {
@@ -18,6 +19,7 @@ public class MetricMonitor : AuditedEntity
     {
         EnvId = envId;
         MetricId = metricId;
+        IsPaused = true;
     }
 
     public void Pause()
@@ -28,6 +30,12 @@ public class MetricMonitor : AuditedEntity
 
     public void Resume()
     {
+        // the update time tells when the metric was resumed
+        if (!IsPaused)
+        {
+            return;
+        }
+
         IsPaused = false;
         UpdatedAt = DateTime.UtcNow;
     }

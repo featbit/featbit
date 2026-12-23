@@ -34,8 +34,8 @@ public class GetMetricMonitorHandler(
 
         return new MetricMonitorVm
         {
-            IsPaused = await monitors.AnyAsync(x =>
-                x.EnvId == request.EnvId && x.MetricId == request.MetricId && x.IsPaused),
+            IsPaused = !await monitors.AnyAsync(x =>
+                x.EnvId == request.EnvId && x.MetricId == request.MetricId && !x.IsPaused),
             FlagCount = await mappings.CountAsync(x => x.EnvId == request.EnvId && x.MetricId == request.MetricId),
             MetricVersion = version?.Version,
             SourceBinding = binding == null ? null : new SourceBindingVm(binding, isCurrent: true)

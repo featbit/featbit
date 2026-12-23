@@ -29,7 +29,8 @@ public class UpsertSourceBindingValidator : AbstractValidator<UpsertSourceBindin
 
 public class UpsertSourceBindingHandler(
     IMetricSourceService sources,
-    IMetricSourceBindingService bindings) : IRequestHandler<UpsertSourceBinding, SourceBindingVm>
+    IMetricSourceBindingService bindings,
+    IMetricMonitorService monitors) : IRequestHandler<UpsertSourceBinding, SourceBindingVm>
 {
     public async ValueTask<SourceBindingVm> Handle(UpsertSourceBinding request, CancellationToken cancellationToken)
     {
@@ -44,6 +45,13 @@ public class UpsertSourceBindingHandler(
         if (!config.MatchesProvider(source.ProviderType))
         {
             throw new BusinessException(ErrorCodes.QueryProviderMismatch);
+        }
+
+        // a metric with a binding needs a monitor, so it can be resumed and paused
+        var hasMonitor = await monitors.AnyAsync(x => x.EnvId == request.EnvId && x.MetricId == request.MetricId);
+        if (!hasMonitor)
+        {
+            await monitors.AddOneAsync(new MetricMonitor(request.EnvId, request.MetricId));
         }
 
         var current = await bindings.GetCurrentAsync(request.EnvId, metricVersionId);
