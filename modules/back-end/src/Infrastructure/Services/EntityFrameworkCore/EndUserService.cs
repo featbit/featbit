@@ -312,37 +312,17 @@ public class EndUserService(AppDbContext dbContext)
     {
         var properties = SetOf<EndUserProperty>();
 
-        var existed = await properties.AsQueryable().FirstOrDefaultAsync(x => x.Id == property.Id);
+        var existed = await properties.AsQueryable()
+            .FirstOrDefaultAsync(x => x.Id == property.Id && x.EnvId == property.EnvId);
         if (existed != null)
         {
-            if (existed.EnvId != property.EnvId)
-            {
-                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
-            }
-
             if (existed.IsBuiltIn)
             {
                 throw new BusinessException(ErrorCodes.CannotModifyBuiltInProperty);
             }
 
             existed.Update(property);
-
-            var updated = await properties
-                .Where(x => x.Id == existed.Id && x.EnvId == existed.EnvId)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(x => x.Name, existed.Name)
-                    .SetProperty(x => x.PresetValues, existed.PresetValues)
-                    .SetProperty(x => x.UsePresetValuesOnly, existed.UsePresetValuesOnly)
-                    .SetProperty(x => x.IsDigestField, existed.IsDigestField)
-                    .SetProperty(x => x.Remark, existed.Remark)
-                    .SetProperty(x => x.UpdatedAt, existed.UpdatedAt));
-
-            if (updated == 0)
-            {
-                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
-            }
-
-            return existed;
+            properties.Update(existed);
         }
         else
         {
@@ -352,7 +332,7 @@ public class EndUserService(AppDbContext dbContext)
 
         await SaveChangesAsync();
 
-        return property;
+        return existed ?? property;
     }
 
     public async Task DeletePropertyAsync(Guid envId, Guid propertyId)

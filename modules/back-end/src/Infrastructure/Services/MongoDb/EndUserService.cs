@@ -317,14 +317,10 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
         var properties = MongoDb.CollectionOf<EndUserProperty>();
 
         // update existed
-        var existed = await properties.AsQueryable().FirstOrDefaultAsync(x => x.Id == property.Id);
+        var existed = await properties.AsQueryable()
+            .FirstOrDefaultAsync(x => x.Id == property.Id && x.EnvId == property.EnvId);
         if (existed != null)
         {
-            if (existed.EnvId != property.EnvId)
-            {
-                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
-            }
-
             if (existed.IsBuiltIn)
             {
                 throw new BusinessException(ErrorCodes.CannotModifyBuiltInProperty);
@@ -332,12 +328,7 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
 
             existed.Update(property);
 
-            var result = await properties.ReplaceOneAsync(x => x.Id == existed.Id && x.EnvId == existed.EnvId, existed);
-            if (result.MatchedCount == 0)
-            {
-                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
-            }
-
+            await properties.ReplaceOneAsync(x => x.Id == existed.Id, existed);
             return existed;
         }
 
