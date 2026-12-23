@@ -2,6 +2,8 @@ namespace Application.Projects;
 
 public class DeleteProject : IRequest<bool>
 {
+    public Guid OrganizationId { get; set; }
+
     /// <summary>
     /// The ID of the project to delete
     /// </summary>
@@ -21,7 +23,7 @@ public class DeleteProjectHandler : IRequestHandler<DeleteProject, bool>
 
     public async ValueTask<bool> Handle(DeleteProject request, CancellationToken cancellationToken)
     {
-        var projectWithEnvs = await _service.GetWithEnvsAsync(request.Id);
+        var projectWithEnvs = await _service.GetWithEnvsAsync(request.OrganizationId, request.Id);
         if (projectWithEnvs == null)
         {
             return true;

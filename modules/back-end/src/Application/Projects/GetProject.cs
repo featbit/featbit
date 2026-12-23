@@ -7,6 +7,8 @@ namespace Application.Projects;
 
 public class GetProject : IRequest<ProjectWithEnvs>
 {
+    public Guid OrganizationId { get; set; }
+
     /// <summary>
     /// The ID of the project to retrieve. Retrieved from the route parameter.
     /// </summary>
@@ -23,7 +25,12 @@ public class GetProjectHandler(IProjectService projectService)
 {
     public async ValueTask<ProjectWithEnvs> Handle(GetProject request, CancellationToken cancellationToken)
     {
-        var project = await projectService.GetWithEnvsAsync(request.Id);
+        var project = await projectService.GetWithEnvsAsync(request.OrganizationId, request.Id);
+        if (project == null)
+        {
+            throw new EntityNotFoundException(nameof(Project), request.Id.ToString());
+        }
+
         var permissions = request.Permissions;
 
         // filter projects/envs based on permissions
