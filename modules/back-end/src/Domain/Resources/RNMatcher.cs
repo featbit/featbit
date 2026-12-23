@@ -7,6 +7,100 @@ public static class RNMatcher
 {
     private static readonly ConcurrentDictionary<string, Regex> RegexCache = new();
 
+    // Compare patterns using the same segment and tag limits as IsMatch.
+    public static bool Covers(string parent, string child)
+    {
+        var scope = parent.Split(':', 16);
+        var requested = child.Split(':', 16);
+        if (scope.Length > requested.Length)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < scope.Length; i++)
+        {
+            var from = scope[i].Split(';', 3);
+            var to = requested[i].Split(';', 3);
+            if (!WildcardCovers(from[0], to[0]))
+            {
+                return false;
+            }
+
+            if (from.Length > 1 && from[1].Length > 0)
+            {
+                var tags = from[1].Split(',', 16);
+                if (to.Length < 2 || to[1].Length == 0 ||
+                    !to[1].Split(',', 16).All(tag => tags.Any(pattern => WildcardCovers(pattern, tag))))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool WildcardCovers(string parent, string child)
+    {
+        if (parent == child)
+        {
+            return true;
+        }
+
+        if (!child.Contains('*'))
+        {
+            return MatchesWildcard(parent, child);
+        }
+
+        // Only infer containment for a single wildcard with fixed ends.
+        var star = parent.IndexOf('*');
+        return star >= 0 && star == parent.LastIndexOf('*') &&
+               child.StartsWith(parent[..star], StringComparison.Ordinal) &&
+               child.EndsWith(parent[(star + 1)..], StringComparison.Ordinal);
+    }
+
+    public static bool MayOverlap(string left, string right)
+    {
+        if (left.Contains('\n') || right.Contains('\n'))
+        {
+            return true;
+        }
+
+        // Different tags can coexist on the same resource. Only paths can rule out overlap.
+        var a = left.Split(':', 16);
+        var b = right.Split(':', 16);
+        for (var i = 0; i < Math.Min(a.Length, b.Length); i++)
+        {
+            var x = a[i].Split(';', 2)[0];
+            var y = b[i].Split(';', 2)[0];
+            if (!PathsMayOverlap(x, y))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool PathsMayOverlap(string left, string right)
+    {
+        if (!left.Contains('*'))
+        {
+            return MatchesWildcard(right, left);
+        }
+
+        if (!right.Contains('*'))
+        {
+            return MatchesWildcard(left, right);
+        }
+
+        // Only rule out overlap when the fixed ends conflict.
+        var x = left.Split('*');
+        var y = right.Split('*');
+        return (x[0].StartsWith(y[0], StringComparison.Ordinal) || y[0].StartsWith(x[0], StringComparison.Ordinal)) &&
+               (x[^1].EndsWith(y[^1], StringComparison.Ordinal) || y[^1].EndsWith(x[^1], StringComparison.Ordinal));
+    }
+
     public static bool IsMatch(string resource, string pattern)
     {
         var resourceSpan = resource.AsSpan();

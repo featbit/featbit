@@ -4,6 +4,44 @@ namespace Domain.UnitTests.Resources;
 
 public class RNMatcherTests
 {
+    [Theory]
+    [InlineData("project/*", "project/foo:env/dev", true)]
+    [InlineData("project/foo:env/dev", "project/foo", false)]
+    [InlineData("project/foo:env/*", "project/bar:env/dev", false)]
+    [InlineData("project/foo:env/dev-*", "project/foo:env/dev-us-*", true)]
+    [InlineData("project/foo:env/dev-*", "project/foo:env/*", false)]
+    [InlineData("flag/payment", "flag/pay*", false)]
+    [InlineData("flag/pay-*-beta", "flag/pay-us-*-beta", true)]
+    [InlineData("flag/pay-*-beta", "flag/pay-us-*-prod", false)]
+    [InlineData("flag/*-us-*", "flag/*-us-*", true)]
+    [InlineData("flag/*-us-*", "flag/pay-us-*", false)]
+    public void Covers_RequiresCoverageAtEveryParentLevel(string parent, string child, bool expected)
+    {
+        Assert.Equal(expected, RNMatcher.Covers(parent, child));
+    }
+
+    [Theory]
+    [InlineData("flag/*", "flag/payment;team-a", true)]
+    [InlineData("flag/*;team-*,ops", "flag/payment;team-a", true)]
+    [InlineData("flag/*;team-*,ops", "flag/payment;ops,team-us-*", true)]
+    [InlineData("flag/*;team-a", "flag/payment;team-a,ops", false)]
+    [InlineData("flag/*;*", "flag/payment", false)]
+    public void Covers_RequiresCoverageOfEveryChildTag(string parent, string child, bool expected)
+    {
+        Assert.Equal(expected, RNMatcher.Covers(parent, child));
+    }
+
+    [Theory]
+    [InlineData("flag/dev-*", "flag/prod-*", false)]
+    [InlineData("flag/*-dev", "flag/*-prod", false)]
+    [InlineData("flag/pay-*", "flag/*-prod", true)]
+    [InlineData("project/*", "project/foo:env/prod", true)]
+    public void MayOverlap_OnlyExcludesDisjointPaths(string left, string right, bool expected)
+    {
+        Assert.Equal(expected, RNMatcher.MayOverlap(left, right));
+        Assert.Equal(expected, RNMatcher.MayOverlap(right, left));
+    }
+
     // —— Exact path matching ——
 
     [Theory]

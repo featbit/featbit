@@ -6,6 +6,46 @@ namespace Domain.UnitTests.Policies;
 public class PolicyHelperTests
 {
     [Theory]
+    [InlineData("env/dev", Permissions.DeleteEnv, true)]
+    [InlineData("env/prod", Permissions.DeleteEnv, false)]
+    [InlineData("env/*", Permissions.DeleteEnv, false)]
+    [InlineData("env/*", Permissions.CanAccessEnv, true)]
+    [InlineData("env/*", "*", false)]
+    [InlineData("env/prod;team-a", Permissions.DeleteEnv, false)]
+    public void CanGrant_DenyOverridesOwner(string resource, string action, bool expected)
+    {
+        var owner = Statement(ResourceTypes.All, EffectType.Allow, [], []);
+        var deny = Statement(ResourceTypes.Env, EffectType.Deny, [Permissions.DeleteEnv], ["env/prod;protected"]);
+        var token = Statement(ResourceTypes.Env, EffectType.Allow, [action], [resource]);
+
+        Assert.Equal(expected, PolicyHelper.CanGrant([owner, deny], [token]));
+    }
+
+    [Fact]
+    public void CanGrant_AllResourceTypeRequiresUnrestrictedAccess()
+    {
+        var owner = Statement(ResourceTypes.All, EffectType.Allow, [], []);
+        var deny = Statement(ResourceTypes.Env, EffectType.Deny, ["*"], ["project/foo:env/prod"]);
+
+        Assert.True(PolicyHelper.CanGrant([owner], [owner]));
+        Assert.False(PolicyHelper.CanGrant([owner, deny], [owner]));
+    }
+
+    [Fact]
+    public void CanGrant_ChecksEveryActionAndResourceAcrossStatements()
+    {
+        var read = Statement(ResourceTypes.Env, EffectType.Allow, [Permissions.CanAccessEnv], ["project/*"]);
+        var delete = Statement(ResourceTypes.Env, EffectType.Allow, [Permissions.DeleteEnv], ["project/a"]);
+        var token = Statement(ResourceTypes.Env, EffectType.Allow,
+            [Permissions.CanAccessEnv, Permissions.DeleteEnv], ["project/a:env/dev"]);
+
+        Assert.True(PolicyHelper.CanGrant([read, delete], [token]));
+
+        token.Resources.Add("project/b:env/dev");
+        Assert.False(PolicyHelper.CanGrant([read, delete], [token]));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData(" \t\r\n")]

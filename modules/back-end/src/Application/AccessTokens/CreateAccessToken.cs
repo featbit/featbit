@@ -39,7 +39,7 @@ public class CreateAccessTokenHandler(IAccessTokenService service, ICurrentUser 
 {
     public async ValueTask<AccessToken> Handle(CreateAccessToken request, CancellationToken cancellationToken)
     {
-        AccessTokenAuthorization.EnsureCanManage(request.CurrentUserPermissions, request.Type);
+        AccessTokenAuthorization.EnsureCanAssign(request.CurrentUserPermissions, request.Type, request.Permissions);
 
         var isNameUsed = await service.IsNameUsedAsync(request.OrganizationId, request.Name);
         if (isNameUsed)
