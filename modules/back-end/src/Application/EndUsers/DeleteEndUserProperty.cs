@@ -2,6 +2,8 @@ namespace Application.EndUsers;
 
 public class DeleteEndUserProperty : IRequest<bool>
 {
+    public Guid EnvId { get; set; }
+
     public Guid Id { get; set; }
 }
 
@@ -16,7 +18,7 @@ public class DeleteEndUserPropertyHandler : IRequestHandler<DeleteEndUserPropert
 
     public async ValueTask<bool> Handle(DeleteEndUserProperty request, CancellationToken cancellationToken)
     {
-        await _service.DeletePropertyAsync(request.Id);
+        await _service.DeletePropertyAsync(request.EnvId, request.Id);
 
         return true;
     }

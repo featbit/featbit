@@ -8,6 +8,20 @@ namespace Infrastructure.IntegrationTests.Services.EntityFrameworkCore;
 [Collection(FeatBitPostgresCollection.Name)]
 public class EndUserServiceTests(FeatBitPostgresFixture fixture) : IntegrationTestBase
 {
+    [DockerFact]
+    public async Task UserQueriesRespectScope()
+    {
+        await using var db = AppDbContextFactory.Create(fixture.ConnectionString);
+        await EndUserAccessChecks.UserQueriesRespectScopeAsync(new EndUserService(db));
+    }
+
+    [DockerFact]
+    public async Task PropertyWritesRespectScope()
+    {
+        await using var db = AppDbContextFactory.Create(fixture.ConnectionString);
+        await EndUserAccessChecks.PropertyWritesRespectScopeAsync(new EndUserService(db));
+    }
+
     private static EndUser NewUser(Guid envId, string name = "Alice", string value = "first") =>
         new(null, envId, "same-key", name, [new EndUserCustomizedProperty { Name = "company", Value = value }]);
 

@@ -10,6 +10,14 @@ namespace Infrastructure.Services.MongoDb;
 
 public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mongoDb), IEndUserService
 {
+    public async Task<EndUser> GetAsync(Guid workspaceId, Guid envId, Guid id)
+    {
+        var user = await FindOneAsync(x => x.Id == id &&
+            (x.EnvId == envId || (x.EnvId == null && x.WorkspaceId == workspaceId)));
+
+        return user ?? throw new EntityNotFoundException(nameof(EndUser), id.ToString());
+    }
+
     public async Task<CursorPagedResult<EndUser>> GetListAsync(Guid envId, EndUserFilter userFilter)
     {
         var filter = TranslateFilter(envId, userFilter);
@@ -93,7 +101,8 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
         var builder = Builders<EndUser>.Filter;
 
         var extraFilters = BuildExtraFilters();
-        var globalFilter = builder.And(builder.Eq(x => x.WorkspaceId, workspaceId), extraFilters);
+        var globalFilter = builder.And(builder.Eq(x => x.WorkspaceId, workspaceId),
+            builder.Eq(x => x.EnvId, null), extraFilters);
 
         if (filter.GlobalUserOnly)
         {
@@ -311,6 +320,11 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
         var existed = await properties.AsQueryable().FirstOrDefaultAsync(x => x.Id == property.Id);
         if (existed != null)
         {
+            if (existed.EnvId != property.EnvId)
+            {
+                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
+            }
+
             if (existed.IsBuiltIn)
             {
                 throw new BusinessException(ErrorCodes.CannotModifyBuiltInProperty);
@@ -318,7 +332,12 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
 
             existed.Update(property);
 
-            await properties.ReplaceOneAsync(x => x.Id == existed.Id, existed);
+            var result = await properties.ReplaceOneAsync(x => x.Id == existed.Id && x.EnvId == existed.EnvId, existed);
+            if (result.MatchedCount == 0)
+            {
+                throw new EntityNotFoundException(nameof(EndUserProperty), property.Id.ToString());
+            }
+
             return existed;
         }
 
@@ -327,10 +346,10 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
         return property;
     }
 
-    public async Task DeletePropertyAsync(Guid propertyId)
+    public async Task DeletePropertyAsync(Guid envId, Guid propertyId)
     {
         var property = await MongoDb.QueryableOf<EndUserProperty>()
-            .FirstOrDefaultAsync(x => x.Id == propertyId);
+            .FirstOrDefaultAsync(x => x.EnvId == envId && x.Id == propertyId);
         if (property == null)
         {
             return;
@@ -341,7 +360,7 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
             throw new BusinessException(ErrorCodes.CannotModifyBuiltInProperty);
         }
 
-        await MongoDb.CollectionOf<EndUserProperty>().DeleteOneAsync(x => x.Id == propertyId);
+        await MongoDb.CollectionOf<EndUserProperty>().DeleteOneAsync(x => x.EnvId == envId && x.Id == propertyId);
     }
 
     private static FilterDefinition<EndUser> TranslateFilter(Guid envId, EndUserFilter userFilter)
