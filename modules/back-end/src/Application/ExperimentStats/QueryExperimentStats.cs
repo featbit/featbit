@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
 using Application.Bases;
 
 namespace Application.ExperimentStats;
 
 public class QueryExperimentStats : IRequest<ExperimentStatsVm>
 {
+    // Only internal run analysis may refresh assignments.
+    [JsonIgnore]
     public Guid? RunId { get; set; }
     public Guid EnvId { get; set; }
     public string FlagKey { get; set; }

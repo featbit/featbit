@@ -1,6 +1,9 @@
+using System.Net;
 using System.Net.Http.Json;
+using Api.Authorization;
 using Application.ExperimentStats;
 using Application.Services;
+using Domain.Policies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
@@ -17,6 +20,20 @@ public class ExperimentStatsControllerTests
     public ExperimentStatsControllerTests(TestApp app)
     {
         _app = app;
+    }
+
+    [Fact]
+    public async Task Query_WithoutEnvironmentAccess_ReturnsForbidden()
+    {
+        var checker = new TestPermissionChecker { Grant = false };
+        using var factory = _app.WithServices(services =>
+            services.Replace(ServiceDescriptor.Singleton<IPermissionChecker>(checker)));
+        using var client = await _app.CreateAuthenticatedClientAsync(factory, includeTenantContext: true);
+
+        var response = await client.PostAsJsonAsync(QueryPath, new { });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(Permissions.CanAccessEnv, Assert.Single(checker.Calls).PermissionName);
     }
 
     [Fact]
@@ -68,6 +85,8 @@ public class ExperimentStatsControllerTests
 
         var response = await client.PostAsJsonAsync(QueryPath, new
         {
+            runId = Guid.NewGuid(),
+            envId = Guid.NewGuid(),
             flagKey = "checkout-onboarding",
             metricEvent = "checkout_activated",
             startDate = "2026-06-01",
@@ -76,6 +95,8 @@ public class ExperimentStatsControllerTests
             metricAgg = "once"
         });
 
+        service.Verify(x => x.QueryAsync(It.Is<QueryExperimentStats>(q =>
+            q.EnvId == TestWorkspace.Id && q.RunId == null)), Times.Once);
         await Snapshot.Match(response);
     }
 
