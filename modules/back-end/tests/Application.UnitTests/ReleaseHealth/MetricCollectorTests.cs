@@ -13,7 +13,7 @@ public class MetricCollectorTests
     private readonly Metric _metric;
     private readonly MetricSource _source;
     private readonly List<MetricSourceBinding> _bindings = [];
-    private readonly List<MetricMonitor> _monitors = [];
+    private readonly MetricMonitor _monitor;
     private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IMetricSourceBindingService> _bindingService = new();
     private readonly Mock<IMetricSourceService> _sources = new();
@@ -37,10 +37,13 @@ public class MetricCollectorTests
             Id = Guid.NewGuid()
         };
 
+        _monitor = new MetricMonitor(_envId, _metric.Id);
+        _monitor.Resume();
+
         var mappings = new Mock<IFlagMetricMappingService>();
         mappings.Setup(x => x.GetMetricsInUseAsync()).ReturnsAsync([(_envId, _metric.Id)]);
         var monitors = new Mock<IMetricMonitorService>();
-        monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(_monitors);
+        monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync([_monitor]);
         _metrics.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Metric, bool>>>())).ReturnsAsync([_metric]);
         _bindingService.Setup(x => x.GetCurrentListAsync(It.IsAny<Guid[]>())).ReturnsAsync(_bindings);
         _bindingService.Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
@@ -79,7 +82,7 @@ public class MetricCollectorTests
         return binding;
     }
 
-    private async Task<MetricSourceBinding> CollectAsync(DateTime? resumedAt = null)
+    private async Task<MetricSourceBinding> CollectAsync(DateTime resumedAt = default)
     {
         var version = _metric.GetCurrentVersion();
         var binding = Bind(version.Id);
@@ -130,16 +133,12 @@ public class MetricCollectorTests
     public async Task PausedMetric_IsDueOnlyAfterItIsResumed()
     {
         Bind(_metric.CurrentVersionId);
-        var monitor = new MetricMonitor(_envId, _metric.Id);
-        _monitors.Add(monitor);
-        Assert.Null(Assert.Single(await _collector.GetDueAsync(DateTime.UtcNow)).ResumedAt);
-
-        monitor.Pause();
+        _monitor.Pause();
         Assert.Empty(await _collector.GetDueAsync(DateTime.UtcNow));
 
-        monitor.Resume();
+        _monitor.Resume();
         var due = Assert.Single(await _collector.GetDueAsync(DateTime.UtcNow));
-        Assert.Equal(monitor.UpdatedAt, due.ResumedAt);
+        Assert.Equal(_monitor.UpdatedAt, due.ResumedAt);
     }
 
     [Fact]

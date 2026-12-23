@@ -10,8 +10,8 @@ namespace Application.ReleaseHealth;
 /// </summary>
 /// <param name="Binding">The current binding of the metric version the environment uses.</param>
 /// <param name="ResultContract">The contract of that version, which every value must fit.</param>
-/// <param name="ResumedAt">Earlier points are not kept. Null if the metric was never paused.</param>
-public record DueMetric(MetricSourceBinding Binding, MetricResultContract ResultContract, DateTime? ResumedAt);
+/// <param name="ResumedAt">When the metric was last resumed. Earlier points are not kept.</param>
+public record DueMetric(MetricSourceBinding Binding, MetricResultContract ResultContract, DateTime ResumedAt);
 
 /// <summary>
 /// Finds the metrics to query and saves the result of each query as a <see cref="MetricSnapshot"/>.
@@ -27,8 +27,8 @@ public class MetricCollector(
     IEnumerable<IConnectionTester> testers)
 {
     /// <summary>
-    /// Returns the metrics to query now. A metric is collected in an environment when a flag uses it there, it isn't
-    /// paused and the environment has a binding for it.
+    /// Returns the metrics to query now. A metric is collected in an environment when a flag uses it there, the
+    /// environment has a binding for it and someone has resumed it.
     /// </summary>
     public async Task<List<DueMetric>> GetDueAsync(DateTime now)
     {
@@ -48,7 +48,7 @@ public class MetricCollector(
         foreach (var key in metricsInUse)
         {
             var monitor = monitorsByMetric.GetValueOrDefault(key);
-            if (monitor is { IsPaused: true } || !metricsById.TryGetValue(key.MetricId, out var metric))
+            if (monitor is null or { IsPaused: true } || !metricsById.TryGetValue(key.MetricId, out var metric))
             {
                 continue;
             }
@@ -57,7 +57,7 @@ public class MetricCollector(
             var version = metric.GetVersionInUse(candidates.Keys);
             if (version != null && candidates[version.Id].IsDue(now))
             {
-                due.Add(new DueMetric(candidates[version.Id], version.ResultContract, monitor?.GetResumedAt()));
+                due.Add(new DueMetric(candidates[version.Id], version.ResultContract, monitor.UpdatedAt));
             }
         }
 
@@ -90,7 +90,7 @@ public class MetricCollector(
         {
             // NaN means there is no value at that time, such as an error rate while there are no requests
             var points = result.Points
-                .Where(x => !double.IsNaN(x.Value) && (due.ResumedAt == null || x.Timestamp >= due.ResumedAt))
+                .Where(x => !double.IsNaN(x.Value) && x.Timestamp >= due.ResumedAt)
                 .ToList();
             result = PreviewResult.Ok(points).CheckAgainst(due.ResultContract);
         }

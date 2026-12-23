@@ -22,11 +22,6 @@ public class MetricMonitor : AuditedEntity
         IsPaused = true;
     }
 
-    /// <summary>
-    /// Returns when the metric was last resumed, or null if it was never paused.
-    /// </summary>
-    public DateTime? GetResumedAt() => UpdatedAt == CreatedAt ? null : UpdatedAt;
-
     public void Pause()
     {
         IsPaused = true;
