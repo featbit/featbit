@@ -38,6 +38,7 @@ public class EndUserAccessTests
             (HttpMethod.Get, "end-users/stats"),
             (HttpMethod.Post, "end-users/upload"),
             (HttpMethod.Post, "end-users/download"),
+            (HttpMethod.Delete, "end-users"),
             (HttpMethod.Get, "end-user-properties"),
             (HttpMethod.Put, $"end-user-properties/{id}/upsert"),
             (HttpMethod.Delete, $"end-user-properties/{id}")
