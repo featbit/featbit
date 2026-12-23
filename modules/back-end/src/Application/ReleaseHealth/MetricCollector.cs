@@ -10,7 +10,7 @@ namespace Application.ReleaseHealth;
 /// </summary>
 /// <param name="Binding">The current binding of the metric version the environment uses.</param>
 /// <param name="ResultContract">The contract of that version, which every value must fit.</param>
-/// <param name="ResumedAt">When the metric was last resumed, or null if it was never paused.</param>
+/// <param name="ResumedAt">Earlier points are not kept. Null if the metric was never paused.</param>
 public record DueMetric(MetricSourceBinding Binding, MetricResultContract ResultContract, DateTime? ResumedAt);
 
 /// <summary>
@@ -57,7 +57,7 @@ public class MetricCollector(
             var version = metric.GetVersionInUse(candidates.Keys);
             if (version != null && candidates[version.Id].IsDue(now))
             {
-                due.Add(new DueMetric(candidates[version.Id], version.ResultContract, monitor?.UpdatedAt));
+                due.Add(new DueMetric(candidates[version.Id], version.ResultContract, monitor?.GetResumedAt()));
             }
         }
 

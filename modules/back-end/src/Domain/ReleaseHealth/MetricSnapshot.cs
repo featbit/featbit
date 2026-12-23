@@ -14,9 +14,6 @@ public class MetricSnapshot : Entity
 
     public DateTime CompletedAt { get; set; }
 
-    /// <summary>
-    /// <see cref="QueryStatuses.Succeeded"/> or <see cref="QueryStatuses.Failed"/>.
-    /// </summary>
     public string Status { get; set; }
 
     /// <summary>

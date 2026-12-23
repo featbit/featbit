@@ -13,7 +13,7 @@ public class MetricCollectorTests
     private readonly Metric _metric;
     private readonly MetricSource _source;
     private readonly List<MetricSourceBinding> _bindings = [];
-    private readonly List<MetricMonitor> _paused = [];
+    private readonly List<MetricMonitor> _monitors = [];
     private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IMetricSourceBindingService> _bindingService = new();
     private readonly Mock<IMetricSourceService> _sources = new();
@@ -40,11 +40,10 @@ public class MetricCollectorTests
         var mappings = new Mock<IFlagMetricMappingService>();
         mappings.Setup(x => x.GetMetricsInUseAsync()).ReturnsAsync([(_envId, _metric.Id)]);
         var monitors = new Mock<IMetricMonitorService>();
-        monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(_paused);
+        monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(_monitors);
         _metrics.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Metric, bool>>>())).ReturnsAsync([_metric]);
         _bindingService.Setup(x => x.GetCurrentListAsync(It.IsAny<Guid[]>())).ReturnsAsync(_bindings);
-        _bindingService
-            .Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
+        _bindingService.Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
             .ReturnsAsync(true);
         _sources.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<MetricSource, bool>>>())).ReturnsAsync(_source);
         _snapshots.Setup(x => x.AddOneAsync(It.IsAny<MetricSnapshot>())).Callback<MetricSnapshot>(x => _saved = x);
@@ -84,8 +83,7 @@ public class MetricCollectorTests
     {
         var version = _metric.GetCurrentVersion();
         var binding = Bind(version.Id);
-        await _collector.CollectAsync(
-            new DueMetric(binding, version.ResultContract, resumedAt), CancellationToken.None);
+        await _collector.CollectAsync(new DueMetric(binding, version.ResultContract, resumedAt), CancellationToken.None);
         return binding;
     }
 
@@ -133,9 +131,10 @@ public class MetricCollectorTests
     {
         Bind(_metric.CurrentVersionId);
         var monitor = new MetricMonitor(_envId, _metric.Id);
-        monitor.Pause();
-        _paused.Add(monitor);
+        _monitors.Add(monitor);
+        Assert.Null(Assert.Single(await _collector.GetDueAsync(DateTime.UtcNow)).ResumedAt);
 
+        monitor.Pause();
         Assert.Empty(await _collector.GetDueAsync(DateTime.UtcNow));
 
         monitor.Resume();
@@ -200,8 +199,7 @@ public class MetricCollectorTests
     [Fact]
     public async Task QueryStartedByAnotherServerOrDeletedSource_IsSkipped()
     {
-        _bindingService
-            .Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
+        _bindingService.Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
             .ReturnsAsync(false);
         await CollectAsync();
 
