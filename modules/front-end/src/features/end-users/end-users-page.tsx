@@ -12,6 +12,14 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table"
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -35,6 +43,7 @@ import {
 } from "@/features/layout/layout-context"
 import { cn } from "@/lib/utils"
 import {
+  deleteEndUsers,
   downloadEndUsers,
   fetchEndUserProperties,
   fetchEndUsers,
@@ -82,6 +91,10 @@ export function EndUsersPage() {
   const [downloadLimitExceeded, setDownloadLimitExceeded] = useState(false)
   const [evaluateUser, setEvaluateUser] = useState<EndUser | null>(null)
   const [detailsUser, setDetailsUser] = useState<EndUser | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    envId: string
+    user: EndUser
+  } | null>(null)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
 
   useEffect(() => {
@@ -132,6 +145,21 @@ export function EndUsersPage() {
   )
   const data = listQuery.data ?? { items: [] }
 
+  const deleteMutation = useMutation({
+    mutationFn: (target: { envId: string; user: EndUser }) =>
+      deleteEndUsers(target.envId, [target.user.keyId]),
+    onSuccess: async (_, target) => {
+      setDeleteTarget(null)
+      if (target.envId === envId && data.items.length <= 1 && cursor.value) {
+        setCursor({ direction: null })
+      }
+      toast.success(t("endUsers.operationSucceeded"))
+      await queryClient.invalidateQueries({
+        queryKey: ["end-users", target.envId, "list"],
+      })
+    },
+    onError: () => toast.error(t("endUsers.operationFailed")),
+  })
   const importMutation = useMutation({
     mutationFn: (file: File) => uploadEndUsers(envId, file),
     onSuccess: () => {
@@ -210,7 +238,7 @@ export function EndUsersPage() {
       })),
       {
         id: "actions",
-        size: 200,
+        size: 240,
         header: t("endUsers.actions"),
         cell: ({ row }) => (
           <div className="flex items-center gap-1 whitespace-nowrap">
@@ -232,11 +260,20 @@ export function EndUsersPage() {
             >
               {t("endUsers.details")}
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="font-medium text-destructive hover:text-destructive"
+              onClick={() => setDeleteTarget({ envId, user: row.original })}
+            >
+              {t("endUsers.delete")}
+            </Button>
           </div>
         ),
       },
     ],
-    [propertyByName, selectedColumns, t]
+    [envId, propertyByName, selectedColumns, t]
   )
   // TanStack Table exposes intentionally non-memoizable callbacks.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -468,6 +505,47 @@ export function EndUsersPage() {
           }}
           onConfirm={() => downloadMutation.mutate()}
         />
+        <AlertDialog
+          open={deleteTarget?.envId === envId}
+          onOpenChange={(open) => {
+            if (!open && !deleteMutation.isPending) setDeleteTarget(null)
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("endUsers.deleteDialog.title")}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("endUsers.deleteDialog.description", {
+                  keyId: deleteTarget?.user.keyId ?? "",
+                })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="border-t-0 bg-transparent">
+              <Button
+                variant="outline"
+                disabled={deleteMutation.isPending}
+                onClick={() => setDeleteTarget(null)}
+              >
+                {t("endUsers.deleteDialog.cancel")}
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={deleteMutation.isPending}
+                onClick={() =>
+                  deleteTarget && deleteMutation.mutate(deleteTarget)
+                }
+              >
+                {t(
+                  deleteMutation.isPending
+                    ? "endUsers.deleteDialog.deleting"
+                    : "endUsers.delete"
+                )}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         {evaluateUser ? (
           <EvaluateSheet
             key={evaluateUser.id}

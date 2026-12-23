@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fetchApi } from "@/lib/api/authenticated-api"
-import { fetchEndUsers, upsertEndUserProperty } from "./end-users-api"
+import {
+  deleteEndUsers,
+  fetchEndUsers,
+  upsertEndUserProperty,
+} from "./end-users-api"
 
 vi.mock("@/lib/api/authenticated-api", () => ({
   fetchApi: vi.fn(),
@@ -8,6 +12,20 @@ vi.mock("@/lib/api/authenticated-api", () => ({
 
 describe("end users API", () => {
   beforeEach(() => vi.mocked(fetchApi).mockReset())
+
+  it("deletes user keys from the environment-scoped end-users endpoint", async () => {
+    vi.mocked(fetchApi).mockResolvedValue(true)
+
+    await deleteEndUsers("env-1", ["user-key-1", "user-key-2"])
+
+    expect(fetchApi).toHaveBeenCalledWith(
+      "/api/v1/envs/env-1/end-users",
+      expect.objectContaining({
+        method: "DELETE",
+        body: JSON.stringify(["user-key-1", "user-key-2"]),
+      })
+    )
+  })
 
   it("posts the environment-scoped cursor list filter", async () => {
     vi.mocked(fetchApi).mockResolvedValue({ items: [] })

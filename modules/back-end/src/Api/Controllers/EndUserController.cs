@@ -163,4 +163,17 @@ public class EndUserController : ApiControllerBase
         var data = await Mediator.Send(request);
         return Ok(data);
     }
+
+    [HttpDelete]
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, [FromBody] string[] keyIds)
+    {
+        var request = new DeleteEndUsers
+        {
+            EnvId = envId,
+            KeyIds = keyIds
+        };
+
+        var success = await Mediator.Send(request);
+        return Ok(success);
+    }
 }
