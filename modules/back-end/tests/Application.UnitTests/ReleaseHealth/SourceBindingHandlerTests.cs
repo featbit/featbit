@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Bases.Models;
@@ -10,6 +11,7 @@ namespace Application.UnitTests.ReleaseHealth;
 public class SourceBindingHandlerTests
 {
     private readonly Mock<IMetricSourceBindingService> _bindings = new();
+    private readonly Mock<IMetricMonitorService> _monitors = new();
     private readonly Guid _metricId = Guid.NewGuid();
     private readonly Guid _metricVersionId = Guid.NewGuid();
     private readonly Guid _envId = Guid.NewGuid();
@@ -33,7 +35,7 @@ public class SourceBindingHandlerTests
         };
         _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_metricId)).ReturnsAsync(_metricVersionId);
         _bindings.Setup(x => x.GetCurrentAsync(_envId, _metricVersionId)).ReturnsAsync(_current);
-        _handler = new UpsertSourceBindingHandler(sources.Object, _bindings.Object);
+        _handler = new UpsertSourceBindingHandler(sources.Object, _bindings.Object, _monitors.Object);
     }
 
     private UpsertSourceBinding Request(string kql = "requests | count") =>
@@ -87,6 +89,20 @@ public class SourceBindingHandlerTests
         Assert.Equal(1, result.Revision);
         _bindings.Verify(x => x.AddOneAsync(It.Is<MetricSourceBinding>(b =>
             b.MetricVersionId == newMetricVersionId && b.Revision == 1)), Times.Once);
+        _monitors.Verify(x => x.AddOneAsync(It.IsAny<MetricMonitor>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SameQuery_MakesTheMonitorWhenItIsMissing(bool hasMonitor)
+    {
+        _monitors.Setup(x => x.AnyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(hasMonitor);
+
+        await _handler.Handle(Request(), CancellationToken.None);
+
+        _monitors.Verify(x => x.AddOneAsync(It.Is<MetricMonitor>(m =>
+            m.EnvId == _envId && m.MetricId == _metricId && m.IsPaused)), Times.Exactly(hasMonitor ? 0 : 1));
     }
 
     [Fact]

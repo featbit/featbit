@@ -82,6 +82,16 @@ public class Metric : AuditedEntity
     }
 
     /// <summary>
+    /// The version an environment uses: the latest one it has a source binding for, or null when it has none. A new
+    /// version is only used once the environment has saved a binding for it.
+    /// </summary>
+    /// <param name="boundVersionIds">The versions the environment has a source binding for.</param>
+    public MetricVersion GetVersionInUse(ICollection<Guid> boundVersionIds)
+    {
+        return Versions.LastOrDefault(x => boundVersionIds.Contains(x.Id));
+    }
+
+    /// <summary>
     /// Sets the fields, and adds the next version, made current, when the result semantics or the contract differ from
     /// the current version. The other fields need no new version.
     /// </summary>

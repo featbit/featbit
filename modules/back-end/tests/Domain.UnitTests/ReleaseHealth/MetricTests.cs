@@ -118,4 +118,17 @@ public class MetricTests
         Assert.Equal("Error percentage", first.ResultSemantics);
         Assert.Equal(100, first.ResultContract.Constraints.Maximum);
     }
+
+    [Fact]
+    public void GetVersionInUse_IsTheLatestVersionWithABinding()
+    {
+        var metric = NewMetric();
+        var first = metric.GetCurrentVersion();
+        metric.Update("Checkout error rate", null, null, 2, "Changed", Contract("ratio", "percent", 0, 100), Guid.NewGuid());
+        var second = metric.GetCurrentVersion();
+
+        Assert.Same(first, metric.GetVersionInUse([first.Id]));
+        Assert.Same(second, metric.GetVersionInUse([second.Id, first.Id]));
+        Assert.Null(metric.GetVersionInUse([]));
+    }
 }
