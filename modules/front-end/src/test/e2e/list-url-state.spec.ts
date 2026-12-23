@@ -274,6 +274,84 @@ test("end users: restores the request cursor and clears it only when search chan
   expect(new URL(page.url()).searchParams.has("cursor")).toBe(false)
 })
 
+for (const refetchBeforeDeleteResponse of [false, true]) {
+  test(`end users: deleting the last user on a cursor page recovers${refetchBeforeDeleteResponse ? " after a background refetch" : ""}`, async ({
+    page,
+  }) => {
+    const cursor = {
+      id: "00000000-0000-0000-0000-000000000001",
+      updatedAt: "2026-11-11T10:00:00Z",
+      direction: "forward",
+    }
+    const firstUser = { id: cursor.id, keyId: "first-user", name: "First user" }
+    const lastUser = {
+      id: "00000000-0000-0000-0000-000000000002",
+      keyId: "last-user",
+      name: "Last user",
+    }
+    let deleted = false
+    let releaseDeleteResponse!: () => void
+    const deleteResponse = new Promise<void>((resolve) => {
+      releaseDeleteResponse = resolve
+    })
+    await page.route("**/api/v1/envs/*/end-user-properties", (route) =>
+      route.fulfill({ json: { success: true, data: [] } })
+    )
+    await page.route("**/api/v1/envs/*/end-users/list", (route) => {
+      const request = route.request().postDataJSON()
+      const data = request.cursor
+        ? deleted
+          ? { items: [] }
+          : {
+              items: [lastUser],
+              previousCursor: { ...cursor, direction: "backward" },
+            }
+        : { items: [firstUser], ...(deleted ? {} : { nextCursor: cursor }) }
+      return route.fulfill({ json: { success: true, data } })
+    })
+    await page.route("**/api/v1/envs/*/end-users", async (route) => {
+      expect(route.request().method()).toBe("DELETE")
+      expect(route.request().postDataJSON()).toEqual([lastUser.keyId])
+      deleted = true
+      if (refetchBeforeDeleteResponse) await deleteResponse
+      await route.fulfill({ json: { success: true, data: true } })
+    })
+
+    await page.goto("/en/end-users")
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await expect(page.getByText(lastUser.keyId, { exact: true })).toBeVisible()
+    await expect
+      .poll(() => new URL(page.url()).searchParams.has("cursor"))
+      .toBe(true)
+    await page
+      .getByRole("row")
+      .filter({ hasText: lastUser.keyId })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click()
+    await page
+      .getByRole("dialog", { name: "Delete end user?" })
+      .getByRole("button", { name: "Delete", exact: true })
+      .click()
+    try {
+      if (refetchBeforeDeleteResponse) {
+        await expect.poll(() => deleted).toBe(true)
+        await page.evaluate(() =>
+          window.dispatchEvent(new Event("visibilitychange"))
+        )
+        await expect(
+          page.getByText("No end users yet", { exact: true })
+        ).toBeVisible()
+      }
+    } finally {
+      releaseDeleteResponse()
+    }
+    await expect(page.getByText(firstUser.keyId, { exact: true })).toBeVisible()
+    await expect
+      .poll(() => new URL(page.url()).searchParams.has("cursor"))
+      .toBe(false)
+  })
+}
+
 test("flag compare: restores applied environments, filters and page without a mount reset", async ({
   page,
 }) => {

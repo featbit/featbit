@@ -14,6 +14,14 @@ export const enEndUsers = {
   actions: "Actions",
   evaluate: "Evaluate",
   details: "Details",
+  delete: "Delete",
+  deleteDialog: {
+    title: "Delete end user?",
+    description:
+      "Delete {{keyId}}? The user may reappear if reported again by an SDK.",
+    cancel: "Cancel",
+    deleting: "Deleting…",
+  },
   unnamed: "Unnamed user",
   previous: "Prev",
   next: "Next",
@@ -131,6 +139,14 @@ export const zhEndUsers = {
   actions: "操作",
   evaluate: "评估",
   details: "详情",
+  delete: "删除",
+  deleteDialog: {
+    title: "删除目标用户？",
+    description:
+      "确定删除 {{keyId}}？如果 SDK 再次上报该用户，用户将重新出现。",
+    cancel: "取消",
+    deleting: "正在删除…",
+  },
   unnamed: "未命名目标用户",
   previous: "上一页",
   next: "下一页",

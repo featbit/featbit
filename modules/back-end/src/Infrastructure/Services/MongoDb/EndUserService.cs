@@ -344,6 +344,11 @@ public class EndUserService(MongoDbClient mongoDb) : MongoDbService<EndUser>(mon
         await MongoDb.CollectionOf<EndUserProperty>().DeleteOneAsync(x => x.Id == propertyId);
     }
 
+    public async Task DeleteManyAsync(Guid envId, string[] keyIds)
+    {
+        await Collection.DeleteManyAsync(x => x.EnvId == envId && keyIds.Contains(x.KeyId));
+    }
+
     private static FilterDefinition<EndUser> TranslateFilter(Guid envId, EndUserFilter userFilter)
     {
         var filterBuilder = Builders<EndUser>.Filter;
