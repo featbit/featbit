@@ -322,7 +322,9 @@ public class EndUserService(AppDbContext dbContext)
             }
 
             existed.Update(property);
-            properties.Update(existed);
+
+            // update existed
+            properties.Update(property);
         }
         else
         {
