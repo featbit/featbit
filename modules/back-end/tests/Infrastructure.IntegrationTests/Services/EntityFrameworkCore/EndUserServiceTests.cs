@@ -12,6 +12,30 @@ public class EndUserServiceTests(FeatBitPostgresFixture fixture) : IntegrationTe
         new(null, envId, "same-key", name, [new EndUserCustomizedProperty { Name = "company", Value = value }]);
 
     [DockerFact]
+    public async Task DeleteManyAsync_DeletesOnlyRequestedUsersInEnvironment()
+    {
+        await using var db = AppDbContextFactory.Create(fixture.ConnectionString);
+        var service = new EndUserService(db);
+        var envId = Guid.NewGuid();
+        var first = NewUser(envId);
+        var second = NewUser(envId);
+        second.KeyId = "second-key";
+        var retained = NewUser(envId);
+        retained.KeyId = "retained-key";
+        var otherEnv = NewUser(Guid.NewGuid());
+        foreach (var user in new[] { first, second, retained, otherEnv })
+        {
+            await service.UpsertAsync(user);
+        }
+
+        await service.DeleteManyAsync(envId, [first.KeyId, second.KeyId, "missing-key"]);
+
+        Assert.False(await db.Set<EndUser>().AnyAsync(x => x.Id == first.Id || x.Id == second.Id));
+        Assert.True(await db.Set<EndUser>().AnyAsync(x => x.Id == retained.Id));
+        Assert.True(await db.Set<EndUser>().AnyAsync(x => x.Id == otherEnv.Id));
+    }
+
+    [DockerFact]
     public async Task UpsertAsync_NewUser_PersistsAllFields()
     {
         await using var db = AppDbContextFactory.Create(fixture.ConnectionString);
