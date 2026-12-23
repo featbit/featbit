@@ -47,8 +47,6 @@ public class PreviewResult
     }
 }
 
-public record MetricPoint(DateTime Timestamp, double Value);
-
 /// <summary>
 /// The reasons a preview fails besides those of the connection test. Like them, they never include provider errors.
 /// </summary>

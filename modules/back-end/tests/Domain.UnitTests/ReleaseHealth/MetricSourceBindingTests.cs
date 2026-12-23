@@ -46,4 +46,45 @@ public class MetricSourceBindingTests
         Assert.False(binding.HasSameConfiguration(sourceId, Prometheus(step: "5m")));
         Assert.False(binding.HasSameConfiguration(sourceId, Prometheus(interval: "1m")));
     }
+
+    private static DateTime At(string time) => DateTime.Parse($"2026-12-23T{time}Z").ToUniversalTime();
+
+    [Theory]
+    [InlineData("1m", null, true)]
+    [InlineData("1m", "10:06:59.999", true)]
+    [InlineData("1m", "10:07:00", false)]
+    [InlineData("5m", "10:04:59.999", true)]
+    [InlineData("5m", "10:05:00", false)]
+    public void Binding_IsDueOnceInEverySyncInterval(string interval, string lastQueriedAt, bool expected)
+    {
+        var binding = new MetricSourceBinding
+        {
+            QueryConfiguration = Prometheus(interval: interval),
+            LastQueriedAt = lastQueriedAt == null ? null : At(lastQueriedAt)
+        };
+
+        Assert.Equal(expected, binding.IsDue(At("10:07:12")));
+    }
+
+    [Theory]
+    [InlineData("1m", null, "09:37:00")]
+    [InlineData("1m", "10:36:30", "10:26:00")]
+    [InlineData("5m", "10:36:30", "10:25:00")]
+    // the overlap doesn't make the range longer than the maximum
+    [InlineData("1m", "09:40:00", "09:37:00")]
+    // Azure Monitor has no step, and starts on the hour
+    [InlineData(null, null, "09:00:00")]
+    [InlineData(null, "10:36:30", "10:00:00")]
+    public void QueryRange_StartsShortlyBeforeTheLastSuccess(string step, string lastSucceededAt, string expected)
+    {
+        var azureMonitor = new QueryConfiguration { AzureMonitor = new AzureMonitorQuery { Kql = "requests" } };
+        var binding = new MetricSourceBinding
+        {
+            QueryConfiguration = step == null ? azureMonitor : Prometheus(step: step)
+        };
+
+        var start = binding.GetQueryStart(At("10:37:12"), lastSucceededAt == null ? null : At(lastSucceededAt));
+
+        Assert.Equal(At(expected), start);
+    }
 }

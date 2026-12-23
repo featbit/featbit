@@ -4,6 +4,7 @@ using Application.AuditLogs;
 using Application.Bases.Behaviours;
 using Application.Environments;
 using Application.FeatureFlags;
+using Application.ReleaseHealth;
 using Application.Segments;
 using Application.Users;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,7 @@ public static class ConfigureServices
         services.AddTransient<SegmentCreationScopeGuard>();
         services.AddTransient<FlagCopyChecks>();
         services.AddTransient<AuditLogAccessGuard>();
+        services.AddTransient<MetricCollector>();
         services.AddTransient<ISegmentMessageService, SegmentMessageService>();
         if (configuration.UseControlPlane())
         {

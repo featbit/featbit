@@ -24,6 +24,12 @@ comes from an environment variable of the API server:
 The API server starts and runs without it. Only an operation that encrypts or decrypts a credential needs it, and
 returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed.
 
+## Metric collection
+
+| Name | Description | Default |
+|---|---|---|
+| `ReleaseHealth__MetricMonitorEnabled` | Set it to `true` to let this API server collect metrics in the background. Any other value leaves it off. It can be on for several API servers: each query runs on only one of them. | `false` |
+
 ## Known gaps, deferred on purpose
 
 | Gap | Planned in |
@@ -33,13 +39,13 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Binding endpoints do not yet check that the metric belongs to the environment's project or that the environment belongs to the current organization | PR 12 |
 | Flag metric mapping endpoints have no flag permission checks and do not check that the environment belongs to the current organization | PR 12 |
 | Metric monitor endpoints (read, pause and resume) have no permission checks and do not check that the environment belongs to the current organization | PR 12 |
-| Pausing a metric only saves the state. Nothing collects metrics in the background yet | PR 7.1 |
+| Collected metric snapshots can't be read through the API and are never deleted | PR 7.2 |
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
-| Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` | PR 15 |
+| Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` and its metrics are still collected | PR 15 |
 | Deleting a metric or an environment leaves its metric monitors | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
-| Prometheus endpoints can use `http`, so the connection test and the binding preview can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |
-| The connection test and the binding preview can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
+| Prometheus endpoints can use `http`, so the connection test, the binding preview and metric collection can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |
+| The connection test, the binding preview and metric collection can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |
 
 Remove this file once the module is complete and served.

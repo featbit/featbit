@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Xml;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
 using Azure.Core;
@@ -15,7 +14,7 @@ namespace Infrastructure.Services.ReleaseHealth;
 
 /// <summary>
 /// Gets a Microsoft Entra token and runs a Log Analytics query: the constant print 1, which reads no table, to test a
-/// connection, or a binding's KQL to preview it.
+/// connection, or a binding's KQL.
 /// </summary>
 public class AzureMonitorTester : IConnectionTester
 {
@@ -56,10 +55,12 @@ public class AzureMonitorTester : IConnectionTester
         MetricSourceSettings settings,
         MetricSourceCredential? credential,
         QueryConfiguration query,
+        DateTime start,
+        DateTime end,
         CancellationToken cancellationToken)
     {
-        // the timespan limits the query to the last hour, on top of any time filter in the KQL
-        var body = new { query = query.AzureMonitor.Kql, timespan = XmlConvert.ToString(PreviewResult.Range) };
+        // the timespan limits the query on top of any time filter in the KQL
+        var body = new { query = query.AzureMonitor.Kql, timespan = $"{start:O}/{end:O}" };
 
         var (content, failure) = await SendAsync(
             settings, credential, body, ConnectionTestFailure.FromQuery, cancellationToken
