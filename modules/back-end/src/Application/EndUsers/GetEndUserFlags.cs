@@ -5,6 +5,8 @@ namespace Application.EndUsers;
 
 public class GetEndUserFlags : PagedRequest, IRequest<PagedResult<EndUserFlagVm>>
 {
+    public Guid WorkspaceId { get; set; }
+
     public Guid EnvId { get; set; }
 
     public Guid Id { get; set; }
@@ -20,7 +22,7 @@ public class GetEndUserFlagsHandler(
 {
     public async ValueTask<PagedResult<EndUserFlagVm>> Handle(GetEndUserFlags request, CancellationToken cancellationToken)
     {
-        var endUser = await endUserService.GetAsync(request.Id);
+        var endUser = await endUserService.GetAsync(request.WorkspaceId, request.EnvId, request.Id);
         var flags = await flagService.GetListAsync(request.EnvId, request.Filter);
 
         var vms = new List<EndUserFlagVm>();

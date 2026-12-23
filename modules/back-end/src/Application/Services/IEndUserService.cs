@@ -6,6 +6,8 @@ namespace Application.Services;
 
 public interface IEndUserService : IService<EndUser>
 {
+    Task<EndUser> GetAsync(Guid workspaceId, Guid envId, Guid id);
+
     Task<CursorPagedResult<EndUser>> GetListAsync(Guid envId, EndUserFilter filter);
 
     Task<ICollection<EndUser>> SearchAsync(Guid workspaceId, Guid envId, EndUserSearchFilter filter);
@@ -24,7 +26,7 @@ public interface IEndUserService : IService<EndUser>
 
     Task<EndUserProperty> UpsertPropertyAsync(EndUserProperty property);
 
-    Task DeletePropertyAsync(Guid propertyId);
+    Task DeletePropertyAsync(Guid envId, Guid propertyId);
 
     Task DeleteManyAsync(Guid envId, string[] keyIds);
 }

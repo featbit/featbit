@@ -15,6 +15,14 @@ namespace Infrastructure.Services.EntityFrameworkCore;
 public class EndUserService(AppDbContext dbContext)
     : EntityFrameworkCoreService<EndUser>(dbContext), IEndUserService
 {
+    public async Task<EndUser> GetAsync(Guid workspaceId, Guid envId, Guid id)
+    {
+        var user = await FindOneAsync(x => x.Id == id &&
+            (x.EnvId == envId || (x.EnvId == null && x.WorkspaceId == workspaceId)));
+
+        return user ?? throw new EntityNotFoundException(nameof(EndUser), id.ToString());
+    }
+
     public async Task<CursorPagedResult<EndUser>> GetListAsync(Guid envId, EndUserFilter userFilter)
     {
         var filterQuery = TranslateFilter(envId, userFilter);
@@ -85,7 +93,7 @@ public class EndUserService(AppDbContext dbContext)
         Query query;
         if (filter.GlobalUserOnly)
         {
-            query = ApplyFilters(new Query("end_users").Where("workspace_id", workspaceId));
+            query = ApplyFilters(new Query("end_users").Where("workspace_id", workspaceId).WhereNull("env_id"));
         }
         else
         {
@@ -93,7 +101,7 @@ public class EndUserService(AppDbContext dbContext)
             // when the table grows large.
             // Use UNION ALL so each branch hits its own index (workspace_id or env_id),
             // and then let PostgreSQL sort the combined result set in a single query.
-            var globalQuery = ApplyFilters(new Query("end_users").Where("workspace_id", workspaceId));
+            var globalQuery = ApplyFilters(new Query("end_users").Where("workspace_id", workspaceId).WhereNull("env_id"));
             var envQuery = ApplyFilters(new Query("end_users").Where("env_id", envId));
 
             query = new Query().From(globalQuery.UnionAll(envQuery).As("combined"));
@@ -304,7 +312,8 @@ public class EndUserService(AppDbContext dbContext)
     {
         var properties = SetOf<EndUserProperty>();
 
-        var existed = await properties.AsQueryable().FirstOrDefaultAsync(x => x.Id == property.Id);
+        var existed = await properties.AsQueryable()
+            .FirstOrDefaultAsync(x => x.Id == property.Id && x.EnvId == property.EnvId);
         if (existed != null)
         {
             if (existed.IsBuiltIn)
@@ -315,7 +324,7 @@ public class EndUserService(AppDbContext dbContext)
             existed.Update(property);
 
             // update existed
-            properties.Update(property);
+            properties.Update(existed);
         }
         else
         {
@@ -325,14 +334,14 @@ public class EndUserService(AppDbContext dbContext)
 
         await SaveChangesAsync();
 
-        return property;
+        return existed ?? property;
     }
 
-    public async Task DeletePropertyAsync(Guid propertyId)
+    public async Task DeletePropertyAsync(Guid envId, Guid propertyId)
     {
         var properties = SetOf<EndUserProperty>();
 
-        var property = await properties.FirstOrDefaultAsync(x => x.Id == propertyId);
+        var property = await properties.FirstOrDefaultAsync(x => x.EnvId == envId && x.Id == propertyId);
         if (property == null)
         {
             return;
@@ -343,7 +352,7 @@ public class EndUserService(AppDbContext dbContext)
             throw new BusinessException(ErrorCodes.CannotModifyBuiltInProperty);
         }
 
-        await properties.Where(x => x.Id == propertyId).ExecuteDeleteAsync();
+        await properties.Where(x => x.EnvId == envId && x.Id == propertyId).ExecuteDeleteAsync();
     }
 
     public async Task DeleteManyAsync(Guid envId, string[] keyIds)
