@@ -1,8 +1,10 @@
 using Application.EndUsers;
 using Domain.EndUsers;
+using Domain.Policies;
 
 namespace Api.Controllers;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/end-user-properties")]
 public class EndUserPropertyController : ApiControllerBase
 {
@@ -29,10 +31,11 @@ public class EndUserPropertyController : ApiControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid id)
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, Guid id)
     {
         var request = new DeleteEndUserProperty
         {
+            EnvId = envId,
             Id = id
         };
 
