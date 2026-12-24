@@ -1,10 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api;
+using Api.Authorization;
 using Api.Controllers;
 using Application.Bases;
 using Application.Organizations;
+using Application.Services;
+using Domain.Policies;
 using Mediator;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
@@ -15,6 +19,40 @@ namespace Application.IntegrationTests.Controllers;
 [Collection(nameof(TestApp))]
 public class TenantContextTests(TestApp app)
 {
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.NotFound)]
+    public async Task OrganizationDetails_OnlyReturnsCurrentOrganization(bool current, HttpStatusCode expected)
+    {
+        using var client = await app.CreateAuthenticatedClientAsync(app, includeTenantContext: true);
+        var id = current ? TestWorkspace.OrganizationId : Guid.NewGuid();
+
+        using var response = await client.GetAsync($"/api/v1/organizations/{id}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProjectDetails_OutsideCurrentOrganization_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        var projects = new Mock<IProjectService>(MockBehavior.Strict);
+        projects.Setup(x => x.GetWithEnvsAsync(TestWorkspace.OrganizationId, id)).ReturnsAsync(() => null!);
+        var permissions = new Mock<IRequestPermissions>();
+        permissions.Setup(x => x.GetAsync(It.IsAny<HttpContext>())).ReturnsAsync(Array.Empty<PolicyStatement>());
+        using var factory = app.WithServices(services =>
+        {
+            services.Replace(ServiceDescriptor.Singleton(projects.Object));
+            services.Replace(ServiceDescriptor.Singleton(permissions.Object));
+        });
+        using var client = await app.CreateAuthenticatedClientAsync(factory, includeTenantContext: true);
+
+        using var response = await client.GetAsync($"/api/v1/projects/{id}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        projects.VerifyAll();
+    }
+
     [Fact]
     public async Task UnmatchedEndpoint_WithoutTenantHeaders_ReturnsNotFound()
     {

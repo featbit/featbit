@@ -13,7 +13,7 @@ public class OrganizationController : ApiControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ApiResponse<OrganizationVm>> GetAsync(Guid id)
     {
-        var request = new GetOrganization { Id = id };
+        var request = new GetOrganization { OrganizationId = OrgId, Id = id };
 
         var vm = await Mediator.Send(request);
         return Ok(vm);
