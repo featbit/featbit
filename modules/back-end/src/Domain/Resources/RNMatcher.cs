@@ -7,6 +7,35 @@ public static class RNMatcher
 {
     private static readonly ConcurrentDictionary<string, Regex> RegexCache = new();
 
+    // Tags in a segment are alternatives. Keep the rest of the scope intact
+    // so different Allow statements can cover different tags on the same path.
+    internal static IEnumerable<string> TagAlternatives(string pattern)
+    {
+        if (pattern.Contains(','))
+        {
+            var segments = pattern.Split(':', 16);
+            for (var i = 0; i < segments.Length; i++)
+            {
+                var parts = segments[i].Split(';', 3);
+                if (parts.Length != 2 || !parts[1].Contains(','))
+                {
+                    continue;
+                }
+
+                // Split one level only to avoid expanding a cross product of tag lists.
+                foreach (var tag in parts[1].Split(',', 16))
+                {
+                    segments[i] = $"{parts[0]};{tag}";
+                    yield return string.Join(':', segments);
+                }
+
+                yield break;
+            }
+        }
+
+        yield return pattern;
+    }
+
     // Compare patterns using the same segment and tag limits as IsMatch.
     public static bool Covers(string parent, string child)
     {

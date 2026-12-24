@@ -32,7 +32,8 @@ public static class PolicyHelper
             }
 
             // Each action applies to every resource in the statement.
-            return grant.Actions.All(action => grant.Resources.All(resource => CanGrantPermission(action, resource)));
+            return grant.Resources.SelectMany(RNMatcher.TagAlternatives)
+                .All(resource => grant.Actions.All(action => CanGrantPermission(action, resource)));
         }
 
         bool CanGrantPermission(string action, string resource)

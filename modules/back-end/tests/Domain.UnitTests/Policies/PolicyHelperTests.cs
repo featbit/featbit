@@ -5,6 +5,24 @@ namespace Domain.UnitTests.Policies;
 
 public class PolicyHelperTests
 {
+    [Fact]
+    public void CanGrant_CombinesTagAlternativesAcrossMatchingAllows()
+    {
+        const string scope = "project/p:env/e:flag/*;";
+        PolicyStatement Allow(string tags) =>
+            Statement(ResourceTypes.FeatureFlag, EffectType.Allow, [Permissions.ToggleFlag], [scope + tags]);
+
+        var a = Allow("team-a");
+        var b = Allow("team-b");
+        var token = Allow("team-a,team-b");
+
+        Assert.True(PolicyHelper.CanGrant([a, b], [token]));
+        Assert.False(PolicyHelper.CanGrant([a], [token]));
+
+        var deny = Statement(ResourceTypes.FeatureFlag, EffectType.Deny, [Permissions.ToggleFlag], [scope + "team-b"]);
+        Assert.False(PolicyHelper.CanGrant([a, b, deny], [token]));
+    }
+
     [Theory]
     [InlineData("env/dev", Permissions.DeleteEnv, true)]
     [InlineData("env/prod", Permissions.DeleteEnv, false)]
