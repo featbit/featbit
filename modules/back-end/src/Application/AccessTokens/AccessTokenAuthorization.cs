@@ -7,6 +7,15 @@ namespace Application.AccessTokens;
 
 internal static class AccessTokenAuthorization
 {
+    public static void EnsureCanAssign(PolicyStatement[] caller, string type, PolicyStatement[] requested)
+    {
+        EnsureCanManage(caller, type);
+        if (type == AccessTokenTypes.Service && !PolicyHelper.CanGrant(caller, requested ?? []))
+        {
+            throw new ForbiddenException();
+        }
+    }
+
     public static void EnsureCanManage(PolicyStatement[] currentUserPermissions, string accessTokenType)
     {
         var permission = accessTokenType switch
