@@ -55,7 +55,7 @@ public class MetricSourceBindingTests
     [InlineData("1m", "10:07:00", false)]
     [InlineData("5m", "10:04:59.999", true)]
     [InlineData("5m", "10:05:00", false)]
-    public void Binding_IsDueOnceInEverySyncInterval(string interval, string lastQueriedAt, bool expected)
+    public void Binding_IsDueOnceInEverySyncInterval(string interval, string? lastQueriedAt, bool expected)
     {
         var binding = new MetricSourceBinding
         {
@@ -75,7 +75,7 @@ public class MetricSourceBindingTests
     // Azure Monitor has no step, and starts on the hour
     [InlineData(null, null, "09:00:00")]
     [InlineData(null, "10:36:30", "10:00:00")]
-    public void QueryRange_StartsShortlyBeforeTheLastSuccess(string step, string lastSucceededAt, string expected)
+    public void QueryRange_StartsShortlyBeforeTheLastSuccess(string? step, string? lastSucceededAt, string expected)
     {
         var azureMonitor = new QueryConfiguration { AzureMonitor = new AzureMonitorQuery { Kql = "requests" } };
         var binding = new MetricSourceBinding
