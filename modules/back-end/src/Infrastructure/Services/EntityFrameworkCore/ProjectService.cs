@@ -7,7 +7,7 @@ namespace Infrastructure.Services.EntityFrameworkCore;
 public class ProjectService(AppDbContext dbContext, IEnvironmentService envService)
     : EntityFrameworkCoreService<Project>(dbContext), IProjectService
 {
-    public async Task<ProjectWithEnvs?> GetWithEnvsAsync(Guid id)
+    public async Task<ProjectWithEnvs?> GetWithEnvsAsync(Guid organizationId, Guid id)
     {
         var projects = QueryableOf<Project>();
         var envs = QueryableOf<Environment>();
@@ -16,7 +16,7 @@ public class ProjectService(AppDbContext dbContext, IEnvironmentService envServi
             from project in projects
             join env in envs
                 on project.Id equals env.ProjectId into allEnvs
-            where project.Id == id
+            where project.OrganizationId == organizationId && project.Id == id
             select new ProjectWithEnvs
             {
                 Id = project.Id,

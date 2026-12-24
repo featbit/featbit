@@ -4,7 +4,7 @@ namespace Application.Services;
 
 public interface IProjectService : IService<Project>
 {
-    Task<ProjectWithEnvs> GetWithEnvsAsync(Guid id);
+    Task<ProjectWithEnvs> GetWithEnvsAsync(Guid organizationId, Guid id);
 
     Task<IEnumerable<ProjectWithEnvs>> GetListAsync(Guid organizationId);
 

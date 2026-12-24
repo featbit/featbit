@@ -8,7 +8,7 @@ namespace Infrastructure.Services.MongoDb;
 public class ProjectService(MongoDbClient mongoDb, IEnvironmentService envService)
     : MongoDbService<Project>(mongoDb), IProjectService
 {
-    public async Task<ProjectWithEnvs?> GetWithEnvsAsync(Guid id)
+    public async Task<ProjectWithEnvs?> GetWithEnvsAsync(Guid organizationId, Guid id)
     {
         var projects = MongoDb.QueryableOf<Project>();
         var envs = MongoDb.QueryableOf<Environment>();
@@ -17,7 +17,7 @@ public class ProjectService(MongoDbClient mongoDb, IEnvironmentService envServic
             from project in projects
             join env in envs
                 on project.Id equals env.ProjectId into allEnvs
-            where project.Id == id
+            where project.OrganizationId == organizationId && project.Id == id
             select new ProjectWithEnvs
             {
                 Id = project.Id,

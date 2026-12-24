@@ -57,7 +57,8 @@ public class ProjectServiceTests : IntegrationTestBase
             new Environment(project.Id, "Prod", "prod")
         ]);
 
-        var result = await sut.GetWithEnvsAsync(project.Id);
+        var result = await sut.GetWithEnvsAsync(orgId, project.Id);
+        Assert.Null(await sut.GetWithEnvsAsync(Guid.NewGuid(), project.Id));
 
         Assert.NotNull(result);
         Assert.Equal(project.Id, result!.Id);
@@ -69,7 +70,7 @@ public class ProjectServiceTests : IntegrationTestBase
     {
         var (sut, _, _) = NewServices();
 
-        var result = await sut.GetWithEnvsAsync(Guid.NewGuid());
+        var result = await sut.GetWithEnvsAsync(Guid.NewGuid(), Guid.NewGuid());
 
         Assert.Null(result);
     }
