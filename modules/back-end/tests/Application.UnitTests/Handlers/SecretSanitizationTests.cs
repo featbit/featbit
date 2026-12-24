@@ -67,9 +67,10 @@ public class SecretSanitizationTests
     public async Task ProjectHandlersSanitizeAfterNotifications(string action, bool read)
     {
         var env = new Environment(Guid.NewGuid(), "Production", "prod");
+        var orgId = Guid.NewGuid();
         var project = new ProjectWithEnvs { Id = env.ProjectId, Key = "demo", Environments = [env] };
         var service = new Mock<IProjectService>();
-        service.Setup(s => s.GetWithEnvsAsync(project.Id)).ReturnsAsync(project);
+        service.Setup(s => s.GetWithEnvsAsync(orgId, project.Id)).ReturnsAsync(project);
         service.Setup(s => s.GetListAsync(It.IsAny<Guid>())).ReturnsAsync(new[] { project });
         service.Setup(s => s.AddWithEnvsAsync(It.IsAny<Project>(), It.IsAny<IEnumerable<string>>())).ReturnsAsync(project);
         var publisher = new Mock<IPublisher>();
@@ -78,7 +79,7 @@ public class SecretSanitizationTests
             .Returns(ValueTask.CompletedTask);
         var result = action switch
         {
-            "get" => await new GetProjectHandler(service.Object).Handle(new GetProject { Id = project.Id, Permissions = Grants(read) }, default),
+            "get" => await new GetProjectHandler(service.Object).Handle(new GetProject { OrganizationId = orgId, Id = project.Id, Permissions = Grants(read) }, TestContext.Current.CancellationToken),
             "list" => Assert.Single(await new GetProjectListHandler(service.Object).Handle(new GetProjectList { Permissions = Grants(read) }, default)),
             _ => await new CreateProjectHandler(service.Object, publisher.Object).Handle(new CreateProject(Guid.NewGuid(), new CreateProjectPayload { Name = "Demo", Key = "demo" }, Grants(read)), default)
         };

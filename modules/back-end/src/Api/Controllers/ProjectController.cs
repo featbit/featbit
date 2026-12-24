@@ -23,6 +23,7 @@ public class ProjectController : ApiControllerBase
 
         var request = new GetProject
         {
+            OrganizationId = OrgId,
             Id = id,
             Permissions = permissions
         };
@@ -102,6 +103,7 @@ public class ProjectController : ApiControllerBase
     {
         var request = new DeleteProject
         {
+            OrganizationId = OrgId,
             Id = id
         };
 
