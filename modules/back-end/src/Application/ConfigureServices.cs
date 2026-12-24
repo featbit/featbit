@@ -1,7 +1,7 @@
+using Application.Policies;
 using System.Reflection;
 using Application;
 using Application.AuditLogs;
-using Application.Bases.Behaviours;
 using Application.Environments;
 using Application.FeatureFlags;
 using Application.Segments;
@@ -26,6 +26,7 @@ public static class ConfigureServices
         services.AddHttpContextAccessor();
         services.AddSingleton<ICurrentUser, CurrentUser>();
         services.AddTransient<FlagPermissionGuard>();
+        services.AddTransient<IamPermissionGuard>();
         services.AddTransient<EnvironmentPermissionGuard>();
         services.AddTransient<SegmentPermissionGuard>();
         services.AddTransient<SegmentCreationScopeGuard>();

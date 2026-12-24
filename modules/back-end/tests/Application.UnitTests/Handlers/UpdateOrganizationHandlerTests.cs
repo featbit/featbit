@@ -1,3 +1,5 @@
+using Application.Policies;
+using System.Linq.Expressions;
 using Application.Bases.Exceptions;
 using Application.Organizations;
 using Application.Services;
@@ -47,11 +49,16 @@ public class UpdateOrganizationHandlerTests
     };
 
     private static (UpdateOrganizationHandler sut, Mock<IOrganizationService> service) BuildSut(
-        Organization organization)
+        Organization organization, Policy? policy = null)
     {
         var service = new Mock<IOrganizationService>();
         service.Setup(x => x.GetAsync(organization.Id)).ReturnsAsync(organization);
-        return (new UpdateOrganizationHandler(service.Object), service);
+        var policies = new Mock<IPolicyService>();
+        policies.Setup(x => x.CountAsync(It.IsAny<Expression<Func<Policy, bool>>>()))
+            .ReturnsAsync((Expression<Func<Policy, bool>> match) => policy != null && match.Compile()(policy) ? 1L : 0L);
+
+        var guard = new IamPermissionGuard(policies.Object, Mock.Of<IGroupService>(), service.Object);
+        return (new UpdateOrganizationHandler(service.Object, guard), service);
     }
 
     [Fact]
@@ -89,10 +96,11 @@ public class UpdateOrganizationHandlerTests
     {
         var organization = BuildOrganization();
         var request = BuildRequest(organization);
-        request.DefaultPermissions.PolicyIds = [Guid.NewGuid()];
+        var policy = new Policy(organization.Id, "custom", "custom", "") { Id = Guid.NewGuid() };
+        request.DefaultPermissions.PolicyIds = [policy.Id];
         request.CurrentUserPermissions =
             [Allow(Permissions.UpdateOrgDefaultUserPermissions)];
-        var (sut, service) = BuildSut(organization);
+        var (sut, service) = BuildSut(organization, policy);
 
         await sut.Handle(request, CancellationToken.None);
 

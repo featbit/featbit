@@ -1,3 +1,4 @@
+using Application.Policies;
 using Application.AuditLogs;
 using Application.Users;
 using Domain.AuditLogs;
@@ -16,16 +17,30 @@ public class RemoveFromOrganization : IRequest<bool>
 public class RemoveFromOrganizationHandler(
     IOrganizationService organizationService,
     IMemberService memberService,
-    ISender mediator, IPublisher publisher, ICurrentUser currentUser) : IRequestHandler<RemoveFromOrganization, bool>
+    IamPermissionGuard guard,
+    ISender mediator,
+    IPublisher publisher,
+    ICurrentUser currentUser)
+    : IRequestHandler<RemoveFromOrganization, bool>
 {
     public async ValueTask<bool> Handle(RemoveFromOrganization request, CancellationToken cancellationToken)
     {
-        var previous = await memberService.GetAuditSnapshotAsync(request.MemberId, request.OrganizationId, request.WorkspaceId);
+        await guard.EnsureMemberInOrganizationAsync(request.OrganizationId, request.MemberId);
+
+        var previous = await memberService.GetAuditSnapshotAsync(request.MemberId, request.OrganizationId);
         var change = new DataChange(previous);
         await memberService.DeleteAsync(request.OrganizationId, request.MemberId);
 
-        await publisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Member, Operations.RemoveFromOrganization, previous, change.To(null), currentUser.Id), cancellationToken);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Member,
+            Operations.RemoveFromOrganization,
+            previous,
+            change.To(null),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         var organizations = 
             await organizationService.GetUserOrganizationsAsync(request.WorkspaceId, request.MemberId);

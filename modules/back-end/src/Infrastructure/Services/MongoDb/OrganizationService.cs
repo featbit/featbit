@@ -62,7 +62,7 @@ public class OrganizationService(MongoDbClient mongoDb)
         return exists;
     }
 
-    public async Task AddUserAsync(
+    public async Task<bool> AddUserAsync(
         OrganizationUser organizationUser,
         ICollection<Guid>? policies,
         ICollection<Guid>? groups)
@@ -74,7 +74,7 @@ public class OrganizationService(MongoDbClient mongoDb)
         var exists = await ContainsUserAsync(organizationId, userId);
         if (exists)
         {
-            return;
+            return false;
         }
 
         // add organization user
@@ -99,5 +99,7 @@ public class OrganizationService(MongoDbClient mongoDb)
 
             await MongoDb.CollectionOf<GroupMember>().InsertManyAsync(groupMembers);
         }
+
+        return true;
     }
 }
