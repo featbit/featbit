@@ -12,7 +12,7 @@ public class MetricSnapshotConfiguration : IEntityTypeConfiguration<MetricSnapsh
         builder.HasIndex(x => new { x.BindingId, x.QueriedAt }).IsDescending(false, true);
 
         builder.Property(x => x.Status).HasMaxLength(32).IsRequired();
-        builder.Property(x => x.FailureReason).HasMaxLength(64);
+        builder.Property(x => x.FailureReason).HasMaxLength(64).IsRequired(false);
         builder.Property(x => x.Points).HasColumnType("jsonb").IsRequired();
     }
 }
