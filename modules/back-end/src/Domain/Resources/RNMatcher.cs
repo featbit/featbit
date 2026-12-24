@@ -5,6 +5,7 @@ namespace Domain.Resources;
 
 public static class RNMatcher
 {
+    private const int StackTagLimit = 16;
     private static readonly ConcurrentDictionary<string, Regex> RegexCache = new();
 
     // Tags in a segment are alternatives. Keep the rest of the scope intact
@@ -23,7 +24,7 @@ public static class RNMatcher
                 }
 
                 // Split one level only to avoid expanding a cross product of tag lists.
-                foreach (var tag in parts[1].Split(',', 16))
+                foreach (var tag in parts[1].Split(','))
                 {
                     segments[i] = $"{parts[0]};{tag}";
                     yield return string.Join(':', segments);
@@ -36,7 +37,7 @@ public static class RNMatcher
         yield return pattern;
     }
 
-    // Compare patterns using the same segment and tag limits as IsMatch.
+    // Compare patterns using the same segment limit as IsMatch.
     public static bool Covers(string parent, string child)
     {
         var scope = parent.Split(':', 16);
@@ -57,9 +58,9 @@ public static class RNMatcher
 
             if (from.Length > 1 && from[1].Length > 0)
             {
-                var tags = from[1].Split(',', 16);
+                var tags = from[1].Split(',');
                 if (to.Length < 2 || to[1].Length == 0 ||
-                    !to[1].Split(',', 16).All(tag => tags.Any(pattern => WildcardCovers(pattern, tag))))
+                    !to[1].Split(',').All(tag => tags.Any(pattern => WildcardCovers(pattern, tag))))
                 {
                     return false;
                 }
@@ -141,7 +142,7 @@ public static class RNMatcher
             return false;
         }
 
-        // Stack-allocate Range arrays; 16 segments / 16 tags per segment is far beyond any real RN.
+        // Split stores any remaining input in the last slot.
         Span<Range> resourceSegmentRanges = stackalloc Range[16];
         Span<Range> patternSegmentRanges = stackalloc Range[16];
 
@@ -158,8 +159,6 @@ public static class RNMatcher
         // Reused across loop iterations; Split overwrites them each time.
         Span<Range> resourceParts = stackalloc Range[4]; // [0]=path, [1]=tags chunk
         Span<Range> patternParts = stackalloc Range[4];
-        Span<Range> resourceTagRanges = stackalloc Range[16];
-        Span<Range> patternTagRanges = stackalloc Range[16];
 
         for (var i = 0; i < patternSegmentCount; i++)
         {
@@ -189,30 +188,7 @@ public static class RNMatcher
             if (patternTagsPart.Length > 0)
             {
                 // pattern has tags but resource doesn't → no match (e.g. "project/foo;tagA" doesn't match "project/foo")
-                var resourceTagsPart = resourceSegment[resourceParts[1]];
-                if (resourcePartCount <= 1 || resourceTagsPart.Length == 0)
-                {
-                    return false;
-                }
-
-                var patternTagCount = patternTagsPart.Split(patternTagRanges, ',');
-                var resourceTagCount = resourceTagsPart.Split(resourceTagRanges, ',');
-
-                var hit = false;
-                for (var pt = 0; pt < patternTagCount && !hit; pt++)
-                {
-                    var patternTag = patternTagsPart[patternTagRanges[pt]];
-                    for (var t = 0; t < resourceTagCount; t++)
-                    {
-                        if (MatchesWildcard(patternTag, resourceTagsPart[resourceTagRanges[t]]))
-                        {
-                            hit = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (!hit)
+                if (resourcePartCount <= 1 || !MatchesAnyTag(patternTagsPart, resourceSegment[resourceParts[1]]))
                 {
                     return false;
                 }
@@ -220,6 +196,35 @@ public static class RNMatcher
         }
 
         return true;
+    }
+
+    private static bool MatchesAnyTag(ReadOnlySpan<char> patterns, ReadOnlySpan<char> tags)
+    {
+        if (tags.IsEmpty)
+        {
+            return false;
+        }
+
+        // Split needs one slot per tag or it merges the remaining tags into the last slot.
+        var patternCount = patterns.Count(',') + 1;
+        var tagCount = tags.Count(',') + 1;
+        Span<Range> patternRanges = patternCount <= StackTagLimit ? stackalloc Range[patternCount] : new Range[patternCount];
+        Span<Range> tagRanges = tagCount <= StackTagLimit ? stackalloc Range[tagCount] : new Range[tagCount];
+        patterns.Split(patternRanges, ',');
+        tags.Split(tagRanges, ',');
+
+        foreach (var pattern in patternRanges)
+        {
+            foreach (var tag in tagRanges)
+            {
+                if (MatchesWildcard(patterns[pattern], tags[tag]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

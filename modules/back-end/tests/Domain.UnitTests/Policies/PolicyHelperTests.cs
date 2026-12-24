@@ -6,6 +6,30 @@ namespace Domain.UnitTests.Policies;
 public class PolicyHelperTests
 {
     [Fact]
+    public void CanGrant_RequiresCoverageOfTagsBeyondSixteen()
+    {
+        const string scope = "project/p:env/e:flag/*;";
+        PolicyStatement Allow(string tags) =>
+            Statement(ResourceTypes.FeatureFlag, EffectType.Allow, [Permissions.ToggleFlag], [scope + tags]);
+
+        var first = string.Join(",", Enumerable.Range(1, 16).Select(i => $"t{i}"));
+        var requested = Allow($"{first},t17");
+
+        Assert.True(PolicyHelper.CanGrant([Allow(first), Allow("t17")], [requested]));
+        Assert.False(PolicyHelper.CanGrant([Allow(first)], [requested]));
+    }
+
+    [Fact]
+    public void IsAllowed_DenyMatchesTagBeyondSixteen()
+    {
+        var owner = Statement(ResourceTypes.All, EffectType.Allow, [], []);
+        var deny = Statement(ResourceTypes.FeatureFlag, EffectType.Deny, [Permissions.ToggleFlag], ["flag/*;protected"]);
+        var tags = string.Join(",", Enumerable.Range(1, 16).Select(i => $"t{i}"));
+
+        Assert.False(PolicyHelper.IsAllowed([owner, deny], $"flag/foo;{tags},protected", Permissions.ToggleFlag));
+    }
+
+    [Fact]
     public void CanGrant_CombinesTagAlternativesAcrossMatchingAllows()
     {
         const string scope = "project/p:env/e:flag/*;";

@@ -5,6 +5,19 @@ namespace Domain.UnitTests.Resources;
 public class RNMatcherTests
 {
     [Theory]
+    [InlineData(16)]
+    [InlineData(17)]
+    public void TagMatching_RecognizesLastAlternative(int count)
+    {
+        var tags = string.Join(",", Enumerable.Range(1, count).Select(i => $"t{i}"));
+        var pattern = $"flag/*;{tags}";
+        var resource = $"flag/foo;t{count}";
+
+        Assert.True(RNMatcher.IsMatch(resource, pattern));
+        Assert.True(RNMatcher.Covers(pattern, resource));
+    }
+
+    [Theory]
     [InlineData("project/*", "project/foo:env/dev", true)]
     [InlineData("project/foo:env/dev", "project/foo", false)]
     [InlineData("project/foo:env/*", "project/bar:env/dev", false)]
