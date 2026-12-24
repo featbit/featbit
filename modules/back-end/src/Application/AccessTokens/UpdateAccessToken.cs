@@ -37,7 +37,7 @@ public class UpdateAccessTokenHandler(IAccessTokenService service)
         var accessToken = await service.GetAsync(request.Id);
 
         AccessTokenAuthorization.EnsureOrganization(accessToken, request.OrganizationId);
-        AccessTokenAuthorization.EnsureCanManage(request.CurrentUserPermissions, accessToken.Type);
+        AccessTokenAuthorization.EnsureCanAssign(request.CurrentUserPermissions, accessToken.Type, request.Permissions);
 
         var accessTokenWithSameName = await service.FindOneAsync(x =>
             x.OrganizationId == request.OrganizationId &&
