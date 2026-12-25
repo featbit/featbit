@@ -14,6 +14,21 @@ public class MetricMonitorController : ApiControllerBase
         return Ok(monitor);
     }
 
+    [HttpGet("points")]
+    public async Task<ApiResponse<ICollection<BindingPointsVm>>> GetPointsAsync(
+        Guid envId, Guid metricId, [FromQuery] MetricPointFilter filter)
+    {
+        var request = new GetMetricPoints
+        {
+            EnvId = envId,
+            MetricId = metricId,
+            Filter = filter
+        };
+        var points = await Mediator.Send(request);
+
+        return Ok(points);
+    }
+
     [HttpPut("pause")]
     public async Task<ApiResponse<bool>> PauseAsync(Guid envId, Guid metricId)
     {

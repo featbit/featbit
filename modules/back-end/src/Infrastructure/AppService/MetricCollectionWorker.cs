@@ -1,4 +1,6 @@
 using Application.ReleaseHealth;
+using Application.Services.ReleaseHealth;
+using Domain.ReleaseHealth;
 using Infrastructure.MQ;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,6 +39,10 @@ public class MetricCollectionWorker(
 
             using var semaphore = new SemaphoreSlim(MaxConcurrentQueries);
             await Task.WhenAll(due.Select(x => CollectAsync(x, semaphore, cancellationToken)));
+
+            // every round, so that each delete is small, and last, so that a failure here doesn't stop the collection
+            var snapshots = scope.ServiceProvider.GetRequiredService<IMetricSnapshotService>();
+            await snapshots.DeleteBeforeAsync(DateTime.UtcNow - MetricSnapshot.Retention);
         }
         catch (OperationCanceledException)
         {

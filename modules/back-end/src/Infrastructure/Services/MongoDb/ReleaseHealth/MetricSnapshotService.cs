@@ -1,5 +1,6 @@
 using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
+using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 
 namespace Infrastructure.Services.MongoDb.ReleaseHealth;
@@ -14,5 +15,10 @@ public class MetricSnapshotService(MongoDbClient mongoDb)
             .OrderByDescending(x => x.QueriedAt)
             .Select(x => (DateTime?)x.QueriedAt)
             .FirstOrDefaultAsync();
+    }
+
+    public async Task DeleteBeforeAsync(DateTime queriedAt)
+    {
+        await Collection.DeleteManyAsync(x => x.QueriedAt < queriedAt);
     }
 }

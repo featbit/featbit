@@ -15,4 +15,9 @@ public class MetricSnapshotService(AppDbContext dbContext)
             .Select(x => (DateTime?)x.QueriedAt)
             .FirstOrDefaultAsync();
     }
+
+    public async Task DeleteBeforeAsync(DateTime queriedAt)
+    {
+        await Queryable.Where(x => x.QueriedAt < queriedAt).ExecuteDeleteAsync();
+    }
 }

@@ -32,12 +32,11 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Read, update and delete look up a metric source or metric by `id` only, without checking it belongs to the route's `envId` or `projectId` | Authorization PR of the series |
 | Binding endpoints do not yet check that the metric belongs to the environment's project or that the environment belongs to the current organization | PR 12 |
 | Flag metric mapping endpoints have no flag permission checks and do not check that the environment belongs to the current organization | PR 12 |
-| Metric monitor endpoints (read, pause and resume) have no permission checks and do not check that the environment belongs to the current organization | PR 12 |
-| Collected metric snapshots can't be read through the API and are never deleted | PR 7.2 |
+| Metric monitor endpoints (read, read the collected points, pause and resume) have no permission checks and do not check that the environment belongs to the current organization | PR 12 |
 | Every API server collects metrics in the background. On PostgreSQL it logs an error every 15 seconds until the `release_health_*` tables exist | With the infra script for the schema |
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
 | Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` and its metrics are still collected | PR 15 |
-| Deleting a metric or an environment leaves its metric monitors | PR 15 |
+| Deleting a metric or an environment leaves its metric monitors, and its collected snapshots, which can still be read until they are 7 days old | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | Prometheus endpoints can use `http`, so the connection test, the binding preview and metric collection can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |
