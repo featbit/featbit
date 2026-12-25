@@ -78,13 +78,7 @@ public class RelayProxyService(IConfiguration configuration, IServiceProvider se
                 var envIds = JsonSerializer.Deserialize<Guid[]>(rp.scopes) ?? [];
                 dynamicParameters.Add("EnvIds", envIds);
 
-                return """
-                       select env.id as envId, env.key as envKey, project.key as projectKey, secret ->> 'type' as type, secret ->> 'value' as value
-                       from environments env
-                                join projects project on env.project_id = project.id,
-                             jsonb_array_elements(env.secrets) as secret
-                       where env.id = any(@EnvIds)
-                       """;
+                return SearchByOrganization() + " and env.id = any(@EnvIds)";
             }
         }
 
@@ -165,19 +159,7 @@ public class RelayProxyService(IConfiguration configuration, IServiceProvider se
                 return
                 [
                     new BsonDocument("$match", new BsonDocument("_id", new BsonDocument("$in", new BsonArray(envIds)))),
-                    new BsonDocument("$lookup", new BsonDocument
-                    {
-                        { "from", "Projects" },
-                        { "localField", "projectId" },
-                        { "foreignField", "_id" },
-                        { "as", "project" }
-                    }),
-                    new BsonDocument("$unwind", "$project"),
-                    new BsonDocument("$project", new BsonDocument
-                    {
-                        { "project", new BsonDocument { { "key", "$project.key" } } },
-                        { "env", new BsonDocument { { "id", "$_id" }, { "key", "$key" }, { "secrets", "$secrets" } } }
-                    })
+                    .. SearchByOrganization()
                 ];
             }
         }

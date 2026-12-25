@@ -53,7 +53,7 @@ public class RelayProxyValidatorTests
     [Fact]
     public void RelayProxyBaseValidator_AllValid_NoErrors()
     {
-        var proxy = new RelayProxyBase
+        var proxy = new CreateRelayProxyPayload
         {
             Name = "rp",
             IsAllEnvs = true,
@@ -69,7 +69,7 @@ public class RelayProxyValidatorTests
     [Fact]
     public void RelayProxyBaseValidator_EmptyName_NameRequiredError()
     {
-        var proxy = new RelayProxyBase
+        var proxy = new CreateRelayProxyPayload
         {
             Name = "",
             IsAllEnvs = true,
@@ -84,7 +84,7 @@ public class RelayProxyValidatorTests
     [Fact]
     public void RelayProxyBaseValidator_NotAllEnvsAndEmptyScopes_ScopesInvalidError()
     {
-        var proxy = new RelayProxyBase
+        var proxy = new CreateRelayProxyPayload
         {
             Name = "rp",
             IsAllEnvs = false,
@@ -100,7 +100,7 @@ public class RelayProxyValidatorTests
     [Fact]
     public void RelayProxyBaseValidator_NonGuidScope_ScopesInvalidError()
     {
-        var proxy = new RelayProxyBase
+        var proxy = new CreateRelayProxyPayload
         {
             Name = "rp",
             IsAllEnvs = false,
@@ -116,7 +116,7 @@ public class RelayProxyValidatorTests
     [Fact]
     public void RelayProxyBaseValidator_InvalidAgent_AgentsInvalidError()
     {
-        var proxy = new RelayProxyBase
+        var proxy = new CreateRelayProxyPayload
         {
             Name = "rp",
             IsAllEnvs = true,
@@ -131,12 +131,12 @@ public class RelayProxyValidatorTests
     [Fact]
     public void CreateRelayProxy_DelegatesToBaseValidator()
     {
-        var request = new CreateRelayProxy
+        var request = new CreateRelayProxy(Guid.NewGuid(), new CreateRelayProxyPayload
         {
             Name = "",
             IsAllEnvs = true,
             Agents = new[] { ValidAgent() }
-        };
+        });
 
         var result = new CreateRelayProxyValidator().Validate(request);
 
@@ -146,13 +146,13 @@ public class RelayProxyValidatorTests
     [Fact]
     public void UpdateRelayProxy_DelegatesToBaseValidator()
     {
-        var request = new UpdateRelayProxy
+        var request = new UpdateRelayProxy(Guid.NewGuid(), Guid.NewGuid(), new UpdateRelayProxyPayload
         {
             Name = "rp",
             IsAllEnvs = false,
             Scopes = new[] { "not-a-guid" },
             Agents = new[] { ValidAgent() }
-        };
+        });
 
         var result = new UpdateRelayProxyValidator().Validate(request);
 

@@ -21,9 +21,9 @@ public class EnvironmentService(AppDbContext dbContext, ILogger<EnvironmentServi
         return await query.SingleAsync();
     }
 
-    public async Task<string[]> GetServesAsync(string[] scopes)
+    public async Task<Dictionary<Guid, string>> GetServesAsync(Guid organizationId, Guid[] envIds)
     {
-        if (scopes.Length == 0)
+        if (envIds.Length == 0)
         {
             return [];
         }
@@ -31,14 +31,13 @@ public class EnvironmentService(AppDbContext dbContext, ILogger<EnvironmentServi
         var projects = QueryableOf<Project>();
         var environments = QueryableOf<Environment>();
 
-        var envIds = scopes.Select(Guid.Parse).ToArray();
         var query =
             from environment in environments
             join project in projects on environment.ProjectId equals project.Id
-            where envIds.Contains(environment.Id)
-            select $"{environment.Id},{project.Name}/{environment.Name}";
+            where project.OrganizationId == organizationId && envIds.Contains(environment.Id)
+            select new { environment.Id, Name = $"{project.Name}/{environment.Name}" };
 
-        return await query.ToArrayAsync();
+        return await query.ToDictionaryAsync(x => x.Id, x => x.Name);
     }
 
     public async Task<RpSecret[]> GetRpSecretsAsync(Guid[] envIds)

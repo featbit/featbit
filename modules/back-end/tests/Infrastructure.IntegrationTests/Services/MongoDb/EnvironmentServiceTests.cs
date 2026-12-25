@@ -100,15 +100,16 @@ public class EnvironmentServiceTests : IntegrationTestBase
     }
 
     [DockerFact]
-    public async Task GetServesAsync_ReturnsEnvIdProjectNameAndEnvNameSerializedString()
+    public async Task GetServesAsync_ReturnsProjectAndEnvironmentNameById()
     {
         var (sut, client) = NewService();
         var (_, project, env) = await SeedHierarchyAsync(client, projectKey: "p", envKey: "e");
 
-        var serves = await sut.GetServesAsync([env.Id.ToString()]);
+        var serves = await sut.GetServesAsync(project.OrganizationId, [env.Id]);
 
         var single = Assert.Single(serves);
-        Assert.Equal($"{env.Id},{project.Name}/{env.Name}", single);
+        Assert.Equal(env.Id, single.Key);
+        Assert.Equal($"{project.Name}/{env.Name}", single.Value);
     }
 
     [DockerFact]
@@ -116,7 +117,7 @@ public class EnvironmentServiceTests : IntegrationTestBase
     {
         var (sut, _) = NewService();
 
-        Assert.Empty(await sut.GetServesAsync([]));
+        Assert.Empty(await sut.GetServesAsync(Guid.NewGuid(), []));
     }
 
     [DockerFact]

@@ -5,6 +5,8 @@ namespace Application.RelayProxies;
 
 public class SyncToAgent : RpAgentBase, IRequest<SyncResult>
 {
+    public Guid OrganizationId { get; set; }
+
     public Guid WorkspaceId { get; set; }
 
     public Guid RelayProxyId { get; set; }
@@ -22,7 +24,7 @@ public class SyncToAgentValidator : AbstractValidator<SyncToAgent>
 
 public class SyncToAgentHandler(
     IRelayProxyService relayProxyService,
-    IProjectService projectService,
+    RelayProxyPermissionGuard permissionGuard,
     IEnvironmentService envService,
     IEnvironmentAppService envAppService,
     IFeatureFlagService featureFlagService,
@@ -31,7 +33,7 @@ public class SyncToAgentHandler(
 {
     public async ValueTask<SyncResult> Handle(SyncToAgent request, CancellationToken cancellationToken)
     {
-        var relayProxy = await relayProxyService.GetAsync(request.RelayProxyId);
+        var relayProxy = await relayProxyService.GetAsync(request.OrganizationId, request.RelayProxyId);
 
         var agent = relayProxy.Agents.FirstOrDefault(agent => agent.Id == request.AgentId);
         if (agent == null)
@@ -39,13 +41,14 @@ public class SyncToAgentHandler(
             throw new BusinessException("Inconsistent relay proxy data");
         }
 
+        var organizationEnvIds = await permissionGuard.GetEnvIdsAsync(request.OrganizationId);
         var envIds = relayProxy.IsAllEnvs
-            ? await GetAllEnvIdsAsync(relayProxy.OrganizationId)
-            : relayProxy.Scopes.Select(Guid.Parse).ToArray();
+            ? organizationEnvIds.ToArray()
+            : relayProxy.Scopes.Select(Guid.Parse).Intersect(organizationEnvIds).ToArray();
 
         if (envIds.Length == 0)
         {
-            return SyncResult.Ok();
+            return SyncResult.Fail("No environments available to sync.");
         }
 
         try
@@ -60,12 +63,6 @@ public class SyncToAgentHandler(
         catch (Exception ex)
         {
             return SyncResult.Fail(ex.Message);
-        }
-
-        async Task<Guid[]> GetAllEnvIdsAsync(Guid organizationId)
-        {
-            var projectWithEnvs = await projectService.GetListAsync(organizationId);
-            return projectWithEnvs.SelectMany(p => p.Environments).Select(env => env.Id).ToArray();
         }
 
         async Task<SyncResult> PerformSyncAsync()

@@ -31,7 +31,7 @@ public class RelayProxy : AuditedEntity
         Description = description ?? string.Empty;
 
         IsAllEnvs = isAllEnvs;
-        Scopes = scopes ?? [];
+        Scopes = isAllEnvs ? [] : scopes ?? [];
         Agents = agents ?? [];
         AutoAgents = [];
 
@@ -49,7 +49,7 @@ public class RelayProxy : AuditedEntity
         Name = name;
         Description = description ?? string.Empty;
         IsAllEnvs = isAllEnvs;
-        Scopes = scopes ?? [];
+        Scopes = isAllEnvs ? [] : scopes ?? [];
         Agents = agents ?? [];
         AutoAgents = autoAgents ?? [];
 

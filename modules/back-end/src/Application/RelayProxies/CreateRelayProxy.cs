@@ -2,9 +2,14 @@ using Domain.RelayProxies;
 
 namespace Application.RelayProxies;
 
-public class CreateRelayProxy : RelayProxyBase, IRequest<RelayProxy>
+public class CreateRelayProxyPayload : RelayProxyBase
 {
-    public Guid OrganizationId { get; set; }
+}
+
+public class CreateRelayProxy(Guid organizationId, CreateRelayProxyPayload payload)
+    : RelayProxyBase(payload), IRequest<RelayProxy>
+{
+    public Guid OrganizationId { get; } = organizationId;
 
     public RelayProxy AsRelayProxy()
     {
@@ -20,10 +25,13 @@ public class CreateRelayProxyValidator : AbstractValidator<CreateRelayProxy>
     }
 }
 
-public class CreateRelayProxyHandler(IRelayProxyService service) : IRequestHandler<CreateRelayProxy, RelayProxy>
+public class CreateRelayProxyHandler(IRelayProxyService service, RelayProxyPermissionGuard permissionGuard)
+    : IRequestHandler<CreateRelayProxy, RelayProxy>
 {
     public async ValueTask<RelayProxy> Handle(CreateRelayProxy request, CancellationToken cancellationToken)
     {
+        await permissionGuard.EnsureScopesAllowedAsync(request.OrganizationId, request);
+
         var relayProxy = request.AsRelayProxy();
         await service.AddOneAsync(relayProxy);
 

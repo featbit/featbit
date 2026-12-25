@@ -2,6 +2,8 @@ namespace Application.RelayProxies;
 
 public class DeleteRelayProxy : IRequest<bool>
 {
+    public Guid OrganizationId { get; set; }
+
     public Guid Id { get; set; }
 }
 
@@ -9,7 +11,7 @@ public class DeleteRelayProxyHandler(IRelayProxyService service) : IRequestHandl
 {
     public async ValueTask<bool> Handle(DeleteRelayProxy request, CancellationToken cancellationToken)
     {
-        await service.DeleteOneAsync(request.Id);
+        await service.DeleteAsync(request.OrganizationId, request.Id);
 
         return true;
     }

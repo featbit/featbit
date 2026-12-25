@@ -7,7 +7,7 @@ public interface IEnvironmentService : IService<Environment>
 {
     Task<Domain.Organizations.Organization> GetOrganizationAsync(Guid envId);
 
-    Task<string[]> GetServesAsync(string[] scopes);
+    Task<Dictionary<Guid, string>> GetServesAsync(Guid organizationId, Guid[] envIds);
 
     Task<RpSecret[]> GetRpSecretsAsync(Guid[] envIds);
 
