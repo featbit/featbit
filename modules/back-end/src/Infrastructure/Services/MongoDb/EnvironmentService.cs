@@ -22,9 +22,9 @@ public class EnvironmentService(MongoDbClient mongoDb, ILogger<EnvironmentServic
         return await query.SingleAsync();
     }
 
-    public async Task<string[]> GetServesAsync(string[] scopes)
+    public async Task<Dictionary<Guid, string>> GetServesAsync(Guid organizationId, Guid[] envIds)
     {
-        if (scopes.Length == 0)
+        if (envIds.Length == 0)
         {
             return [];
         }
@@ -32,11 +32,10 @@ public class EnvironmentService(MongoDbClient mongoDb, ILogger<EnvironmentServic
         var projects = MongoDb.QueryableOf<Project>();
         var environments = MongoDb.QueryableOf<Environment>();
 
-        var envIds = scopes.Select(Guid.Parse).ToArray();
         var query =
             from environment in environments
             join project in projects on environment.ProjectId equals project.Id
-            where envIds.Contains(environment.Id)
+            where project.OrganizationId == organizationId && envIds.Contains(environment.Id)
             select new
             {
                 envId = environment.Id,
@@ -46,8 +45,7 @@ public class EnvironmentService(MongoDbClient mongoDb, ILogger<EnvironmentServic
 
         var result = await query.ToListAsync();
         return result
-            .Select(x => $"{x.envId},{x.projectName}/{x.envName}")
-            .ToArray();
+            .ToDictionary(x => x.envId, x => $"{x.projectName}/{x.envName}");
     }
 
     public async Task<RpSecret[]> GetRpSecretsAsync(Guid[] envIds)

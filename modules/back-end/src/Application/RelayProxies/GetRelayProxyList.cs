@@ -18,9 +18,22 @@ public class GetRelayProxyListHandler(IRelayProxyService service, IEnvironmentSe
             await service.GetListAsync(request.OrganizationId, request.Filter);
 
         var rpVms = rps.Select(proxy => new RelayProxyVm(proxy));
+
+        var envIds = rpVms.Items.Where(rp => !rp.IsAllEnvs)
+            .SelectMany(rp => rp.Scopes)
+            .Select(Guid.Parse)
+            .Distinct()
+            .ToArray();
+
+        var serves = await envService.GetServesAsync(request.OrganizationId, envIds);
         foreach (var rp in rpVms.Items)
         {
-            rp.Serves = await envService.GetServesAsync(rp.Scopes);
+            var ids = rp.IsAllEnvs
+                ? []
+                : rp.Scopes.Select(Guid.Parse).Where(serves.ContainsKey).Distinct().ToArray();
+
+            rp.Scopes = ids.Select(id => id.ToString()).ToArray();
+            rp.Serves = ids.Select(id => $"{id},{serves[id]}").ToArray();
         }
 
         return rpVms;

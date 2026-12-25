@@ -25,9 +25,9 @@ public class RelayProxyController : ApiControllerBase
 
     [HttpPost]
     [Authorize(Permissions.ManageRelayProxies)]
-    public async Task<ApiResponse<RelayProxy>> CreateAsync(CreateRelayProxy request)
+    public async Task<ApiResponse<RelayProxy>> CreateAsync(CreateRelayProxyPayload payload)
     {
-        request.OrganizationId = OrgId;
+        var request = new CreateRelayProxy(OrgId, payload);
 
         var relayProxy = await Mediator.Send(request);
         return Ok(relayProxy);
@@ -35,9 +35,9 @@ public class RelayProxyController : ApiControllerBase
 
     [HttpPut("{id:guid}")]
     [Authorize(Permissions.ManageRelayProxies)]
-    public async Task<ApiResponse<bool>> UpdateAsync(Guid id, UpdateRelayProxy request)
+    public async Task<ApiResponse<bool>> UpdateAsync(Guid id, UpdateRelayProxyPayload payload)
     {
-        request.Id = id;
+        var request = new UpdateRelayProxy(OrgId, id, payload);
 
         var updated = await Mediator.Send(request);
         return Ok(updated);
@@ -63,6 +63,7 @@ public class RelayProxyController : ApiControllerBase
     {
         var request = new DeleteRelayProxy
         {
+            OrganizationId = OrgId,
             Id = id
         };
 
@@ -89,6 +90,7 @@ public class RelayProxyController : ApiControllerBase
     {
         var request = new SyncToAgent
         {
+            OrganizationId = OrgId,
             WorkspaceId = WorkspaceId,
             RelayProxyId = rpId,
             AgentId = agentId,

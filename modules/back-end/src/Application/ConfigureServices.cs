@@ -1,9 +1,9 @@
 using System.Reflection;
 using Application;
 using Application.AuditLogs;
-using Application.Bases.Behaviours;
 using Application.Environments;
 using Application.FeatureFlags;
+using Application.RelayProxies;
 using Application.Segments;
 using Application.Users;
 using Microsoft.Extensions.Configuration;
@@ -25,12 +25,17 @@ public static class ConfigureServices
         // custom services
         services.AddHttpContextAccessor();
         services.AddSingleton<ICurrentUser, CurrentUser>();
+
+        // permission guards
         services.AddTransient<FlagPermissionGuard>();
         services.AddTransient<EnvironmentPermissionGuard>();
+        services.AddTransient<RelayProxyPermissionGuard>();
         services.AddTransient<SegmentPermissionGuard>();
         services.AddTransient<SegmentCreationScopeGuard>();
         services.AddTransient<FlagCopyChecks>();
         services.AddTransient<AuditLogAccessGuard>();
+
+        // messaging services
         services.AddTransient<ISegmentMessageService, SegmentMessageService>();
         if (configuration.UseControlPlane())
         {
