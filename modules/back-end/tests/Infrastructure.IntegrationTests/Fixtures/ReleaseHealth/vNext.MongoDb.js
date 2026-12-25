@@ -15,3 +15,4 @@ db.ReleaseHealthMetricSourceBindings.createIndex({ envId: 1, metricId: 1, create
 db.ReleaseHealthFlagMetricMappings.createIndex({ envId: 1, flagId: 1, metricId: 1 }, { unique: true });
 db.ReleaseHealthMetricMonitors.createIndex({ envId: 1, metricId: 1 }, { unique: true });
 db.ReleaseHealthMetricSnapshots.createIndex({ bindingId: 1, queriedAt: -1 });
+db.ReleaseHealthMetricSnapshots.createIndex({ queriedAt: 1 });

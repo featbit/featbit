@@ -97,3 +97,6 @@ CREATE TABLE IF NOT EXISTS release_health_metric_snapshots
 
 CREATE INDEX IF NOT EXISTS ix_release_health_metric_snapshots_binding
     ON release_health_metric_snapshots (binding_id, queried_at DESC);
+
+CREATE INDEX IF NOT EXISTS ix_release_health_metric_snapshots_queried_at
+    ON release_health_metric_snapshots (queried_at);

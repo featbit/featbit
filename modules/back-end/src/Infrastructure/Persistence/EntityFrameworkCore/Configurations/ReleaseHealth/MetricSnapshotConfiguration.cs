@@ -10,6 +10,7 @@ public class MetricSnapshotConfiguration : IEntityTypeConfiguration<MetricSnapsh
     {
         builder.ToTable("release_health_metric_snapshots");
         builder.HasIndex(x => new { x.BindingId, x.QueriedAt }).IsDescending(false, true);
+        builder.HasIndex(x => x.QueriedAt);
 
         builder.Property(x => x.Status).HasMaxLength(32).IsRequired();
         builder.Property(x => x.FailureReason).HasMaxLength(64).IsRequired(false);

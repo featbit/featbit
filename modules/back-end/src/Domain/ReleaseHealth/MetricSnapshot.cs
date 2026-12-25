@@ -6,6 +6,17 @@ namespace Domain.ReleaseHealth;
 public class MetricSnapshot : Entity
 {
     /// <summary>
+    /// How long a snapshot is kept after its query started.
+    /// </summary>
+    public static readonly TimeSpan Retention = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// How much older than its query a point can be: a query reads <see cref="MetricSourceBinding.MaxLookback"/> back,
+    /// from a start rounded down by up to an hour.
+    /// </summary>
+    public static readonly TimeSpan MaxPointAge = MetricSourceBinding.MaxLookback + TimeSpan.FromHours(1);
+
+    /// <summary>
     /// The binding that was queried, which tells the environment, metric version, source and query.
     /// </summary>
     public Guid BindingId { get; set; }
@@ -39,5 +50,23 @@ public class MetricSnapshot : Entity
         Status = failureReason == null ? QueryStatuses.Succeeded : QueryStatuses.Failed;
         FailureReason = failureReason;
         Points = failureReason == null ? points : [];
+    }
+
+    /// <summary>
+    /// Returns the points of one binding's snapshots in a time range, both ends included, oldest first. A time that
+    /// several snapshots have a point for is returned once, with the value of the latest query.
+    /// </summary>
+    public static List<MetricPoint> MergePoints(IEnumerable<MetricSnapshot> snapshots, DateTime from, DateTime to)
+    {
+        var points = new SortedDictionary<DateTime, MetricPoint>();
+        foreach (var point in snapshots.OrderBy(x => x.QueriedAt).SelectMany(x => x.Points))
+        {
+            if (point.Timestamp >= from && point.Timestamp <= to)
+            {
+                points[point.Timestamp] = point;
+            }
+        }
+
+        return points.Values.ToList();
     }
 }
