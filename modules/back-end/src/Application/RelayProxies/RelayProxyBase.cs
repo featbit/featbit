@@ -3,8 +3,21 @@ using Domain.RelayProxies;
 
 namespace Application.RelayProxies;
 
-public class RelayProxyBase
+public abstract class RelayProxyBase
 {
+    protected RelayProxyBase()
+    {
+    }
+
+    protected RelayProxyBase(RelayProxyBase payload)
+    {
+        Name = payload.Name;
+        Description = payload.Description;
+        IsAllEnvs = payload.IsAllEnvs;
+        Scopes = payload.Scopes;
+        Agents = payload.Agents;
+    }
+
     public string Name { get; set; }
 
     public string Description { get; set; }
