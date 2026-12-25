@@ -24,12 +24,13 @@ public class GetMetricPointsValidator : AbstractValidator<GetMetricPoints>
             .GreaterThan(0).WithErrorCode(ErrorCodes.Invalid("from"));
 
         RuleFor(x => x.Filter.To)
-            .NotNull().WithErrorCode(ErrorCodes.Required("to"))
-            .LessThanOrEqualTo(MaxTo).WithErrorCode(ErrorCodes.Invalid("to"));
+            .NotNull().WithErrorCode(ErrorCodes.Required("to"));
 
         RuleFor(x => x.Filter.To)
             .Must((request, to) =>
-                to >= request.Filter.From && to - request.Filter.From <= MetricSnapshot.Retention.TotalMilliseconds)
+                to <= MaxTo &&
+                to >= request.Filter.From &&
+                to - request.Filter.From <= MetricSnapshot.Retention.TotalMilliseconds)
             .When(x => x.Filter.From.HasValue && x.Filter.To.HasValue)
             .WithErrorCode(ErrorCodes.Invalid("to"));
     }

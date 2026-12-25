@@ -131,6 +131,7 @@ public class MetricPointsHandlerTests
     [InlineData(0L, 1L, "from_is_invalid")]
     [InlineData(Now + 1, Now, "to_is_invalid")]
     [InlineData(Now - SevenDays - 1, Now, "to_is_invalid")]
+    [InlineData(Now, long.MaxValue, "to_is_invalid")]
     [InlineData(long.MaxValue - 1, long.MaxValue, "to_is_invalid")]
     public void Range_IsRequired_InOrder_AndAtMostSevenDays(long? from, long? to, string? error)
     {
@@ -138,6 +139,6 @@ public class MetricPointsHandlerTests
 
         var result = new GetMetricPointsValidator().Validate(request);
 
-        Assert.Equal(error, result.Errors.Select(x => x.ErrorCode).Distinct().SingleOrDefault());
+        Assert.Equal(error, result.Errors.Select(x => x.ErrorCode).SingleOrDefault());
     }
 }
