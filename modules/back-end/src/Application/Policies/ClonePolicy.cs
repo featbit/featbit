@@ -58,7 +58,7 @@ public class ClonePolicyValidator : AbstractValidator<ClonePolicy>
     }
 }
 
-public class ClonePolicyHandler(IPolicyService service, IPublisher auditPublisher, ICurrentUser auditActor)
+public class ClonePolicyHandler(IPolicyService service, IPublisher publisher, ICurrentUser currentUser)
     : IRequestHandler<ClonePolicy, PolicyVm>
 {
     public async ValueTask<PolicyVm> Handle(ClonePolicy request, CancellationToken cancellationToken)
@@ -85,9 +85,18 @@ public class ClonePolicyHandler(IPolicyService service, IPublisher auditPublishe
         await service.AddOneAsync(clonedPolicy);
 
         var change = new DataChange(null);
-        var current = await service.GetAuditSnapshotAsync(clonedPolicy.Id);
-        await auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrgId,
-            AuditLogRefTypes.Policy, Operations.ClonePolicy, current, change.To(current), auditActor.Id, $"Cloned from: {(request.OriginPolicyType == PolicyTypes.SysManaged ? "system-managed" : "customer-managed")} policy/{request.OriginPolicyKey}"), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(clonedPolicy);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrgId,
+            AuditLogRefTypes.Policy,
+            Operations.ClonePolicy,
+            current,
+            change.To(current),
+            currentUser.Id,
+            $"Cloned from: {(request.OriginPolicyType == PolicyTypes.SysManaged ? "system-managed" : "customer-managed")} policy/{request.OriginPolicyKey}"
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return new PolicyVm(clonedPolicy);
     }

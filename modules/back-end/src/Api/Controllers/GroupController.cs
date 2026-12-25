@@ -21,6 +21,7 @@ public class GroupController : ApiControllerBase
     {
         var request = new GetGroup
         {
+            OrganizationId = OrgId,
             Id = id
         };
 

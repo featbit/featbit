@@ -9,7 +9,9 @@ namespace Application.Services;
 
 public interface IGroupService : IService<Group>
 {
-    Task<GroupAuditSnapshot?> GetAuditSnapshotAsync(Guid id);
+    Task<Group> GetAsync(Guid organizationId, Guid groupId);
+
+    Task<GroupAuditSnapshot> GetAuditSnapshotAsync(Group group);
 
     Task DeleteAsync(Guid id);
 

@@ -36,34 +36,34 @@ public class UpdateGroupValidator : AbstractValidator<UpdateGroup>
     }
 }
 
-public class UpdateGroupHandler : IRequestHandler<UpdateGroup, GroupVm>
+public class UpdateGroupHandler(
+    IGroupService service,
+    IPublisher publisher,
+    ICurrentUser currentUser)
+    : IRequestHandler<UpdateGroup, GroupVm>
 {
-    private readonly IPublisher _auditPublisher;
-    private readonly ICurrentUser _auditActor;
-
-    private readonly IGroupService _service;
-
-    public UpdateGroupHandler(IGroupService service, IPublisher auditPublisher, ICurrentUser auditActor)
-    {
-        _auditPublisher = auditPublisher;
-        _auditActor = auditActor;
-        _service = service;
-    }
-
     public async ValueTask<GroupVm> Handle(UpdateGroup request, CancellationToken cancellationToken)
     {
-        var previous = await _service.GetAuditSnapshotAsync(request.Id);
-        var change = new DataChange(previous);
+        var group = await service.GetAsync(request.OrganizationId, request.Id);
 
-        var group = await _service.GetAsync(request.Id);
+        var previous = await service.GetAuditSnapshotAsync(group);
+        var change = new DataChange(previous);
 
         group.Update(request.Name, request.Description);
 
-        await _service.UpdateAsync(group);
+        await service.UpdateAsync(group);
 
-        var current = await _service.GetAuditSnapshotAsync(request.Id);
-        await _auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Group, Operations.UpdateGroup, current ?? previous, change.To(current), _auditActor.Id), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(group);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Group,
+            Operations.UpdateGroup,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return new GroupVm(group);
     }

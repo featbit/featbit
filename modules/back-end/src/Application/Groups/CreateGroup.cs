@@ -35,30 +35,30 @@ public class CreateGroupValidator : AbstractValidator<CreateGroup>
     }
 }
 
-public class CreateGroupHandler : IRequestHandler<CreateGroup, GroupVm>
+public class CreateGroupHandler(
+    IGroupService service,
+    IPublisher publisher,
+    ICurrentUser currentUser)
+    : IRequestHandler<CreateGroup, GroupVm>
 {
-    private readonly IPublisher _auditPublisher;
-    private readonly ICurrentUser _auditActor;
-
-    private readonly IGroupService _service;
-
-    public CreateGroupHandler(IGroupService service, IPublisher auditPublisher, ICurrentUser auditActor)
-    {
-        _auditPublisher = auditPublisher;
-        _auditActor = auditActor;
-        _service = service;
-    }
-
     public async ValueTask<GroupVm> Handle(CreateGroup request, CancellationToken cancellationToken)
     {
         var group = new Group(request.OrganizationId, request.Name, request.Description);
 
-        await _service.AddOneAsync(group);
+        await service.AddOneAsync(group);
 
         var change = new DataChange(null);
-        var current = await _service.GetAuditSnapshotAsync(group.Id);
-        await _auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Group, Operations.CreateGroup, current, change.To(current), _auditActor.Id), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(group);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Group,
+            Operations.CreateGroup,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return new GroupVm(group);
     }

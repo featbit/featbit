@@ -1,3 +1,4 @@
+using Application.Policies;
 using Application.Bases;
 using Domain.Organizations;
 using Domain.Policies;
@@ -36,7 +37,9 @@ public class UpdateOrganizationValidator : AbstractValidator<UpdateOrganization>
     }
 }
 
-public class UpdateOrganizationHandler(IOrganizationService service)
+public class UpdateOrganizationHandler(
+    IOrganizationService service,
+    IamPermissionGuard guard)
     : IRequestHandler<UpdateOrganization, OrganizationVm>
 {
     public async ValueTask<OrganizationVm> Handle(UpdateOrganization request, CancellationToken cancellationToken)
@@ -73,6 +76,13 @@ public class UpdateOrganizationHandler(IOrganizationService service)
             OrganizationAuthorization.EnsureAllowed(
                 request.CurrentUserPermissions,
                 Permissions.UpdateOrgDefaultUserPermissions
+            );
+
+            // Verify that all selected groups and policies are available in this organization.
+            await guard.EnsureAssignmentsAllowedAsync(
+                request.Id,
+                request.DefaultPermissions.PolicyIds,
+                request.DefaultPermissions.GroupIds
             );
         }
 

@@ -14,26 +14,61 @@ namespace Infrastructure.Services.MongoDb;
 
 public class MemberService(MongoDbClient mongoDb) : IMemberService
 {
-    public async Task<MemberAuditSnapshot?> GetAuditSnapshotAsync(Guid id, Guid? organizationId, Guid workspaceId)
+    public async Task<MemberAuditSnapshot?> GetWorkspaceAuditSnapshotAsync(Guid id, Guid workspaceId)
     {
-        var exists = organizationId.HasValue
-            ? await mongoDb.QueryableOf<OrganizationUser>().AnyAsync(x => x.OrganizationId == organizationId && x.UserId == id)
-            : await mongoDb.QueryableOf<WorkspaceUser>().AnyAsync(x => x.WorkspaceId == workspaceId && x.UserId == id);
-        if (!exists) return null;
+        var query =
+            from user in mongoDb.QueryableOf<User>()
+            join membership in mongoDb.QueryableOf<WorkspaceUser>() on user.Id equals membership.UserId
+            where membership.WorkspaceId == workspaceId && user.Id == id
+            select new { user.Id, user.Name, user.Email };
+
+        var identity = await query.FirstOrDefaultAsync();
+        return identity == null
+            ? null
+            : new MemberAuditSnapshot(identity.Id, identity.Name, $"member/{identity.Email}", identity.Email, [], []);
+    }
+
+    public async Task<MemberAuditSnapshot?> GetAuditSnapshotAsync(Guid id, Guid organizationId)
+    {
         // Project only audit-safe fields; never serialize User or Member credentials.
-        var identity = await mongoDb.QueryableOf<User>().Where(x => x.Id == id)
-            .Select(x => new { x.Id, x.Name, x.Email }).FirstOrDefaultAsync();
-        if (identity == null) return null;
-        var groupIds = await mongoDb.QueryableOf<GroupMember>().Where(x => x.OrganizationId == organizationId && x.MemberId == id)
-            .Select(x => x.GroupId).ToListAsync();
-        var policyIds = await mongoDb.QueryableOf<MemberPolicy>().Where(x => x.OrganizationId == organizationId && x.MemberId == id)
-            .Select(x => x.PolicyId).ToListAsync();
-        var groups = await mongoDb.QueryableOf<Group>().Where(x => groupIds.Contains(x.Id))
-            .Select(x => new IamAuditReference(x.Id, x.Name, "group/" + x.Name)).ToListAsync();
-        var policies = await mongoDb.QueryableOf<Policy>().Where(x => policyIds.Contains(x.Id))
-            .Select(x => new PolicyAuditReference(x.Id, x.Name, "policy/" + x.Key, x.Type)).ToListAsync();
-        return new MemberAuditSnapshot(identity.Id, identity.Name, $"member/{identity.Email}", identity.Email,
-            groups.OrderBy(x => x.Id).ToArray(), policies.OrderBy(x => x.Id).ToArray());
+        var identity = await mongoDb.QueryableOf<User>()
+            .Where(x => x.Id == id)
+            .Select(x => new { x.Id, x.Name, x.Email })
+            .FirstOrDefaultAsync();
+
+        if (identity == null)
+        {
+            return null;
+        }
+
+        var groupIds = await mongoDb.QueryableOf<GroupMember>()
+            .Where(x => x.OrganizationId == organizationId && x.MemberId == id)
+            .Select(x => x.GroupId)
+            .ToListAsync();
+
+        var policyIds = await mongoDb.QueryableOf<MemberPolicy>()
+            .Where(x => x.OrganizationId == organizationId && x.MemberId == id)
+            .Select(x => x.PolicyId)
+            .ToListAsync();
+
+        var groups = await mongoDb.QueryableOf<Group>()
+            .Where(x => groupIds.Contains(x.Id))
+            .Select(x => new IamAuditReference(x.Id, x.Name, "group/" + x.Name))
+            .ToListAsync();
+
+        var policies = await mongoDb.QueryableOf<Policy>()
+            .Where(x => policyIds.Contains(x.Id))
+            .Select(x => new PolicyAuditReference(x.Id, x.Name, "policy/" + x.Key, x.Type))
+            .ToListAsync();
+
+        return new MemberAuditSnapshot(
+            identity.Id,
+            identity.Name,
+            $"member/{identity.Email}",
+            identity.Email,
+            groups.OrderBy(x => x.Id).ToArray(),
+            policies.OrderBy(x => x.Id).ToArray()
+        );
     }
 
     public async Task<Member> GetAsync(Guid organizationId, Guid memberId)
@@ -170,7 +205,8 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
             from theGroup in groups
             join groupMember in groupMembers
                 on theGroup.Id equals groupMember.GroupId
-            where theGroup.OrganizationId == organizationId && memberIds.Contains(groupMember.MemberId)
+            where theGroup.OrganizationId == organizationId && groupMember.OrganizationId == organizationId
+                  && memberIds.Contains(groupMember.MemberId)
             select new MemberGroup
             {
                 Id = theGroup.Id,
@@ -210,7 +246,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
 
         if (!filter.GetAllGroups)
         {
-            query = query.Where(x => x.GroupMembers.Any(y => y.MemberId == memberId));
+            query = query.Where(x => x.GroupMembers.Any(y => y.OrganizationId == organizationId && y.MemberId == memberId));
         }
 
         var name = filter.Name;
@@ -232,7 +268,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
             Name = x.Name,
             Description = x.Description,
             MemberId = memberId,
-            IsGroupMember = x.GroupMembers.Any(y => y.MemberId == memberId)
+            IsGroupMember = x.GroupMembers.Any(y => y.OrganizationId == organizationId && y.MemberId == memberId)
         }).ToList();
 
         return new PagedResult<MemberGroup>(totalCount, memberGroups);
@@ -259,6 +295,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
             join memberPolicy in memberPolicies
                 on policy.Id equals memberPolicy.PolicyId
             where memberPolicy.OrganizationId == organizationId && memberPolicy.MemberId == memberId
+                  && (policy.OrganizationId == organizationId || policy.Type == PolicyTypes.SysManaged)
             select policy;
 
         // inherited policies
@@ -275,6 +312,8 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
             join policy in policies
                 on groupPolicy.PolicyId equals policy.Id
             where groupMember.OrganizationId == organizationId && groupMember.MemberId == memberId
+                  && theGroup.OrganizationId == organizationId
+                  && (policy.OrganizationId == organizationId || policy.Type == PolicyTypes.SysManaged)
             select new
             {
                 GroupId = theGroup.Id,
@@ -393,6 +432,8 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
             join policy in policies
                 on groupPolicy.PolicyId equals policy.Id
             where groupMember.OrganizationId == organizationId && groupMember.MemberId == memberId
+                  && theGroup.OrganizationId == organizationId
+                  && (policy.OrganizationId == organizationId || policy.Type == PolicyTypes.SysManaged)
             select new InheritedMemberPolicy
             {
                 Id = policy.Id,
