@@ -6,6 +6,14 @@ namespace Domain.ReleaseHealth;
 /// </summary>
 public class MetricSourceBinding : Entity
 {
+    /// <summary>
+    /// How far back the worker reads when there is no recent successful query to continue from.
+    /// </summary>
+    public static readonly TimeSpan MaxLookback = TimeSpan.FromHours(1);
+
+    // reads the end of the previous range again, for data that reached the provider late
+    private static readonly TimeSpan Overlap = TimeSpan.FromMinutes(10);
+
     public Guid EnvId { get; set; }
     public Guid MetricId { get; set; }
     public Guid MetricVersionId { get; set; }
@@ -43,4 +51,29 @@ public class MetricSourceBinding : Entity
     {
         return MetricSourceId == metricSourceId && QueryConfiguration.IsSameAs(queryConfiguration);
     }
+
+    /// <summary>
+    /// Whether the worker has to query the source: once in every sync interval, counted from the full hour.
+    /// </summary>
+    public bool IsDue(DateTime now)
+    {
+        return LastQueriedAt == null || LastQueriedAt < Floor(now, QueryConfiguration.GetSyncInterval());
+    }
+
+    /// <summary>
+    /// The start of the time range the worker reads: shortly before the last successful query, but at most
+    /// <see cref="MaxLookback"/> ago, rounded down to <see cref="QueryConfiguration.GetStartAlignment"/>.
+    /// </summary>
+    public DateTime GetQueryStart(DateTime now, DateTime? lastSucceededAt)
+    {
+        var start = now - MaxLookback;
+        if (lastSucceededAt - Overlap > start)
+        {
+            start = lastSucceededAt.Value - Overlap;
+        }
+
+        return Floor(start, QueryConfiguration.GetStartAlignment());
+    }
+
+    private static DateTime Floor(DateTime time, TimeSpan unit) => time.AddTicks(-(time.Ticks % unit.Ticks));
 }

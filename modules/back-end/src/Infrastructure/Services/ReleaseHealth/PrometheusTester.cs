@@ -11,8 +11,8 @@ using Microsoft.Security.AntiSSRF;
 namespace Infrastructure.Services.ReleaseHealth;
 
 /// <summary>
-/// Tests a connection with the constant query vector(1), which needs no collected metrics, and previews a binding's
-/// PromQL with query_range.
+/// Tests a connection with the constant query vector(1), which needs no collected metrics, and runs a binding's PromQL
+/// with query_range.
 /// </summary>
 public class PrometheusTester : IConnectionTester
 {
@@ -79,14 +79,15 @@ public class PrometheusTester : IConnectionTester
         MetricSourceSettings settings,
         MetricSourceCredential? credential,
         QueryConfiguration query,
+        DateTime start,
+        DateTime end,
         CancellationToken cancellationToken)
     {
-        var end = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var form = new Dictionary<string, string>
         {
             ["query"] = query.Prometheus.Promql,
-            ["start"] = (end - (long)PreviewResult.Range.TotalSeconds).ToString(CultureInfo.InvariantCulture),
-            ["end"] = end.ToString(CultureInfo.InvariantCulture),
+            ["start"] = new DateTimeOffset(start).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
+            ["end"] = new DateTimeOffset(end).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
             ["step"] = query.Prometheus.Step,
             ["timeout"] = "5s"
         };
