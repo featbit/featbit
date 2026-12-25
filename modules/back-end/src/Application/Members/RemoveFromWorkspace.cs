@@ -20,7 +20,7 @@ public class RemoveFromWorkspaceHandler(
 {
     public async ValueTask<bool> Handle(RemoveFromWorkspace request, CancellationToken cancellationToken)
     {
-        var workspaceSnapshot = await memberService.GetAuditSnapshotAsync(request.MemberId, null, request.WorkspaceId);
+        var workspaceSnapshot = await memberService.GetWorkspaceAuditSnapshotAsync(request.MemberId, request.WorkspaceId);
         var workspaceChange = new DataChange(workspaceSnapshot);
 
         // remove member from all organizations within the workspace
@@ -28,7 +28,7 @@ public class RemoveFromWorkspaceHandler(
             await organizationService.GetUserOrganizationsAsync(request.WorkspaceId, request.MemberId);
         foreach (var organization in organizations)
         {
-            var previous = await memberService.GetAuditSnapshotAsync(request.MemberId, organization.Id, request.WorkspaceId);
+            var previous = await memberService.GetAuditSnapshotAsync(request.MemberId, organization.Id);
             var change = new DataChange(previous);
             await memberService.DeleteAsync(organization.Id, request.MemberId);
             await publisher.Publish(new OnIamResourceChanged(request.WorkspaceId, organization.Id,

@@ -21,6 +21,7 @@ public class PolicyController : ApiControllerBase
     {
         var request = new GetPolicy
         {
+            OrganizationId = OrgId,
             Id = id
         };
 

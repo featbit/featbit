@@ -11,19 +11,16 @@ public class GetPolicyGroup : IRequest<PagedResult<PolicyGroup>>
     public PolicyGroupFilter Filter { get; set; }
 }
 
-public class GetPolicyGroupHandler : IRequestHandler<GetPolicyGroup, PagedResult<PolicyGroup>>
+public class GetPolicyGroupHandler(IPolicyService service, IamPermissionGuard guard)
+    : IRequestHandler<GetPolicyGroup, PagedResult<PolicyGroup>>
 {
-    private readonly IPolicyService _service;
-
-    public GetPolicyGroupHandler(IPolicyService service)
-    {
-        _service = service;
-    }
-
     public async ValueTask<PagedResult<PolicyGroup>> Handle(GetPolicyGroup request, CancellationToken cancellationToken)
     {
+        // Allow system-managed policies and policies owned by the current organization.
+        await guard.EnsurePolicyAccessibleAsync(request.OrganizationId, request.PolicyId);
+
         var groups =
-            await _service.GetGroupsAsync(request.OrganizationId, request.PolicyId, request.Filter);
+            await service.GetGroupsAsync(request.OrganizationId, request.PolicyId, request.Filter);
 
         return groups;
     }

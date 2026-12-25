@@ -61,7 +61,7 @@ public class OrganizationService(AppDbContext dbContext)
         return exists;
     }
 
-    public async Task AddUserAsync(
+    public async Task<bool> AddUserAsync(
         OrganizationUser organizationUser,
         ICollection<Guid>? policies,
         ICollection<Guid>? groups)
@@ -73,7 +73,7 @@ public class OrganizationService(AppDbContext dbContext)
         var exists = await ContainsUserAsync(organizationId, userId);
         if (exists)
         {
-            return;
+            return false;
         }
 
         // add organization user
@@ -100,5 +100,7 @@ public class OrganizationService(AppDbContext dbContext)
         }
 
         await SaveChangesAsync();
+
+        return true;
     }
 }

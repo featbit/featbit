@@ -12,7 +12,8 @@ public interface IOrganizationService : IService<Organization>
 
     Task<bool> ContainsUserAsync(Guid organizationId, Guid userId);
 
-    Task AddUserAsync(
+    /// <returns>True if a new organization membership was created.</returns>
+    Task<bool> AddUserAsync(
         OrganizationUser organizationUser,
         ICollection<Guid> policies = null,
         ICollection<Guid> groups = null

@@ -1,3 +1,4 @@
+using Application.Policies;
 using Application.Bases.Models;
 
 namespace Application.Groups;
@@ -11,19 +12,16 @@ public class GetGroupMember : IRequest<PagedResult<GroupMemberVm>>
     public GroupMemberFilter Filter { get; set; }
 }
 
-public class GetGroupMemberHandler : IRequestHandler<GetGroupMember, PagedResult<GroupMemberVm>>
+public class GetGroupMemberHandler(IGroupService service, IamPermissionGuard guard)
+    : IRequestHandler<GetGroupMember, PagedResult<GroupMemberVm>>
 {
-    private readonly IGroupService _service;
-
-    public GetGroupMemberHandler(IGroupService service)
-    {
-        _service = service;
-    }
-
     public async ValueTask<PagedResult<GroupMemberVm>> Handle(GetGroupMember request, CancellationToken cancellationToken)
     {
+        // Verify that the group belongs to the current organization.
+        await guard.EnsureGroupAccessibleAsync(request.OrganizationId, request.GroupId);
+
         var members =
-            await _service.GetMembersAsync(request.OrganizationId, request.GroupId, request.Filter);
+            await service.GetMembersAsync(request.OrganizationId, request.GroupId, request.Filter);
 
         return members;
     }

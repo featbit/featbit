@@ -33,7 +33,7 @@ public class GetDefaultPermissionsHandler(
         var policies = policyIds.Length == 0
             ? Array.Empty<Policy>()
             : await policyService.FindManyAsync(policy =>
-                policyIds.Contains(policy.Id) && (policy.OrganizationId == null || policy.OrganizationId == request.OrganizationId)
+                policyIds.Contains(policy.Id) && (policy.Type == PolicyTypes.SysManaged || policy.OrganizationId == request.OrganizationId)
             );
         var groups = groupIds.Length == 0
             ? Array.Empty<Group>()

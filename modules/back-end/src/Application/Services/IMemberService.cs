@@ -10,7 +10,9 @@ namespace Application.Services;
 
 public interface IMemberService
 {
-    Task<MemberAuditSnapshot?> GetAuditSnapshotAsync(Guid id, Guid? organizationId, Guid workspaceId);
+    Task<MemberAuditSnapshot?> GetAuditSnapshotAsync(Guid id, Guid organizationId);
+
+    Task<MemberAuditSnapshot?> GetWorkspaceAuditSnapshotAsync(Guid id, Guid workspaceId);
 
     Task<Member> GetAsync(Guid organizationId, Guid memberId);
 
