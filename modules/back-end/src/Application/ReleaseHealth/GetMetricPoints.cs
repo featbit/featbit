@@ -57,6 +57,7 @@ public class GetMetricPointsHandler(IMetricSourceBindingService bindings, IMetri
         var found = await snapshots.FindManyAsync(
             x => bindingIds.Contains(x.BindingId) && x.QueriedAt >= from && x.QueriedAt <= lastQueriedAt
         );
+        var snapshotsByBinding = found.ToLookup(x => x.BindingId);
 
         return history
             .OrderBy(x => x.CreatedAt)
@@ -66,7 +67,7 @@ public class GetMetricPointsHandler(IMetricSourceBindingService bindings, IMetri
                 MetricVersionId = x.MetricVersionId,
                 Revision = x.Revision,
                 CreatedAt = x.CreatedAt,
-                Points = MetricSnapshot.MergePoints(found.Where(s => s.BindingId == x.Id), from, to)
+                Points = MetricSnapshot.MergePoints(snapshotsByBinding[x.Id], from, to)
             })
             .Where(x => x.Points.Count > 0)
             .ToList();
