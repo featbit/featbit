@@ -31,16 +31,5 @@ public static class ConfigurationExtensions
                 ? mode
                 : ConsistencyMode.BestEffort;
         }
-
-        /// <summary>
-        /// Whether this API server collects release health metrics in the background, from configuration key
-        /// "ReleaseHealth:MetricMonitorEnabled". Returns false when the key is unset or cannot be parsed. Never throws.
-        /// </summary>
-        public bool IsMetricMonitorEnabled()
-        {
-            var value = configuration.GetSection("ReleaseHealth:MetricMonitorEnabled").Value;
-
-            return bool.TryParse(value, out var enabled) && enabled;
-        }
     }
 }

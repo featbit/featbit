@@ -58,11 +58,8 @@ public static class ConfigureServices
         services.AddSingleton<InsightsTracker>();
         services.AddHostedService<AppServices.InsightsFlushWorker>();
 
-        // release health metric collection, off by default
-        if (configuration.IsMetricMonitorEnabled())
-        {
-            services.AddHostedService<AppServices.MetricCollectionWorker>();
-        }
+        // release health metric collection
+        services.AddHostedService<AppServices.MetricCollectionWorker>();
 
         // messaging services
         services.AddMq(configuration);
