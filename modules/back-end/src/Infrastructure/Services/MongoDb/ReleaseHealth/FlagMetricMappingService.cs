@@ -16,4 +16,14 @@ public class FlagMetricMappingService(MongoDbClient mongoDb)
             .ThenBy(x => x.Id)
             .ToListAsync();
     }
+
+    public async Task<ICollection<(Guid EnvId, Guid MetricId)>> GetMetricsInUseAsync()
+    {
+        var metrics = await Queryable
+            .Select(x => new { x.EnvId, x.MetricId })
+            .Distinct()
+            .ToListAsync();
+
+        return metrics.Select(x => (x.EnvId, x.MetricId)).ToList();
+    }
 }

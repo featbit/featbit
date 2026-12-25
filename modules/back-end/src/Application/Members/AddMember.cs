@@ -1,3 +1,4 @@
+using Application.Policies;
 using Application.AuditLogs;
 using Domain.AuditLogs;
 using Application.Bases;
@@ -48,6 +49,7 @@ public class AddMemberValidator : AbstractValidator<AddMember>
 public class AddMemberHandler(
     IWorkspaceService workspaceService,
     IOrganizationService organizationService,
+    IamPermissionGuard guard,
     IUserService userService,
     IIdentityService identityService,
     ICurrentUser currentUser, IMemberService memberService, IPublisher publisher)
@@ -55,6 +57,17 @@ public class AddMemberHandler(
 {
     public async ValueTask<bool> Handle(AddMember request, CancellationToken cancellationToken)
     {
+        // if no policies or groups are specified, use the organization's default permissions
+        if (request.PolicyIds.Count == 0 && request.GroupIds.Count == 0)
+        {
+            var organization = await organizationService.GetAsync(request.OrganizationId);
+            request.PolicyIds = organization.DefaultPermissions.PolicyIds;
+            request.GroupIds = organization.DefaultPermissions.GroupIds;
+        }
+
+        // Verify that all selected groups and policies are available in this organization.
+        await guard.EnsureAssignmentsAllowedAsync(request.OrganizationId, request.PolicyIds, request.GroupIds);
+
         var email = request.Email;
 
         Guid userId;
@@ -73,30 +86,28 @@ public class AddMemberHandler(
             userId = user.Id;
         }
 
-        var previous = await memberService.GetAuditSnapshotAsync(userId, request.OrganizationId, request.WorkspaceId);
-        var change = new DataChange(previous);
-
         // ensure user is in workspace
         await workspaceService.AddUserIfNotExistsAsync(request.WorkspaceId, userId);
 
-        // if no policies or groups are specified, use the organization's default permissions
-        if (request.PolicyIds.Count == 0 && request.GroupIds.Count == 0)
-        {
-            var organization = await organizationService.GetAsync(request.OrganizationId);
-            request.PolicyIds = organization.DefaultPermissions.PolicyIds;
-            request.GroupIds = organization.DefaultPermissions.GroupIds;
-        }
-
         var organizationUser = new OrganizationUser(request.OrganizationId, userId, currentUser.Id);
-        await organizationService.AddUserAsync(
+        var added = await organizationService.AddUserAsync(
             organizationUser,
             request.PolicyIds,
             request.GroupIds
         );
 
-        var current = await memberService.GetAuditSnapshotAsync(userId, request.OrganizationId, request.WorkspaceId);
-        await publisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Member, Operations.AddMember, current ?? previous, change.To(current), currentUser.Id), cancellationToken);
+        var current = await memberService.GetAuditSnapshotAsync(userId, request.OrganizationId);
+        var change = new DataChange(added ? null : current);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Member,
+            Operations.AddMember,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
         return true;
     }
 }

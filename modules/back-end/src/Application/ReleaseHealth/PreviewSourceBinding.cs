@@ -53,7 +53,10 @@ public class PreviewSourceBindingHandler(
             : protector.Unprotect(source.EnvId, source.Credential);
 
         var tester = testers.Single(x => x.ProviderType == source.ProviderType);
-        var result = await tester.PreviewAsync(source.Settings, credential, config, cancellationToken);
+        var now = DateTime.UtcNow;
+        var result = await tester.PreviewAsync(
+            source.Settings, credential, config, now - PreviewResult.Range, now, cancellationToken
+        );
 
         return result.Success ? result.CheckAgainst(metric.GetCurrentVersion().ResultContract) : result;
     }

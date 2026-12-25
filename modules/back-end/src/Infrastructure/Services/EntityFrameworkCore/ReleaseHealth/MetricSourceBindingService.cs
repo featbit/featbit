@@ -52,4 +52,32 @@ public class MetricSourceBindingService(AppDbContext dbContext)
 
         return new PagedResult<MetricSourceBinding>(totalCount, items);
     }
+
+    public async Task<ICollection<MetricSourceBinding>> GetCurrentListAsync(Guid[] metricIds)
+    {
+        return await Queryable
+            .Where(x => metricIds.Contains(x.MetricId))
+            .GroupBy(x => new { x.EnvId, x.MetricVersionId })
+            .Select(g => g.OrderByDescending(x => x.Revision).First())
+            .ToListAsync();
+    }
+
+    public async Task<bool> TryStartQueryAsync(MetricSourceBinding binding, DateTime queriedAt)
+    {
+        var updated = await Queryable
+            .Where(x => x.Id == binding.Id && x.LastQueriedAt == binding.LastQueriedAt)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.QueryStatus, QueryStatuses.Querying)
+                .SetProperty(x => x.LastQueriedAt, queriedAt)
+            );
+
+        return updated > 0;
+    }
+
+    public async Task FinishQueryAsync(Guid id, string status)
+    {
+        await Queryable
+            .Where(x => x.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.QueryStatus, status));
+    }
 }

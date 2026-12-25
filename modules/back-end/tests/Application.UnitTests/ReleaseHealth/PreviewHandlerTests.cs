@@ -55,7 +55,9 @@ public class PreviewHandlerTests
     private void Returns(params double[] values)
     {
         var points = values.Select((x, i) => new MetricPoint(DateTime.UnixEpoch.AddMinutes(i), x)).ToList();
-        _tester.Setup(x => x.PreviewAsync(_source.Settings, null, It.IsAny<QueryConfiguration>(), CancellationToken.None))
+        _tester.Setup(x => x.PreviewAsync(
+                _source.Settings, null, It.IsAny<QueryConfiguration>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
+                CancellationToken.None))
             .ReturnsAsync(PreviewResult.Ok(points));
     }
 
@@ -106,7 +108,7 @@ public class PreviewHandlerTests
         Assert.Equal(ErrorCodes.QueryProviderMismatch, ex.Message);
         _tester.Verify(x => x.PreviewAsync(
             It.IsAny<MetricSourceSettings>(), It.IsAny<MetricSourceCredential>(), It.IsAny<QueryConfiguration>(),
-            It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

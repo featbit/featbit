@@ -1,3 +1,4 @@
+using Application.Bases.Exceptions;
 using Domain.AuditLogs;
 using Application.Bases.Models;
 using Application.Groups;
@@ -12,18 +13,42 @@ namespace Infrastructure.Services.MongoDb;
 
 public class GroupService(MongoDbClient mongoDb) : MongoDbService<Group>(mongoDb), IGroupService
 {
-    public async Task<GroupAuditSnapshot?> GetAuditSnapshotAsync(Guid id)
+    public async Task<Group> GetAsync(Guid organizationId, Guid groupId)
     {
-        var group = await MongoDb.QueryableOf<Group>().FirstOrDefaultAsync(x => x.Id == id);
-        if (group == null) return null;
-        var memberIds = await MongoDb.QueryableOf<GroupMember>().Where(x => x.GroupId == id).Select(x => x.MemberId).ToListAsync();
-        var policyIds = await MongoDb.QueryableOf<GroupPolicy>().Where(x => x.GroupId == id).Select(x => x.PolicyId).ToListAsync();
-        var members = await MongoDb.QueryableOf<User>().Where(x => memberIds.Contains(x.Id))
-            .Select(x => new IamAuditReference(x.Id, x.Name, "member/" + x.Email)).ToListAsync();
-        var policies = await MongoDb.QueryableOf<Policy>().Where(x => policyIds.Contains(x.Id))
-            .Select(x => new PolicyAuditReference(x.Id, x.Name, "policy/" + x.Key, x.Type)).ToListAsync();
-        return new GroupAuditSnapshot(group.Id, group.Name, $"group/{group.Name}", group.Description,
-            members.OrderBy(x => x.Id).ToArray(), policies.OrderBy(x => x.Id).ToArray());
+        var group = await FindOneAsync(x => x.Id == groupId && x.OrganizationId == organizationId);
+        return group ?? throw new EntityNotFoundException(nameof(Group), groupId.ToString());
+    }
+
+    public async Task<GroupAuditSnapshot> GetAuditSnapshotAsync(Group group)
+    {
+        var memberIds = await MongoDb.QueryableOf<GroupMember>()
+            .Where(x => x.GroupId == group.Id)
+            .Select(x => x.MemberId)
+            .ToListAsync();
+
+        var policyIds = await MongoDb.QueryableOf<GroupPolicy>()
+            .Where(x => x.GroupId == group.Id)
+            .Select(x => x.PolicyId)
+            .ToListAsync();
+
+        var members = await MongoDb.QueryableOf<User>()
+            .Where(x => memberIds.Contains(x.Id))
+            .Select(x => new IamAuditReference(x.Id, x.Name, "member/" + x.Email))
+            .ToListAsync();
+
+        var policies = await MongoDb.QueryableOf<Policy>()
+            .Where(x => policyIds.Contains(x.Id))
+            .Select(x => new PolicyAuditReference(x.Id, x.Name, "policy/" + x.Key, x.Type))
+            .ToListAsync();
+
+        return new GroupAuditSnapshot(
+            group.Id,
+            group.Name,
+            $"group/{group.Name}",
+            group.Description,
+            members.OrderBy(x => x.Id).ToArray(),
+            policies.OrderBy(x => x.Id).ToArray()
+        );
     }
 
     public async Task DeleteAsync(Guid id)
@@ -99,7 +124,7 @@ public class GroupService(MongoDbClient mongoDb) : MongoDbService<Group>(mongoDb
 
         if (!filter.GetAllMembers)
         {
-            query = query.Where(x => x.Groups.Any(y => y.GroupId == groupId));
+            query = query.Where(x => x.Groups.Any(y => y.OrganizationId == organizationId && y.GroupId == groupId));
         }
 
         // email filter
@@ -121,7 +146,7 @@ public class GroupService(MongoDbClient mongoDb) : MongoDbService<Group>(mongoDb
             Id = x.Id,
             Name = x.Name,
             Email = x.Email,
-            IsGroupMember = x.Groups.Any(y => y.GroupId == groupId),
+            IsGroupMember = x.Groups.Any(y => y.OrganizationId == organizationId && y.GroupId == groupId),
         }).ToList();
 
         return new PagedResult<GroupMemberVm>(totalCount, vms);

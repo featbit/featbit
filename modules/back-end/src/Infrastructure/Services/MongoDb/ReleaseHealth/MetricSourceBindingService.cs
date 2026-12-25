@@ -53,4 +53,37 @@ public class MetricSourceBindingService(MongoDbClient mongoDb)
 
         return new PagedResult<MetricSourceBinding>(totalCount, items);
     }
+
+    public async Task<ICollection<MetricSourceBinding>> GetCurrentListAsync(Guid[] metricIds)
+    {
+        return await Queryable
+            .Where(x => metricIds.Contains(x.MetricId))
+            // the order of the index, so that MongoDB doesn't sort in memory
+            .OrderBy(x => x.EnvId)
+            .ThenBy(x => x.MetricVersionId)
+            .ThenByDescending(x => x.Revision)
+            .GroupBy(x => new { x.EnvId, x.MetricVersionId })
+            .Select(g => g.First())
+            .ToListAsync();
+    }
+
+    public async Task<bool> TryStartQueryAsync(MetricSourceBinding binding, DateTime queriedAt)
+    {
+        var filter = Builders<MetricSourceBinding>.Filter.Where(
+            x => x.Id == binding.Id && x.LastQueriedAt == binding.LastQueriedAt
+        );
+        var update = Builders<MetricSourceBinding>.Update
+            .Set(x => x.QueryStatus, QueryStatuses.Querying)
+            .Set(x => x.LastQueriedAt, queriedAt);
+
+        var result = await Collection.UpdateOneAsync(filter, update);
+        return result.MatchedCount > 0;
+    }
+
+    public async Task FinishQueryAsync(Guid id, string status)
+    {
+        await Collection.UpdateOneAsync(
+            x => x.Id == id, Builders<MetricSourceBinding>.Update.Set(x => x.QueryStatus, status)
+        );
+    }
 }
