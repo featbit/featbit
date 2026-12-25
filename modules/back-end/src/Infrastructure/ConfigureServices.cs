@@ -1,5 +1,6 @@
 using Application;
 using Application.Insights;
+using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
 using Application.Usages;
 using Domain.Users;
@@ -59,6 +60,7 @@ public static class ConfigureServices
         services.AddHostedService<AppServices.InsightsFlushWorker>();
 
         // release health metric collection
+        services.AddTransient<MetricCollector>();
         services.AddHostedService<AppServices.MetricCollectionWorker>();
 
         // messaging services

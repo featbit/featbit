@@ -4,7 +4,6 @@ using Application;
 using Application.AuditLogs;
 using Application.Environments;
 using Application.FeatureFlags;
-using Application.ReleaseHealth;
 using Application.RelayProxies;
 using Application.Segments;
 using Application.Users;
@@ -27,7 +26,6 @@ public static class ConfigureServices
         // custom services
         services.AddHttpContextAccessor();
         services.AddSingleton<ICurrentUser, CurrentUser>();
-        services.AddTransient<MetricCollector>();
 
         // permission guards
         services.AddTransient<FlagPermissionGuard>();
