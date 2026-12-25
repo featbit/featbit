@@ -12,15 +12,6 @@ public class SyncResult
 
     public string Reason { get; set; } = string.Empty;
 
-    public static SyncResult Ok()
-    {
-        return new SyncResult
-        {
-            Success = true,
-            SyncAt = DateTime.UtcNow
-        };
-    }
-
     public static SyncResult Ok(string serves, long dataVersion)
     {
         return new SyncResult
