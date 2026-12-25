@@ -48,7 +48,7 @@ public class SyncToAgentHandler(
 
         if (envIds.Length == 0)
         {
-            return SyncResult.Ok();
+            return SyncResult.Fail("No environments available to sync.");
         }
 
         try
