@@ -36,7 +36,7 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Every API server collects metrics in the background. On PostgreSQL it logs an error every 15 seconds until the `release_health_*` tables exist | With the infra script for the schema |
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
 | Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` and its metrics are still collected | PR 15 |
-| Deleting a metric or an environment leaves its metric monitors, and its collected snapshots until they are 7 days old | PR 15 |
+| Deleting a metric or an environment leaves its metric monitors, and its collected snapshots, which can still be read until they are 7 days old | PR 15 |
 | `[OpenApi]` attributes, so the endpoints are not in the public API docs | Authorization PR of the series |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | Prometheus endpoints can use `http`, so the connection test, the binding preview and metric collection can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |

@@ -11,9 +11,9 @@ public class BindingPointsVm
     public Guid BindingId { get; set; }
 
     /// <summary>
-    /// The number of the metric version whose contract the points follow.
+    /// The metric version whose contract the points follow.
     /// </summary>
-    public int MetricVersion { get; set; }
+    public Guid MetricVersionId { get; set; }
 
     public int Revision { get; set; }
 

@@ -11,23 +11,16 @@ public class MetricPointsHandlerTests
     private static readonly DateTime From = new(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime To = From.AddHours(1);
 
-    private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IMetricSourceBindingService> _bindings = new();
     private readonly Mock<IMetricSnapshotService> _snapshots = new();
     private readonly List<MetricSourceBinding> _savedBindings = [];
     private readonly List<MetricSnapshot> _savedSnapshots = [];
     private readonly Guid _envId = Guid.NewGuid();
-    private readonly Metric _metric;
+    private readonly Guid _metricId = Guid.NewGuid();
+    private readonly Guid _versionId = Guid.NewGuid();
 
     public MetricPointsHandlerTests()
     {
-        _metric = new Metric(
-            Guid.NewGuid(), "error_rate", "Error rate", null, null, 2, "Error percentage", Contract(), Guid.NewGuid())
-        {
-            Id = Guid.NewGuid()
-        };
-
-        _metrics.Setup(x => x.GetAsync(_metric.Id)).ReturnsAsync(_metric);
         _bindings
             .Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricSourceBinding, bool>>>()))
             .ReturnsAsync((Expression<Func<MetricSourceBinding, bool>> filter) =>
@@ -38,16 +31,10 @@ public class MetricPointsHandlerTests
                 _savedSnapshots.Where(filter.Compile()).ToList());
     }
 
-    private static MetricResultContract Contract() => new()
-    {
-        MeasurementKind = MeasurementKinds.Ratio,
-        Unit = new MetricUnit { Kind = MetricUnitKinds.Percent }
-    };
-
-    private MetricSourceBinding Bind(int revision, DateTime createdAt, Guid? envId = null)
+    private MetricSourceBinding Bind(int revision, DateTime createdAt, Guid? versionId = null, Guid? envId = null)
     {
         var binding = new MetricSourceBinding(
-            envId ?? _envId, _metric.Id, _metric.CurrentVersionId, Guid.NewGuid(), new QueryConfiguration(), revision)
+            envId ?? _envId, _metricId, versionId ?? _versionId, Guid.NewGuid(), new QueryConfiguration(), revision)
         {
             Id = Guid.NewGuid(),
             CreatedAt = createdAt
@@ -71,9 +58,9 @@ public class MetricPointsHandlerTests
             To = new DateTimeOffset(To).ToUnixTimeMilliseconds()
         };
 
-        return new GetMetricPointsHandler(_metrics.Object, _bindings.Object, _snapshots.Object)
+        return new GetMetricPointsHandler(_bindings.Object, _snapshots.Object)
             .Handle(
-                new GetMetricPoints { EnvId = _envId, MetricId = _metric.Id, Filter = filter }, CancellationToken.None);
+                new GetMetricPoints { EnvId = _envId, MetricId = _metricId, Filter = filter }, CancellationToken.None);
     }
 
     [Fact]
@@ -81,9 +68,8 @@ public class MetricPointsHandlerTests
     {
         var first = Bind(1, From.AddDays(-1));
         var second = Bind(2, From.AddMinutes(30));
-        _metric.Update("Error rate", null, null, 2, "Error percentage in 1 minute", Contract(), Guid.NewGuid());
-        var newVersion = Bind(1, From.AddMinutes(40));
-        Bind(2, From.AddMinutes(50)); // never queried
+        var newVersion = Bind(1, From.AddMinutes(40), versionId: Guid.NewGuid());
+        Bind(2, From.AddMinutes(50), newVersion.MetricVersionId); // never queried
         var otherEnv = Bind(1, From, envId: Guid.NewGuid());
         Collect(newVersion, From.AddMinutes(41), (From.AddMinutes(20), 3));
         Collect(second, From.AddMinutes(31), (From.AddMinutes(20), 2));
@@ -93,7 +79,10 @@ public class MetricPointsHandlerTests
         var result = await GetAsync();
 
         Assert.Equal([first.Id, second.Id, newVersion.Id], result.Select(x => x.BindingId));
-        Assert.Equal([(1, 1), (1, 2), (2, 1)], result.Select(x => (x.MetricVersion, x.Revision)));
+        Assert.Equal(
+            [(_versionId, 1), (_versionId, 2), (newVersion.MetricVersionId, 1)],
+            result.Select(x => (x.MetricVersionId, x.Revision))
+        );
         Assert.Equal([1, 2, 3], result.Select(x => Assert.Single(x.Points).Value));
         Assert.Equal(second.CreatedAt, result.ElementAt(1).CreatedAt);
     }

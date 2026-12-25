@@ -36,10 +36,8 @@ public class GetMetricPointsValidator : AbstractValidator<GetMetricPoints>
     }
 }
 
-public class GetMetricPointsHandler(
-    IMetricService metrics,
-    IMetricSourceBindingService bindings,
-    IMetricSnapshotService snapshots) : IRequestHandler<GetMetricPoints, ICollection<BindingPointsVm>>
+public class GetMetricPointsHandler(IMetricSourceBindingService bindings, IMetricSnapshotService snapshots)
+    : IRequestHandler<GetMetricPoints, ICollection<BindingPointsVm>>
 {
     public async ValueTask<ICollection<BindingPointsVm>> Handle(
         GetMetricPoints request, CancellationToken cancellationToken)
@@ -50,9 +48,6 @@ public class GetMetricPointsHandler(
             throw new EntityNotFoundException(nameof(MetricSourceBinding), request.MetricId.ToString());
         }
 
-        var metric = await metrics.GetAsync(request.MetricId);
-        var versions = metric.Versions.ToDictionary(x => x.Id, x => x.Version);
-
         var from = DateTimeOffset.FromUnixTimeMilliseconds(request.Filter.From!.Value).UtcDateTime;
         var to = DateTimeOffset.FromUnixTimeMilliseconds(request.Filter.To!.Value).UtcDateTime;
 
@@ -62,17 +57,16 @@ public class GetMetricPointsHandler(
         var found = await snapshots.FindManyAsync(
             x => bindingIds.Contains(x.BindingId) && x.QueriedAt >= from && x.QueriedAt <= lastQueriedAt
         );
-        var snapshotsByBinding = found.ToLookup(x => x.BindingId);
 
         return history
             .OrderBy(x => x.CreatedAt)
             .Select(x => new BindingPointsVm
             {
                 BindingId = x.Id,
-                MetricVersion = versions[x.MetricVersionId],
+                MetricVersionId = x.MetricVersionId,
                 Revision = x.Revision,
                 CreatedAt = x.CreatedAt,
-                Points = MetricSnapshot.MergePoints(snapshotsByBinding[x.Id], from, to)
+                Points = MetricSnapshot.MergePoints(found.Where(s => s.BindingId == x.Id), from, to)
             })
             .Where(x => x.Points.Count > 0)
             .ToList();
