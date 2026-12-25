@@ -1,3 +1,4 @@
+using Application.Policies;
 using Application.AuditLogs;
 using Application.Users;
 using Domain.AuditLogs;
@@ -14,30 +15,35 @@ public class AddGroupMember : IRequest<bool>
     public Guid MemberId { get; set; }
 }
 
-public class AddGroupMemberHandler : IRequestHandler<AddGroupMember, bool>
+public class AddGroupMemberHandler(
+    IGroupService service,
+    IamPermissionGuard guard,
+    IPublisher publisher,
+    ICurrentUser currentUser)
+    : IRequestHandler<AddGroupMember, bool>
 {
-    private readonly IPublisher _auditPublisher;
-    private readonly ICurrentUser _auditActor;
-
-    private readonly IGroupService _service;
-
-    public AddGroupMemberHandler(IGroupService service, IPublisher auditPublisher, ICurrentUser auditActor)
-    {
-        _auditPublisher = auditPublisher;
-        _auditActor = auditActor;
-        _service = service;
-    }
-    
     public async ValueTask<bool> Handle(AddGroupMember request, CancellationToken cancellationToken)
     {
-        var previous = await _service.GetAuditSnapshotAsync(request.GroupId);
+        var group = await service.GetAsync(request.OrganizationId, request.GroupId);
+
+        await guard.EnsureMemberInOrganizationAsync(request.OrganizationId, request.MemberId);
+
+        var previous = await service.GetAuditSnapshotAsync(group);
         var change = new DataChange(previous);
 
-        await _service.AddMemberAsync(request.OrganizationId, request.GroupId, request.MemberId);
+        await service.AddMemberAsync(request.OrganizationId, request.GroupId, request.MemberId);
 
-        var current = await _service.GetAuditSnapshotAsync(request.GroupId);
-        await _auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Group, Operations.AddGroupMember, current ?? previous, change.To(current), _auditActor.Id), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(group);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Group,
+            Operations.AddGroupMember,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return true;
     }

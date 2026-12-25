@@ -9,7 +9,9 @@ namespace Application.Services;
 
 public interface IPolicyService : IService<Policy>
 {
-    Task<PolicyAuditSnapshot?> GetAuditSnapshotAsync(Guid id);
+    Task<Policy> GetAsync(Guid organizationId, Guid policyId);
+
+    Task<PolicyAuditSnapshot> GetAuditSnapshotAsync(Policy policy);
 
     Task DeleteAsync(Guid id);
 

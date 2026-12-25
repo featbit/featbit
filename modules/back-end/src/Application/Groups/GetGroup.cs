@@ -2,21 +2,17 @@ namespace Application.Groups;
 
 public class GetGroup : IRequest<GroupVm>
 {
+    public Guid OrganizationId { get; set; }
+
     public Guid Id { get; set; }
 }
 
-public class GetGroupHandler : IRequestHandler<GetGroup, GroupVm>
+public class GetGroupHandler(IGroupService service)
+    : IRequestHandler<GetGroup, GroupVm>
 {
-    private readonly IGroupService _service;
-
-    public GetGroupHandler(IGroupService service)
-    {
-        _service = service;
-    }
-    
     public async ValueTask<GroupVm> Handle(GetGroup request, CancellationToken cancellationToken)
     {
-        var group = await _service.GetAsync(request.Id);
+        var group = await service.GetAsync(request.OrganizationId, request.Id);
 
         return new GroupVm(group);
     }

@@ -2,8 +2,6 @@ using Application.AuditLogs;
 using Application.Users;
 using Domain.AuditLogs;
 using Application.Bases;
-using Application.Bases.Exceptions;
-using Domain.Policies;
 
 namespace Application.Policies;
 
@@ -38,38 +36,37 @@ public class UpdatePolicySettingValidator : AbstractValidator<UpdatePolicySettin
     }
 }
 
-public class UpdatePolicySettingHandler : IRequestHandler<UpdatePolicySetting, PolicyVm>
+public class UpdatePolicySettingHandler(
+    IPolicyService service,
+    IPublisher publisher,
+    ICurrentUser currentUser)
+    : IRequestHandler<UpdatePolicySetting, PolicyVm>
 {
-    private readonly IPublisher _auditPublisher;
-    private readonly ICurrentUser _auditActor;
-
-    private readonly IPolicyService _service;
-
-    public UpdatePolicySettingHandler(IPolicyService service, IPublisher auditPublisher, ICurrentUser auditActor)
-    {
-        _auditPublisher = auditPublisher;
-        _auditActor = auditActor;
-        _service = service;
-    }
-
     public async ValueTask<PolicyVm> Handle(UpdatePolicySetting request, CancellationToken cancellationToken)
     {
-        var previous = await _service.GetAuditSnapshotAsync(request.PolicyId);
-        var change = new DataChange(previous);
+        var policy = await service.GetAsync(request.OrganizationId, request.PolicyId);
 
-        var policy = await _service.GetAsync(request.PolicyId);
-        if (policy.Type == PolicyTypes.SysManaged)
-        {
-            throw new BusinessException(ErrorCodes.CannotModifySysManagedPolicy);
-        }
+        // Only customer-managed policies in the current organization can be changed.
+        IamPermissionGuard.EnsurePolicyEditable(policy);
+
+        var previous = await service.GetAuditSnapshotAsync(policy);
+        var change = new DataChange(previous);
 
         policy.UpdateSetting(request.Name, request.Description);
 
-        await _service.UpdateAsync(policy);
+        await service.UpdateAsync(policy);
 
-        var current = await _service.GetAuditSnapshotAsync(request.PolicyId);
-        await _auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Policy, Operations.UpdatePolicySetting, current ?? previous, change.To(current), _auditActor.Id), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(policy);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Policy,
+            Operations.UpdatePolicySetting,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return new PolicyVm(policy);
     }

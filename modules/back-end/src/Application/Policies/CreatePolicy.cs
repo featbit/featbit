@@ -43,7 +43,7 @@ public class CreatePolicyValidator : AbstractValidator<CreatePolicy>
     }
 }
 
-public class CreatePolicyHandler(IPolicyService service, IPublisher auditPublisher, ICurrentUser auditActor) : IRequestHandler<CreatePolicy, PolicyVm>
+public class CreatePolicyHandler(IPolicyService service, IPublisher publisher, ICurrentUser currentUser) : IRequestHandler<CreatePolicy, PolicyVm>
 {
     public async ValueTask<PolicyVm> Handle(CreatePolicy request, CancellationToken cancellationToken)
     {
@@ -52,9 +52,17 @@ public class CreatePolicyHandler(IPolicyService service, IPublisher auditPublish
         await service.AddOneAsync(policy);
 
         var change = new DataChange(null);
-        var current = await service.GetAuditSnapshotAsync(policy.Id);
-        await auditPublisher.Publish(new OnIamResourceChanged(request.WorkspaceId, request.OrganizationId,
-            AuditLogRefTypes.Policy, Operations.CreatePolicy, current, change.To(current), auditActor.Id), cancellationToken);
+        var current = await service.GetAuditSnapshotAsync(policy);
+        var notification = new OnIamResourceChanged(
+            request.WorkspaceId,
+            request.OrganizationId,
+            AuditLogRefTypes.Policy,
+            Operations.CreatePolicy,
+            current,
+            change.To(current),
+            currentUser.Id
+        );
+        await publisher.Publish(notification, cancellationToken);
 
         return new PolicyVm(policy);
     }

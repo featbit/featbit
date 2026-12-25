@@ -86,7 +86,7 @@ public class RemoveFromWorkspaceHandlerTests
         orgSvc.Setup(x => x.GetUserOrganizationsAsync(workspaceId, memberId))
             .ReturnsAsync(Array.Empty<Organization>());
         var memberSvc = new Mock<IMemberService>(MockBehavior.Strict);
-        memberSvc.Setup(x => x.GetAuditSnapshotAsync(memberId, null, workspaceId))
+        memberSvc.Setup(x => x.GetWorkspaceAuditSnapshotAsync(memberId, workspaceId))
             .ReturnsAsync((Domain.AuditLogs.MemberAuditSnapshot?)null);
         var userSvc = new Mock<IUserService>();
         userSvc.Setup(x => x.GetWorkspacesAsync(memberId))
