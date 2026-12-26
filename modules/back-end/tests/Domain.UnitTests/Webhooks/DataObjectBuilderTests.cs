@@ -39,6 +39,7 @@ public class DataObjectBuilderTests
         var env = (Dictionary<string, object>)data["environment"];
         Assert.Equal(descriptor.Organization.Id, org["id"]);
         Assert.Equal(descriptor.Project.Name, proj["name"]);
+        Assert.Equal(["id", "name"], proj.Keys); // only alerts have the key
         Assert.Equal(descriptor.Environment.Id, env["id"]);
     }
 

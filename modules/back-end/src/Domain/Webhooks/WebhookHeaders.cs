@@ -21,4 +21,14 @@ public static class WebhookHeaders
     /// This header is sent if the webhook is configured with a secret. This is the HMAC hex digest of the request body, and is generated using the SHA-256 hash function and the secret as the HMAC key.
     /// </summary>
     public const string Signature = "X-FeatBit-Signature-256";
+
+    /// <summary>
+    /// Whether a custom header has the name of one of the headers above, in any case.
+    /// </summary>
+    public static bool HasReserved(KeyValuePair<string, string>[] headers)
+    {
+        string[] reserved = [Delivery, Event, HookId, Signature];
+
+        return headers?.Any(x => reserved.Contains(x.Key, StringComparer.OrdinalIgnoreCase)) == true;
+    }
 }

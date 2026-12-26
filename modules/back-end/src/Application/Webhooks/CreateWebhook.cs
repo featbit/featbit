@@ -18,9 +18,10 @@ public class CreateWebhook : WebhookBase, IRequest<WebhookVm>
 
 public class CreateWebhookValidator : AbstractValidator<CreateWebhook>
 {
-    public CreateWebhookValidator()
+    public CreateWebhookValidator(IWebhookSender webhookSender)
     {
        Include(new WebhookBaseValidator());
+       Include(new AlertWebhookValidator(webhookSender));
     }
 }
 

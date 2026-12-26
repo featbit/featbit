@@ -14,6 +14,13 @@ public class WebhookService(AppDbContext dbContext) : EntityFrameworkCoreService
         await SaveChangesAsync();
     }
 
+    public async Task UpdateLastDeliveryAsync(Guid id, LastDelivery lastDelivery)
+    {
+        await Queryable
+            .Where(x => x.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.LastDelivery, lastDelivery));
+    }
+
     public async Task<PagedResult<Webhook>> GetListAsync(Guid orgId, WebhookFilter filter)
     {
         var query = Queryable.Where(x => x.OrgId == orgId);

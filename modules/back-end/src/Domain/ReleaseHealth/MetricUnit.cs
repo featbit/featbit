@@ -54,6 +54,21 @@ public class MetricUnit
         };
     }
 
+    /// <summary>
+    /// The unit to show next to a value, e.g. "%", "ms" or "requests/s".
+    /// </summary>
+    public string GetLabel()
+    {
+        return Kind switch
+        {
+            MetricUnitKinds.Percent => "%",
+            MetricUnitKinds.Duration => "ms",
+            MetricUnitKinds.Data => "B",
+            MetricUnitKinds.Rate => $"{Numerator}/{(Per == "minute" ? "min" : Per[..1])}",
+            _ => Kind
+        };
+    }
+
     public bool IsSameAs(MetricUnit other)
     {
         return Kind == other.Kind && Numerator == other.Numerator && Per == other.Per;

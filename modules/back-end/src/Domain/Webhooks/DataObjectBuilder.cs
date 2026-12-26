@@ -1,5 +1,6 @@
 using Domain.Environments;
 using Domain.FeatureFlags;
+using Domain.ReleaseHealth;
 using Domain.Segments;
 
 namespace Domain.Webhooks;
@@ -92,6 +93,25 @@ public static class DataObjectBuilder
                 ["isArchived"] = BooleanToString(segment.IsArchived),
                 ["flagReferences"] = flagReferences
             }
+        };
+
+        return dataObject;
+    }
+
+    /// <summary>
+    /// Adds the alert and the fields only alerts have. Call it after <see cref="AddResourceDescriptor"/>: for alerts,
+    /// the project and environment also have a key.
+    /// </summary>
+    public static Dictionary<string, object> AddAlert(this Dictionary<string, object> dataObject, AlertEvent alert)
+    {
+        dataObject["eventId"] = alert.Id;
+        dataObject["isTest"] = false;
+        dataObject["project"] = alert.Resource.Project;
+        dataObject["environment"] = alert.Resource.Environment;
+        dataObject["data"] = new Dictionary<string, object>
+        {
+            ["kind"] = "alert",
+            ["object"] = alert.Alert
         };
 
         return dataObject;

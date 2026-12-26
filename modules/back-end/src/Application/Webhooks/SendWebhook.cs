@@ -36,6 +36,11 @@ public class SendWebhookValidator : AbstractValidator<SendWebhook>
                     return false;
                 }
             }).WithErrorCode(ErrorCodes.Invalid("payload"));
+
+        RuleFor(x => x.Headers)
+            .Must(x => !WebhookHeaders.HasReserved(x))
+            .When(x => WebhookEvents.AlertEvents.All.Contains(x.Events))
+            .WithErrorCode(ErrorCodes.Invalid("headers"));
     }
 }
 
@@ -53,7 +58,8 @@ public class SendWebhookHandler : IRequestHandler<SendWebhook, WebhookDelivery>
         using var json = JsonDocument.Parse(request.Payload);
         if (request.PreventEmptyPayloads && json.RootElement.IsEmptyObject())
         {
-            return WebhookDelivery.Ignored("Not allowed to send an empty JSON object", request.Url, request.Payload);
+            var url = WebhookDelivery.GetVisibleUrl(request.Url, request.Events);
+            return WebhookDelivery.Ignored("Not allowed to send an empty JSON object", url, request.Payload);
         }
 
         var delivery = await _webhookSender.SendAsync(request);
