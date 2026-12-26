@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Domain.AuditLogs;
 using Domain.FeatureFlags;
+using Domain.ReleaseHealth;
 using Domain.Segments;
 using Domain.SemanticPatch;
 using Domain.Utils;
@@ -161,6 +162,9 @@ public class WebhookHandler : IGeneralWebhookHandler
         await SendWebhooksAsync(availableWebhooks, dataObject);
     }
 
+    public Task<AlertDelivery> HandleAsync(Guid webhookId, AlertEvent alert) =>
+        _webhookSender.SendAsync(webhookId, alert);
+
     private async Task SendWebhooksAsync(Webhook[] webhooks, Dictionary<string, object> dataObject)
     {
         foreach (var webhook in webhooks)
@@ -171,8 +175,7 @@ public class WebhookHandler : IGeneralWebhookHandler
                 continue;
             }
 
-            webhook.LastDelivery = new LastDelivery(delivery);
-            await _webhookService.UpdateAsync(webhook);
+            await _webhookService.UpdateLastDeliveryAsync(webhook.Id, new LastDelivery(delivery));
         }
     }
 }

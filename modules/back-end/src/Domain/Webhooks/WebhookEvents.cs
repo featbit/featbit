@@ -115,6 +115,14 @@ public static class WebhookEvents
         }
     }
 
+    public static class AlertEvents
+    {
+        public const string Triggered = "alert.triggered";
+        public const string Recovered = "alert.recovered";
+
+        public static readonly string[] All = [Triggered, Recovered];
+    }
+
     public static readonly string[] All =
     {
         FlagEvents.Created,
@@ -135,6 +143,9 @@ public static class WebhookEvents
         SegmentEvents.RulesChanged,
         SegmentEvents.TargetUsersChanged,
         SegmentEvents.BasicInfoUpdated,
-        SegmentEvents.Deleted
+        SegmentEvents.Deleted,
+
+        AlertEvents.Triggered,
+        AlertEvents.Recovered
     };
 }

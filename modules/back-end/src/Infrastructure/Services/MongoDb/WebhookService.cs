@@ -13,6 +13,13 @@ public class WebhookService(MongoDbClient mongoDb) : MongoDbService<Webhook>(mon
         await MongoDb.CollectionOf<WebhookDelivery>().InsertOneAsync(delivery);
     }
 
+    public async Task UpdateLastDeliveryAsync(Guid id, LastDelivery lastDelivery)
+    {
+        await Collection.UpdateOneAsync(
+            x => x.Id == id, Builders<Webhook>.Update.Set(x => x.LastDelivery, lastDelivery)
+        );
+    }
+
     public async Task<PagedResult<Webhook>> GetListAsync(Guid orgId, WebhookFilter filter)
     {
         var query = Queryable.Where(x => x.OrgId == orgId);

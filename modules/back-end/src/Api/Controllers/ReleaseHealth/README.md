@@ -33,6 +33,7 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Binding endpoints do not yet check that the metric belongs to the environment's project or that the environment belongs to the current organization | PR 12 |
 | Flag metric mapping endpoints have no flag permission checks and do not check that the environment belongs to the current organization | PR 12 |
 | Metric monitor endpoints (read, read the collected points, pause and resume) have no permission checks and do not check that the environment belongs to the current organization | PR 12 |
+| Webhooks can subscribe to `alert.triggered` and `alert.recovered`, but nothing sends these events yet: `IWebhookHandler.HandleAsync(Guid, AlertEvent)` has no caller | PR 9 |
 | Every API server collects metrics in the background. On PostgreSQL it logs an error every 15 seconds until the `release_health_*` tables exist | With the infra script for the schema |
 | Deleting a metric or metric source leaves its bindings in place, even when they reference the deleted record | PR 15 |
 | Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` and its metrics are still collected | PR 15 |

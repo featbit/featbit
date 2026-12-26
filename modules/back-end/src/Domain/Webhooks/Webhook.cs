@@ -1,3 +1,5 @@
+using Domain.ReleaseHealth;
+
 namespace Domain.Webhooks;
 
 public class Webhook : FullAuditedEntity
@@ -85,5 +87,28 @@ public class Webhook : FullAuditedEntity
         PreventEmptyPayloads = preventEmptyPayloads;
 
         MarkAsUpdated(currentUserId);
+    }
+
+    /// <summary>
+    /// Why this webhook can't receive the alert, as one of <see cref="AlertDeliveryReasons"/>, or null when it can.
+    /// </summary>
+    public string GetAlertBlockReason(AlertEvent alert)
+    {
+        if (!IsActive)
+        {
+            return AlertDeliveryReasons.WebhookDisabled;
+        }
+
+        if (!Scopes.Any(alert.Resource.MatchScope))
+        {
+            return AlertDeliveryReasons.OutOfScope;
+        }
+
+        if (!Events.Any(WebhookEvents.AlertEvents.All.Contains))
+        {
+            return AlertDeliveryReasons.NoAlertEvents;
+        }
+
+        return Events.Contains(alert.Name) ? null : AlertDeliveryReasons.NotSubscribed;
     }
 }

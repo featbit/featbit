@@ -9,9 +9,10 @@ public class UpdateWebhook : WebhookBase, IRequest<WebhookVm>
 
 public class UpdateWebhookValidator : AbstractValidator<UpdateWebhook>
 {
-    public UpdateWebhookValidator()
+    public UpdateWebhookValidator(IWebhookSender webhookSender)
     {
         Include(new WebhookBaseValidator());
+        Include(new AlertWebhookValidator(webhookSender));
     }
 }
 

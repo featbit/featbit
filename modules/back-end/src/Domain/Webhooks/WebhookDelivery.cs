@@ -4,6 +4,11 @@ namespace Domain.Webhooks;
 
 public class WebhookDelivery : Entity
 {
+    private const string Hidden = "***";
+
+    private static readonly string[] AlertVisibleHeaders =
+        [WebhookHeaders.Delivery, WebhookHeaders.Event, WebhookHeaders.HookId];
+
     public Guid WebhookId { get; set; }
 
     public bool Success { get; set; }
@@ -32,11 +37,30 @@ public class WebhookDelivery : Entity
     {
         Request = new
         {
-            url,
-            headers = headers.ToDictionary(x => x.Key, x => string.Join("; ", x.Value)),
+            url = GetVisibleUrl(url, Events),
+            headers = headers.ToDictionary(
+                x => x.Key,
+                x => IsAlert(Events) && !AlertVisibleHeaders.Contains(x.Key) ? Hidden : string.Join("; ", x.Value)
+            ),
             payload
         };
     }
+
+    /// <summary>
+    /// The URL to show in delivery logs and test results. For an alert the path and query are hidden, because chat
+    /// tools put a token in them.
+    /// </summary>
+    public static string GetVisibleUrl(string url, string events)
+    {
+        if (!IsAlert(events))
+        {
+            return url;
+        }
+
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"{uri.Scheme}://{uri.Authority}/{Hidden}" : Hidden;
+    }
+
+    private static bool IsAlert(string events) => WebhookEvents.AlertEvents.All.Contains(events);
 
     public async Task AddResponseAsync(HttpResponseMessage response)
     {
