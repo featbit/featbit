@@ -103,7 +103,8 @@ public class WebhookSender : IWebhookSender
         }
         catch (AntiSSRFException ex)
         {
-            _logger.LogWarning("Blocked webhook request to '{Url}' due to AntiSSRF policy: {Message}", request.Url, ex.Message);
+            var url = WebhookDelivery.GetVisibleUrl(request.Url, request.Events);
+            _logger.LogWarning("Blocked webhook request to '{Url}' due to AntiSSRF policy: {Message}", url, ex.Message);
 
             var error = new
             {

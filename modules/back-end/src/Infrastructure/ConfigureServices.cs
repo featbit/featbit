@@ -76,6 +76,7 @@ public static class ConfigureServices
         var webhookAllowedHosts = Services.WebhookHandlerFactory.GetAllowedHosts(configuration);
         services
             .AddHttpClient<IWebhookSender, Services.WebhookSender>()
+            .RemoveAllLoggers() // they log the URL path, which can hold a token
             .ConfigurePrimaryHttpMessageHandler(() =>
                 Services.WebhookHandlerFactory.CreateHandler(webhookAllowedAddresses, webhookAllowedHosts)
             );
