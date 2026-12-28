@@ -53,9 +53,7 @@ public class SendWebhookHandler : IRequestHandler<SendWebhook, WebhookDelivery>
         using var json = JsonDocument.Parse(request.Payload);
         if (request.PreventEmptyPayloads && json.RootElement.IsEmptyObject())
         {
-            // An alert URL can hold a chat tool's token. Sending hides it, but nothing is sent here, so hide it now.
-            var url = WebhookDelivery.GetVisibleUrl(request.Url, request.Events);
-            return WebhookDelivery.Ignored("Not allowed to send an empty JSON object", url, request.Payload);
+            return WebhookDelivery.Ignored("Not allowed to send an empty JSON object", request.Url, request.Payload);
         }
 
         var delivery = await _webhookSender.SendAsync(request);

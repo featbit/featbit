@@ -1,5 +1,3 @@
-using Domain.ReleaseHealth;
-
 namespace Domain.Webhooks;
 
 public class Webhook : FullAuditedEntity
@@ -87,23 +85,5 @@ public class Webhook : FullAuditedEntity
         PreventEmptyPayloads = preventEmptyPayloads;
 
         MarkAsUpdated(currentUserId);
-    }
-
-    /// <summary>
-    /// Why this webhook can't receive the alert, or null when it can.
-    /// </summary>
-    public string GetAlertBlockReason(AlertEvent alert)
-    {
-        if (!IsActive)
-        {
-            return "The webhook is disabled";
-        }
-
-        if (!Scopes.Any(alert.Resource.MatchScope))
-        {
-            return "The environment is not in the webhook's scopes";
-        }
-
-        return Events.Contains(alert.Name) ? null : "The webhook doesn't subscribe to the event";
     }
 }

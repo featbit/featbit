@@ -1,8 +1,8 @@
-using System.Linq.Expressions;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Application.Services;
+using Domain.Environments;
 using Domain.ReleaseHealth;
 using Domain.Webhooks;
 using Infrastructure.Services;
@@ -11,14 +11,15 @@ using Moq;
 
 namespace Infrastructure.UnitTests.Services;
 
-public class WebhookSenderTests
+public class WebhookHandlerTests
 {
     private const string Triggered = WebhookEvents.AlertEvents.Triggered;
     private const string Recovered = WebhookEvents.AlertEvents.Recovered;
 
+    private static readonly Guid WebhookId = Guid.NewGuid();
+
     private readonly Receiver _receiver = new();
-    private readonly List<WebhookDelivery> _logs = [];
-    private Webhook _webhook = NewWebhook();
+    private readonly Webhook _webhook = NewWebhook(WebhookId);
 
     // every unit a metric can have, with both severities and both events: 104 cases
     public static IEnumerable<TheoryDataRow<string, string, string, string, string>> AlertCases()
@@ -38,7 +39,7 @@ public class WebhookSenderTests
             select ("rate", Unit("rate", numerator: numerator, per: period.Item1), $"{numerator}/{period.Item2}")
         ];
 
-        return from name in WebhookEvents.AlertEvents.All
+        return from name in new[] { Triggered, Recovered }
             from severity in new[] { "warning", "critical" }
             from u in units
             select new TheoryDataRow<string, string, string, string, string>(name, severity, u.Kind, u.Unit, u.Label);
@@ -50,7 +51,7 @@ public class WebhookSenderTests
     // the expected payload is the specification's sample with only the unit, label, severity and rule name replaced
     [Theory]
     [MemberData(nameof(AlertCases))]
-    public async Task SendAsync_DefaultTemplate_SendsTheSpecifiedPayload(
+    public async Task HandleAsync_Alert_SendsTheSpecifiedPayload(
         string name, string severity, string measurementKind, string unit, string label)
     {
         const string ruleName = "\"a\"\n\\b \u9519\u8bef {{events}}";
@@ -71,7 +72,7 @@ public class WebhookSenderTests
             MeasurementKind = measurementKind,
             Unit = new MetricUnit { Kind = input.Kind, Numerator = input.Numerator, Per = input.Per }
         }.Normalize();
-        var sample = AlertEvent.Sample(name);
+        var sample = Sample(name);
         var alert = sample.Alert with
         {
             Metric = sample.Alert.Metric with { ResultContract = contract },
@@ -79,146 +80,120 @@ public class WebhookSenderTests
             Evaluation = sample.Alert.Evaluation with { HealthStatus = healthStatus }
         };
 
-        var result = await SendAsync(sample with { Alert = alert });
+        await HandleAsync(sample with { Alert = alert });
 
-        Assert.True(result.Success);
-        var actual = JsonNode.Parse(Assert.Single(_receiver.Requests).Body)!;
+        Assert.True(_webhook.LastDelivery.Success);
+        var actual = JsonNode.Parse(Assert.Single(_receiver.Bodies))!;
         Assert.True(JsonNode.DeepEquals(expected, actual), actual.ToJsonString());
     }
 
     [Theory]
-    [InlineData("organization", "The webhook doesn't exist")]
-    [InlineData("disabled", "The webhook is disabled")]
-    [InlineData("scope", "The environment is not in the webhook's scopes")]
-    [InlineData("events", "The webhook doesn't subscribe to the event")]
-    [InlineData("empty payload", "Not allowed to send an empty JSON object")]
-    public async Task SendAsync_WebhookCannotReceiveIt_SendsNothing(string change, string reason)
+    [InlineData("another webhook")]
+    [InlineData("disabled")]
+    [InlineData("another environment")]
+    public async Task HandleAsync_AlertWebhookIsNotAvailable_SendsNothing(string reason)
     {
-        _webhook.PreventEmptyPayloads = true;
-        switch (change)
+        switch (reason)
         {
-            case "organization": _webhook.OrgId = Guid.NewGuid(); break;
+            case "another webhook": _webhook.Id = Guid.NewGuid(); break;
             case "disabled": _webhook.IsActive = false; break;
-            case "scope": _webhook.Scopes = [_webhook.Scopes[0].Split('/')[0] + "/" + Guid.NewGuid()]; break;
-            case "events": _webhook.Events = [WebhookEvents.FlagEvents.Created, Recovered]; break;
-            case "empty payload": _webhook.PayloadTemplate = "{}"; break;
+            case "another environment": _webhook.Scopes = [$"{Sample(Triggered).Resource.Project.Id}/{Guid.NewGuid()}"]; break;
         }
 
-        var result = await SendAsync(AlertEvent.Sample(Triggered));
+        await HandleAsync(Sample(Triggered));
 
-        AssertNotSent(reason, result);
-        Assert.Empty(_receiver.Requests);
-        Assert.Empty(_logs);
+        Assert.Empty(_receiver.Bodies);
+        Assert.Null(_webhook.LastDelivery);
     }
 
-    [Theory]
-    [InlineData("{ \"token\": \"secret\" {{#if}}")] // doesn't compile
-    [InlineData("{ \"token\": secret }")] // not JSON
-    [InlineData("[]")] // not an object
-    public async Task SendAsync_InvalidTemplate_LogsTheTimeWithoutTheTemplate(string template)
+    private async Task HandleAsync(AlertEvent alert)
     {
-        _webhook.PayloadTemplate = template;
-
-        var result = await SendAsync(AlertEvent.Sample(Triggered));
-
-        Assert.Empty(_receiver.Requests);
-        var log = Assert.Single(_logs);
-        Assert.Same(log, result);
-        Assert.False(log.Success);
-        Assert.NotEqual(default, log.StartedAt);
-        Assert.DoesNotContain("secret", JsonSerializer.Serialize(log));
-    }
-
-    [Fact]
-    public async Task SendAsync_SecretChangesBeforeTheRetry_SendsTheSameEventAndHidesCredentialsInTheLogs()
-    {
-        _receiver.FailNext = () => _webhook = NewWebhook(secret: "new-secret");
-
-        var result = await SendAsync(AlertEvent.Sample(Triggered));
-
-        Assert.True(result.Success);
-        Assert.Equal(2, _receiver.Requests.Count);
-        var (first, second) = (_receiver.Requests[0], _receiver.Requests[1]);
-        Assert.Equal(first.Body, second.Body);
-        Assert.Equal(first.Headers[WebhookHeaders.Delivery], second.Headers[WebhookHeaders.Delivery]);
-        Assert.NotEqual(first.Headers[WebhookHeaders.Signature], second.Headers[WebhookHeaders.Signature]);
-
-        Assert.Equal(2, _logs.Count);
-        var log = JsonSerializer.SerializeToNode(_logs[0].Request)!;
-        Assert.Equal("https://hooks.example.com/***", (string?)log["url"]);
-        Assert.Equal("***", (string?)log["headers"]!["Authorization"]);
-        Assert.Equal("***", (string?)log["headers"]![WebhookHeaders.Signature]);
-        Assert.Equal(Triggered, (string?)log["headers"]![WebhookHeaders.Event]);
-    }
-
-    [Fact]
-    public async Task SendAsync_UrlChangesBeforeTheRetry_Stops()
-    {
-        _receiver.FailNext = () => _webhook = NewWebhook(url: "https://other.example.com");
-
-        var result = await SendAsync(AlertEvent.Sample(Triggered));
-
-        AssertNotSent("The URL of the webhook has changed", result);
-        Assert.Single(_receiver.Requests);
-    }
-
-    [Fact]
-    public async Task SendAsync_EveryAttemptFails_ReturnsTheLastOne()
-    {
-        Fail();
-
-        var result = await SendAsync(AlertEvent.Sample(Triggered));
-
-        Assert.False(result.Success);
-        Assert.Equal(3, _logs.Count);
-        Assert.Same(_logs[2], result);
-
-        void Fail() => _receiver.FailNext = Fail;
-    }
-
-    private static void AssertNotSent(string reason, WebhookDelivery result)
-    {
-        Assert.True(result.IsIgnored());
-        Assert.Equal(reason, (string?)JsonSerializer.SerializeToNode(result.Error)!["message"]);
-    }
-
-    private static Webhook NewWebhook(string url = "https://hooks.example.com/token?key=1", string secret = "secret")
-    {
-        var resource = AlertEvent.Sample(Triggered).Resource;
-        return new Webhook(
-            resource.Organization.Id, "webhook", [$"{resource.Project.Id}/{resource.Environment.Id}"], url,
-            WebhookEvents.AlertEvents.All, [new("Authorization", "Bearer token")], PayloadTemplateType.Default,
-            DefaultTemplate, secret, true, false, Guid.Empty);
-    }
-
-    private Task<WebhookDelivery> SendAsync(AlertEvent alert)
-    {
+        // another webhook with the same scope and events must never get the alert
         var service = new Mock<IWebhookService>();
-        service.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<Webhook, bool>>>()))
-            .ReturnsAsync((Expression<Func<Webhook, bool>> match) => match.Compile()(_webhook) ? _webhook : null);
-        service.Setup(x => x.AddDeliveryAsync(It.IsAny<WebhookDelivery>())).Callback<WebhookDelivery>(_logs.Add);
+        service.Setup(x => x.GetByEventsAsync(alert.Resource.Organization.Id, new[] { alert.Name }))
+            .ReturnsAsync([NewWebhook(Guid.NewGuid()), _webhook]);
 
         var sender = new WebhookSender(new HttpClient(_receiver), service.Object, NullLogger<WebhookSender>.Instance);
-        return sender.SendAsync(_webhook.Id, alert);
+        var handler = new WebhookHandler(
+            service.Object, sender, Mock.Of<IEnvironmentService>(), Mock.Of<IUserService>(), Mock.Of<ISegmentService>());
+        await handler.HandleAsync(WebhookId, alert);
+    }
+
+    private static Webhook NewWebhook(Guid id)
+    {
+        var resource = Sample(Triggered).Resource;
+        return new Webhook(
+            resource.Organization.Id, "webhook", [$"{resource.Project.Id}/{resource.Environment.Id}"],
+            "https://hooks.example.com", [Triggered, Recovered], [], PayloadTemplateType.Default, DefaultTemplate, "secret",
+            true, false, Guid.Empty) { Id = id };
     }
 
     private sealed class Receiver : HttpMessageHandler
     {
-        public List<(Dictionary<string, string> Headers, string Body)> Requests { get; } = [];
-
-        /// <summary>When set, the next request fails after running this.</summary>
-        public Action? FailNext { get; set; }
+        public List<string> Bodies { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            var headers = request.Headers.ToDictionary(x => x.Key, x => x.Value.Single());
-            Requests.Add((headers, await request.Content!.ReadAsStringAsync(token)));
-
-            var fail = FailNext;
-            FailNext = null;
-            fail?.Invoke();
-            return new HttpResponseMessage(fail == null ? HttpStatusCode.OK : HttpStatusCode.InternalServerError);
+            Bodies.Add(await request.Content!.ReadAsStringAsync(token));
+            return new HttpResponseMessage(HttpStatusCode.OK);
         }
+    }
+
+    private static AlertEvent Sample(string name)
+    {
+        var recovered = name == Recovered;
+        var triggeredAt = new DateTime(2026, 12, 25, 10, 15, 0, DateTimeKind.Utc);
+        var checkedAt = recovered ? triggeredAt.AddMinutes(10) : triggeredAt;
+
+        var resource = new ResourceDescriptor
+        {
+            Organization = Named("faa840c2-1553-4afc-8155-87b7a955fa91", "acme", "Acme"),
+            Project = Named("85beafdf-f13c-4163-b8f5-610273a4edcb", "store", "Store"),
+            Environment = Named("d7d43ae4-a395-48ce-8eb3-1367dd3df924", "prod", "Production")
+        };
+        var metric = new AlertMetric(
+            new Guid("800937cf-a377-47fd-ae4c-b82dd2ea675b"),
+            "checkout-error-rate",
+            "Checkout error rate",
+            VersionId: new Guid("7c1f6c0e-5a0b-4a57-9d3e-0f6f3f1c2b8a"),
+            Version: 2,
+            "Percentage of checkout requests that failed in each minute",
+            FractionDigits: 2,
+            new MetricResultContract
+            {
+                MeasurementKind = MeasurementKinds.Ratio,
+                Unit = new MetricUnit { Kind = MetricUnitKinds.Percent }
+            }.Normalize());
+        var condition = new AlertCondition(
+            ">", Threshold: 2, "average", LookbackMinutes: 5, SustainMinutes: 5, RecoveryMinutes: 3,
+            EvaluationIntervalMinutes: 1, WarmupMinutes: 0, DataDelayMinutes: 1);
+        var evaluation = new AlertEvaluation(
+            new Guid(recovered ? "6b05a38a-cbeb-4d38-8545-a8910ebc439a" : "8393c051-0d36-4f26-a478-9dcf878b7a01"),
+            checkedAt,
+            WindowStart: checkedAt.AddMinutes(-6),
+            WindowEnd: checkedAt.AddMinutes(-1),
+            PointCount: 6,
+            LatestPointAt: checkedAt.AddMinutes(-1),
+            Value: recovered ? 0.8 : 2.604,
+            HealthStatus: recovered ? "healthy" : "warning");
+        var alert = new AlertSnapshot(
+            new Guid("4e0ad5e6-c22b-4288-a479-b85d4042b4d3"),
+            triggeredAt,
+            RecoveredAt: recovered ? checkedAt : null,
+            MappingId: new Guid("750938d3-124d-4266-b236-0e9eef312b16"),
+            Named("28a0c882-fc6e-46d0-9d25-73a15a03ccae", "checkout-v2", "Checkout v2"),
+            metric,
+            new AlertSourceBinding(
+                new Guid("01a2accb-7226-7e53-ab99-31fa586340d6"), 2, new Guid("d99c2e36-eb5d-47d7-9c74-7bb0905b64e4")),
+            new AlertRule(new Guid("5d73be39-3264-447d-a621-9156907e5c65"), "Checkout above 2%", 3, "warning",
+                condition),
+            evaluation, EvidenceUrl: null);
+
+        return new AlertEvent(
+            new Guid(recovered ? "16caf41b-cc39-493c-9091-6c38f50d2e02" : "8a42d600-ded7-4433-92ac-40ee127bf901"),
+            resource, alert);
+
+        IdNameKeyProps Named(string id, string key, string text) => new() { Id = new Guid(id), Key = key, Name = text };
     }
 
     private const string DefaultTemplate =

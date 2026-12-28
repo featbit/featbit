@@ -119,8 +119,6 @@ public static class WebhookEvents
     {
         public const string Triggered = "alert.triggered";
         public const string Recovered = "alert.recovered";
-
-        public static readonly string[] All = [Triggered, Recovered];
     }
 
     public static readonly string[] All =

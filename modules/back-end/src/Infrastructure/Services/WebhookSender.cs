@@ -3,7 +3,6 @@ using System.Net.Mime;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Domain.ReleaseHealth;
 using Domain.Utils;
 using Domain.Webhooks;
 using HandlebarsDotNet;
@@ -103,8 +102,7 @@ public class WebhookSender : IWebhookSender
         }
         catch (AntiSSRFException ex)
         {
-            var url = WebhookDelivery.GetVisibleUrl(request.Url, request.Events);
-            _logger.LogWarning("Blocked webhook request to '{Url}' due to AntiSSRF policy: {Message}", url, ex.Message);
+            _logger.LogWarning("Blocked webhook request to '{Url}' due to AntiSSRF policy: {Message}", request.Url, ex.Message);
 
             var error = new
             {
@@ -182,117 +180,6 @@ public class WebhookSender : IWebhookSender
 
                 return builder.ToString();
             }
-        }
-    }
-
-    public async Task<WebhookDelivery> SendAsync(Guid webhookId, AlertEvent alert)
-    {
-        var orgId = alert.Resource.Organization.Id;
-        var deliveryId = Guid.NewGuid().ToString("D");
-        string? url = null;
-        string? payload = null;
-        WebhookDelivery lastDelivery = null!;
-
-        for (var attempt = 0; attempt < _maxAttempts; attempt++)
-        {
-            if (attempt > 0)
-            {
-                await Task.Delay(_retryInterval);
-            }
-
-            var webhook = await _webhookService.FindOneAsync(x => x.OrgId == orgId && x.Id == webhookId);
-            if (webhook == null)
-            {
-                return NotSent("The webhook doesn't exist");
-            }
-
-            var blockReason = webhook.GetAlertBlockReason(alert);
-            if (blockReason != null)
-            {
-                return NotSent(blockReason);
-            }
-
-            if (attempt == 0)
-            {
-                url = webhook.Url;
-                payload = Render(webhook.PayloadTemplate, alert);
-                if (payload == null)
-                {
-                    var failure = new WebhookDelivery(webhookId, alert.Name);
-                    failure.Started();
-                    failure.SetError(new { message = "Cannot construct a valid JSON object by using the template" });
-                    failure.Ended();
-
-                    await SaveAlertDeliveryAsync(failure);
-                    return failure;
-                }
-
-                if (webhook.PreventEmptyPayloads && JsonDocument.Parse(payload).RootElement.IsEmptyObject())
-                {
-                    return NotSent("Not allowed to send an empty JSON object");
-                }
-            }
-            else if (webhook.Url != url)
-            {
-                return NotSent("The URL of the webhook has changed");
-            }
-
-            lastDelivery = await SendAsync(new WebhookRequest(deliveryId, webhook, alert.Name, payload!));
-            await SaveAlertDeliveryAsync(lastDelivery);
-            if (lastDelivery.Success)
-            {
-                break;
-            }
-        }
-
-        return lastDelivery;
-
-        WebhookDelivery NotSent(string reason)
-        {
-            // the delivery log only has requests, so this is the only trace of an alert that nobody received
-            _logger.LogInformation(
-                "Alert event {EventId} not sent to webhook {WebhookId}: {Reason}", alert.Id, webhookId, reason
-            );
-            return WebhookDelivery.Ignored(reason, null, payload);
-        }
-    }
-
-    /// <summary>
-    /// The request body for an alert event, or null when the template doesn't compile or doesn't give a JSON object. The
-    /// error isn't returned, because it quotes the template.
-    /// </summary>
-    private static string? Render(string payloadTemplate, AlertEvent alert)
-    {
-        var dataObject = DataObjectBuilder
-            .New([alert.Name], "System", alert.HappenedAt)
-            .AddResourceDescriptor(alert.Resource)
-            .AddAlert(alert)
-            .AddChanges([]);
-
-        try
-        {
-            var payload = Handlebars.Compile(payloadTemplate)(dataObject);
-            using var document = JsonDocument.Parse(payload);
-            return document.RootElement.ValueKind == JsonValueKind.Object ? payload : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private async Task SaveAlertDeliveryAsync(WebhookDelivery delivery)
-    {
-        await AddDeliveryAsync(delivery);
-
-        try
-        {
-            await _webhookService.UpdateLastDeliveryAsync(delivery.WebhookId, new LastDelivery(delivery));
-        }
-        catch (Exception ex)
-        {
-            // not thrown, because the caller would send the event again
-            _logger.LogError(ex, "Failed to update the last delivery of the webhook");
         }
     }
 

@@ -162,8 +162,28 @@ public class WebhookHandler : IGeneralWebhookHandler
         await SendWebhooksAsync(availableWebhooks, dataObject);
     }
 
-    public Task<WebhookDelivery> HandleAsync(Guid webhookId, AlertEvent alert) =>
-        _webhookSender.SendAsync(webhookId, alert);
+    public async Task HandleAsync(Guid webhookId, AlertEvent alert)
+    {
+        var webhooks = await _webhookService.GetByEventsAsync(alert.Resource.Organization.Id, [alert.Name]);
+
+        var availableWebhooks = webhooks.Where(x =>
+            x.Id == webhookId &&
+            x.IsActive &&
+            x.Scopes.Any(scope => alert.Resource.MatchScope(scope))
+        ).ToArray();
+        if (availableWebhooks.Length == 0)
+        {
+            return;
+        }
+
+        var dataObject = DataObjectBuilder
+            .New([alert.Name], "System", alert.HappenedAt)
+            .AddResourceDescriptor(alert.Resource)
+            .AddAlert(alert)
+            .AddChanges([]);
+
+        await SendWebhooksAsync(availableWebhooks, dataObject);
+    }
 
     private async Task SendWebhooksAsync(Webhook[] webhooks, Dictionary<string, object> dataObject)
     {
@@ -175,7 +195,8 @@ public class WebhookHandler : IGeneralWebhookHandler
                 continue;
             }
 
-            await _webhookService.UpdateLastDeliveryAsync(webhook.Id, new LastDelivery(delivery));
+            webhook.LastDelivery = new LastDelivery(delivery);
+            await _webhookService.UpdateAsync(webhook);
         }
     }
 }
