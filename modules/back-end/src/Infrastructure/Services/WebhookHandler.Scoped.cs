@@ -2,6 +2,7 @@ using Domain.AuditLogs;
 using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
 using Domain.Segments;
+using Domain.Webhooks;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Infrastructure.Services;
@@ -22,7 +23,7 @@ public class ScopedWebhookHandler(IServiceProvider serviceProvider) : IScopedWeb
         await service.HandleAsync(envId, segment, dataChange, operatorId);
     }
 
-    public async Task<AlertDelivery> HandleAsync(Guid webhookId, AlertEvent alert)
+    public async Task<WebhookDelivery> HandleAsync(Guid webhookId, AlertEvent alert)
     {
         using var scope = serviceProvider.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IGeneralWebhookHandler>();

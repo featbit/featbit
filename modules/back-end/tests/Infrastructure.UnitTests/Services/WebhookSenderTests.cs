@@ -81,19 +81,18 @@ public class WebhookSenderTests
 
         var result = await SendAsync(sample with { Alert = alert });
 
-        Assert.Equal(AlertDeliveryStatuses.Succeeded, result.Status);
+        Assert.True(result.Success);
         var actual = JsonNode.Parse(Assert.Single(_receiver.Requests).Body)!;
         Assert.True(JsonNode.DeepEquals(expected, actual), actual.ToJsonString());
     }
 
     [Theory]
-    [InlineData("organization", AlertDeliveryStatuses.Unavailable, AlertDeliveryReasons.WebhookNotFound)]
-    [InlineData("disabled", AlertDeliveryStatuses.Unavailable, AlertDeliveryReasons.WebhookDisabled)]
-    [InlineData("scope", AlertDeliveryStatuses.Unavailable, AlertDeliveryReasons.OutOfScope)]
-    [InlineData("flag events only", AlertDeliveryStatuses.Unavailable, AlertDeliveryReasons.NoAlertEvents)]
-    [InlineData("other alert event", AlertDeliveryStatuses.Skipped, AlertDeliveryReasons.NotSubscribed)]
-    [InlineData("empty payload", AlertDeliveryStatuses.Skipped, AlertDeliveryReasons.EmptyPayload)]
-    public async Task SendAsync_WebhookCannotReceiveIt_SendsNothing(string change, string status, string reason)
+    [InlineData("organization", "The webhook doesn't exist")]
+    [InlineData("disabled", "The webhook is disabled")]
+    [InlineData("scope", "The environment is not in the webhook's scopes")]
+    [InlineData("events", "The webhook doesn't subscribe to the event")]
+    [InlineData("empty payload", "Not allowed to send an empty JSON object")]
+    public async Task SendAsync_WebhookCannotReceiveIt_SendsNothing(string change, string reason)
     {
         _webhook.PreventEmptyPayloads = true;
         switch (change)
@@ -101,14 +100,13 @@ public class WebhookSenderTests
             case "organization": _webhook.OrgId = Guid.NewGuid(); break;
             case "disabled": _webhook.IsActive = false; break;
             case "scope": _webhook.Scopes = [_webhook.Scopes[0].Split('/')[0] + "/" + Guid.NewGuid()]; break;
-            case "flag events only": _webhook.Events = [WebhookEvents.FlagEvents.Created]; break;
-            case "other alert event": _webhook.Events = [Recovered]; break;
+            case "events": _webhook.Events = [WebhookEvents.FlagEvents.Created, Recovered]; break;
             case "empty payload": _webhook.PayloadTemplate = "{}"; break;
         }
 
         var result = await SendAsync(AlertEvent.Sample(Triggered));
 
-        Assert.Equal((status, reason, null), (result.Status, result.Reason, result.DeliveryId));
+        AssertNotSent(reason, result);
         Assert.Empty(_receiver.Requests);
         Assert.Empty(_logs);
     }
@@ -123,9 +121,10 @@ public class WebhookSenderTests
 
         var result = await SendAsync(AlertEvent.Sample(Triggered));
 
-        Assert.Equal(AlertDeliveryReasons.InvalidTemplate, result.Reason);
         Assert.Empty(_receiver.Requests);
         var log = Assert.Single(_logs);
+        Assert.Same(log, result);
+        Assert.False(log.Success);
         Assert.NotEqual(default, log.StartedAt);
         Assert.DoesNotContain("secret", JsonSerializer.Serialize(log));
     }
@@ -133,15 +132,15 @@ public class WebhookSenderTests
     [Fact]
     public async Task SendAsync_SecretChangesBeforeTheRetry_SendsTheSameEventAndHidesCredentialsInTheLogs()
     {
-        _receiver.FailFirst = () => _webhook = NewWebhook(secret: "new-secret");
+        _receiver.FailNext = () => _webhook = NewWebhook(secret: "new-secret");
 
         var result = await SendAsync(AlertEvent.Sample(Triggered));
 
-        Assert.Equal((AlertDeliveryStatuses.Succeeded, 2), (result.Status, result.AttemptedAt.Length));
+        Assert.True(result.Success);
+        Assert.Equal(2, _receiver.Requests.Count);
         var (first, second) = (_receiver.Requests[0], _receiver.Requests[1]);
         Assert.Equal(first.Body, second.Body);
-        Assert.Equal(result.DeliveryId.ToString(), first.Headers[WebhookHeaders.Delivery]);
-        Assert.Equal(result.DeliveryId.ToString(), second.Headers[WebhookHeaders.Delivery]);
+        Assert.Equal(first.Headers[WebhookHeaders.Delivery], second.Headers[WebhookHeaders.Delivery]);
         Assert.NotEqual(first.Headers[WebhookHeaders.Signature], second.Headers[WebhookHeaders.Signature]);
 
         Assert.Equal(2, _logs.Count);
@@ -155,13 +154,32 @@ public class WebhookSenderTests
     [Fact]
     public async Task SendAsync_UrlChangesBeforeTheRetry_Stops()
     {
-        _receiver.FailFirst = () => _webhook = NewWebhook(url: "https://other.example.com");
+        _receiver.FailNext = () => _webhook = NewWebhook(url: "https://other.example.com");
 
-        var (status, reason, _, attemptedAt) = await SendAsync(AlertEvent.Sample(Triggered));
+        var result = await SendAsync(AlertEvent.Sample(Triggered));
 
-        Assert.Equal((AlertDeliveryStatuses.Unavailable, AlertDeliveryReasons.EndpointChanged), (status, reason));
-        Assert.Single(attemptedAt);
+        AssertNotSent("The URL of the webhook has changed", result);
         Assert.Single(_receiver.Requests);
+    }
+
+    [Fact]
+    public async Task SendAsync_EveryAttemptFails_ReturnsTheLastOne()
+    {
+        Fail();
+
+        var result = await SendAsync(AlertEvent.Sample(Triggered));
+
+        Assert.False(result.Success);
+        Assert.Equal(3, _logs.Count);
+        Assert.Same(_logs[2], result);
+
+        void Fail() => _receiver.FailNext = Fail;
+    }
+
+    private static void AssertNotSent(string reason, WebhookDelivery result)
+    {
+        Assert.True(result.IsIgnored());
+        Assert.Equal(reason, (string?)JsonSerializer.SerializeToNode(result.Error)!["message"]);
     }
 
     private static Webhook NewWebhook(string url = "https://hooks.example.com/token?key=1", string secret = "secret")
@@ -173,7 +191,7 @@ public class WebhookSenderTests
             DefaultTemplate, secret, true, false, Guid.Empty);
     }
 
-    private Task<AlertDelivery> SendAsync(AlertEvent alert)
+    private Task<WebhookDelivery> SendAsync(AlertEvent alert)
     {
         var service = new Mock<IWebhookService>();
         service.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<Webhook, bool>>>()))
@@ -188,18 +206,18 @@ public class WebhookSenderTests
     {
         public List<(Dictionary<string, string> Headers, string Body)> Requests { get; } = [];
 
-        /// <summary>When set, the first request fails after running this.</summary>
-        public Action? FailFirst { get; set; }
+        /// <summary>When set, the next request fails after running this.</summary>
+        public Action? FailNext { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var headers = request.Headers.ToDictionary(x => x.Key, x => x.Value.Single());
             Requests.Add((headers, await request.Content!.ReadAsStringAsync(token)));
 
-            var status = FailFirst == null ? HttpStatusCode.OK : HttpStatusCode.InternalServerError;
-            FailFirst?.Invoke();
-            FailFirst = null;
-            return new HttpResponseMessage(status);
+            var fail = FailNext;
+            FailNext = null;
+            fail?.Invoke();
+            return new HttpResponseMessage(fail == null ? HttpStatusCode.OK : HttpStatusCode.InternalServerError);
         }
     }
 

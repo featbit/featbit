@@ -90,25 +90,20 @@ public class Webhook : FullAuditedEntity
     }
 
     /// <summary>
-    /// Why this webhook can't receive the alert, as one of <see cref="AlertDeliveryReasons"/>, or null when it can.
+    /// Why this webhook can't receive the alert, or null when it can.
     /// </summary>
     public string GetAlertBlockReason(AlertEvent alert)
     {
         if (!IsActive)
         {
-            return AlertDeliveryReasons.WebhookDisabled;
+            return "The webhook is disabled";
         }
 
         if (!Scopes.Any(alert.Resource.MatchScope))
         {
-            return AlertDeliveryReasons.OutOfScope;
+            return "The environment is not in the webhook's scopes";
         }
 
-        if (!Events.Any(WebhookEvents.AlertEvents.All.Contains))
-        {
-            return AlertDeliveryReasons.NoAlertEvents;
-        }
-
-        return Events.Contains(alert.Name) ? null : AlertDeliveryReasons.NotSubscribed;
+        return Events.Contains(alert.Name) ? null : "The webhook doesn't subscribe to the event";
     }
 }

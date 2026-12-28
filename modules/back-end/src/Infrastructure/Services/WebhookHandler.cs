@@ -162,7 +162,7 @@ public class WebhookHandler : IGeneralWebhookHandler
         await SendWebhooksAsync(availableWebhooks, dataObject);
     }
 
-    public Task<AlertDelivery> HandleAsync(Guid webhookId, AlertEvent alert) =>
+    public Task<WebhookDelivery> HandleAsync(Guid webhookId, AlertEvent alert) =>
         _webhookSender.SendAsync(webhookId, alert);
 
     private async Task SendWebhooksAsync(Webhook[] webhooks, Dictionary<string, object> dataObject)

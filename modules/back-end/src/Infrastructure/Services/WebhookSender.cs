@@ -185,13 +185,13 @@ public class WebhookSender : IWebhookSender
         }
     }
 
-    public async Task<AlertDelivery> SendAsync(Guid webhookId, AlertEvent alert)
+    public async Task<WebhookDelivery> SendAsync(Guid webhookId, AlertEvent alert)
     {
         var orgId = alert.Resource.Organization.Id;
-        var deliveryId = Guid.NewGuid();
-        var attemptedAt = new List<DateTime>();
+        var deliveryId = Guid.NewGuid().ToString("D");
         string? url = null;
         string? payload = null;
+        WebhookDelivery lastDelivery = null!;
 
         for (var attempt = 0; attempt < _maxAttempts; attempt++)
         {
@@ -201,24 +201,20 @@ public class WebhookSender : IWebhookSender
             }
 
             var webhook = await _webhookService.FindOneAsync(x => x.OrgId == orgId && x.Id == webhookId);
-            var blockReason = webhook == null
-                ? AlertDeliveryReasons.WebhookNotFound
-                : webhook.GetAlertBlockReason(alert);
-            if (blockReason == null && attempt > 0 && webhook!.Url != url)
+            if (webhook == null)
             {
-                blockReason = AlertDeliveryReasons.EndpointChanged;
+                return NotSent("The webhook doesn't exist");
             }
 
+            var blockReason = webhook.GetAlertBlockReason(alert);
             if (blockReason != null)
             {
-                return attempt == 0 && blockReason == AlertDeliveryReasons.NotSubscribed
-                    ? Outcome(AlertDeliveryStatuses.Skipped, blockReason)
-                    : Outcome(AlertDeliveryStatuses.Unavailable, blockReason);
+                return NotSent(blockReason);
             }
 
             if (attempt == 0)
             {
-                url = webhook!.Url;
+                url = webhook.Url;
                 payload = Render(webhook.PayloadTemplate, alert);
                 if (payload == null)
                 {
@@ -228,29 +224,37 @@ public class WebhookSender : IWebhookSender
                     failure.Ended();
 
                     await SaveAlertDeliveryAsync(failure);
-                    return Outcome(AlertDeliveryStatuses.Failed, AlertDeliveryReasons.InvalidTemplate);
+                    return failure;
                 }
 
                 if (webhook.PreventEmptyPayloads && JsonDocument.Parse(payload).RootElement.IsEmptyObject())
                 {
-                    return Outcome(AlertDeliveryStatuses.Skipped, AlertDeliveryReasons.EmptyPayload);
+                    return NotSent("Not allowed to send an empty JSON object");
                 }
             }
-
-            var delivery = await SendAsync(new WebhookRequest(deliveryId.ToString("D"), webhook!, alert.Name, payload!));
-            attemptedAt.Add(delivery.StartedAt);
-
-            await SaveAlertDeliveryAsync(delivery);
-            if (delivery.Success)
+            else if (webhook.Url != url)
             {
-                return Outcome(AlertDeliveryStatuses.Succeeded, null);
+                return NotSent("The URL of the webhook has changed");
+            }
+
+            lastDelivery = await SendAsync(new WebhookRequest(deliveryId, webhook, alert.Name, payload!));
+            await SaveAlertDeliveryAsync(lastDelivery);
+            if (lastDelivery.Success)
+            {
+                break;
             }
         }
 
-        return Outcome(AlertDeliveryStatuses.Failed, AlertDeliveryReasons.RequestFailed);
+        return lastDelivery;
 
-        AlertDelivery Outcome(string status, string? reason) =>
-            new(status, reason, attemptedAt.Count > 0 ? deliveryId : null, attemptedAt.ToArray());
+        WebhookDelivery NotSent(string reason)
+        {
+            // the delivery log only has requests, so this is the only trace of an alert that nobody received
+            _logger.LogInformation(
+                "Alert event {EventId} not sent to webhook {WebhookId}: {Reason}", alert.Id, webhookId, reason
+            );
+            return WebhookDelivery.Ignored(reason, null, payload);
+        }
     }
 
     public bool CanRender(string payloadTemplate, AlertEvent alert) => Render(payloadTemplate, alert) != null;

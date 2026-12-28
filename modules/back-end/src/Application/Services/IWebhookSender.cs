@@ -11,9 +11,10 @@ public interface IWebhookSender
 
     /// <summary>
     /// Sends an alert event to a webhook of the alert's organization. The webhook is read again before every attempt,
-    /// and sending stops when it can no longer receive the event or its URL has changed.
+    /// and sending stops when it can no longer receive the event or its URL has changed. Returns the last request, or an
+    /// ignored delivery with the reason when sending was stopped.
     /// </summary>
-    Task<AlertDelivery> SendAsync(Guid webhookId, AlertEvent alert);
+    Task<WebhookDelivery> SendAsync(Guid webhookId, AlertEvent alert);
 
     /// <summary>
     /// Whether the template gives a JSON object for the alert event, rendered the same way as when it is sent.
