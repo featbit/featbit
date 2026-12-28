@@ -22,10 +22,10 @@ public class ScopedWebhookHandler(IServiceProvider serviceProvider) : IScopedWeb
         await service.HandleAsync(envId, segment, dataChange, operatorId);
     }
 
-    public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid eventId, Guid webhookId)
+    public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid webhookId)
     {
         using var scope = serviceProvider.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IGeneralWebhookHandler>();
-        await service.HandleAsync(envId, alert, eventId, webhookId);
+        await service.HandleAsync(envId, alert, webhookId);
     }
 }

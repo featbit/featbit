@@ -126,9 +126,7 @@ public class AlertWebhookTests
         var sender = new WebhookSender(new HttpClient(_receiver), service.Object, NullLogger<WebhookSender>.Instance);
         var handler = new WebhookHandler(
             service.Object, sender, environments.Object, Mock.Of<IUserService>(), Mock.Of<ISegmentService>());
-        var eventId = new Guid(
-            name == Triggered ? "8a42d600-ded7-4433-92ac-40ee127bf901" : "16caf41b-cc39-493c-9091-6c38f50d2e02");
-        await handler.HandleAsync(Resource.Environment.Id, alert, eventId, WebhookId);
+        await handler.HandleAsync(Resource.Environment.Id, alert, WebhookId);
     }
 
     private static Webhook NewWebhook(Guid id)
@@ -202,8 +200,6 @@ public class AlertWebhookTests
         """
         {
           "event": {{json events}},
-          "eventId": {{json eventId}},
-          "isTest": {{json isTest}},
           "operator": {{json operator}},
           "happenedAt": {{json happenedAt}},
           "changes": {{json changes}},
@@ -217,11 +213,11 @@ public class AlertWebhookTests
     // the two samples in payload-template.md of the specification
     private const string TriggeredPayload =
         """
-        {"event": "alert.triggered", "eventId": "8a42d600-ded7-4433-92ac-40ee127bf901", "isTest": false,
+        {"event": "alert.triggered",
         "operator": "System", "happenedAt": "2026-12-25T10:15:00Z", "changes": [],
         "organization": {"id": "faa840c2-1553-4afc-8155-87b7a955fa91", "name": "Acme"},
-        "project": {"id": "85beafdf-f13c-4163-b8f5-610273a4edcb", "key": "store", "name": "Store"},
-        "environment": {"id": "d7d43ae4-a395-48ce-8eb3-1367dd3df924", "key": "prod", "name": "Production"},
+        "project": {"id": "85beafdf-f13c-4163-b8f5-610273a4edcb", "name": "Store"},
+        "environment": {"id": "d7d43ae4-a395-48ce-8eb3-1367dd3df924", "name": "Production"},
         "data": {"kind": "alert", "object": {"id": "4e0ad5e6-c22b-4288-a479-b85d4042b4d3",
         "triggeredAt": "2026-12-25T10:15:00Z", "recoveredAt": null,
         "mappingId": "750938d3-124d-4266-b236-0e9eef312b16", "observationScope": "environment",
@@ -246,11 +242,11 @@ public class AlertWebhookTests
 
     private const string RecoveredPayload =
         """
-        {"event": "alert.recovered", "eventId": "16caf41b-cc39-493c-9091-6c38f50d2e02", "isTest": false,
+        {"event": "alert.recovered",
         "operator": "System", "happenedAt": "2026-12-25T10:25:00Z", "changes": [],
         "organization": {"id": "faa840c2-1553-4afc-8155-87b7a955fa91", "name": "Acme"},
-        "project": {"id": "85beafdf-f13c-4163-b8f5-610273a4edcb", "key": "store", "name": "Store"},
-        "environment": {"id": "d7d43ae4-a395-48ce-8eb3-1367dd3df924", "key": "prod", "name": "Production"},
+        "project": {"id": "85beafdf-f13c-4163-b8f5-610273a4edcb", "name": "Store"},
+        "environment": {"id": "d7d43ae4-a395-48ce-8eb3-1367dd3df924", "name": "Production"},
         "data": {"kind": "alert", "object": {"id": "4e0ad5e6-c22b-4288-a479-b85d4042b4d3",
         "triggeredAt": "2026-12-25T10:15:00Z", "recoveredAt": "2026-12-25T10:25:00Z",
         "mappingId": "750938d3-124d-4266-b236-0e9eef312b16", "observationScope": "environment",

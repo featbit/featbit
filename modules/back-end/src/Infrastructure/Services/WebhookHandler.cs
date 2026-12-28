@@ -162,7 +162,7 @@ public class WebhookHandler : IGeneralWebhookHandler
         await SendWebhooksAsync(availableWebhooks, dataObject);
     }
 
-    public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid eventId, Guid webhookId)
+    public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid webhookId)
     {
         string[] events = [alert.RecoveredAt == null
             ? WebhookEvents.AlertEvents.Triggered
@@ -184,7 +184,7 @@ public class WebhookHandler : IGeneralWebhookHandler
         var dataObject = DataObjectBuilder
             .New(events, "System", alert.RecoveredAt ?? alert.TriggeredAt)
             .AddResourceDescriptor(resourceDescriptor)
-            .AddAlert(alert, eventId, resourceDescriptor)
+            .AddAlert(alert)
             .AddChanges([]);
 
         await SendWebhooksAsync(availableWebhooks, dataObject);

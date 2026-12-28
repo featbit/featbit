@@ -15,7 +15,7 @@ public interface IWebhookHandler
     /// Sends the trigger or the recovery of an alert, only to the webhook its rule selects. The methods above send to every
     /// webhook that subscribes to the event.
     /// </summary>
-    Task HandleAsync(Guid envId, WebhookAlert alert, Guid eventId, Guid webhookId);
+    Task HandleAsync(Guid envId, WebhookAlert alert, Guid webhookId);
 }
 
 public interface IGeneralWebhookHandler : IWebhookHandler;
