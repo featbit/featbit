@@ -10,14 +10,44 @@ public class FlagMetricMapping : AuditedEntity
     public Guid FlagId { get; set; }
     public Guid MetricId { get; set; }
 
+    /// <summary>
+    /// The alert rules of a Guard mapping. Empty for a Trend mapping, which only shows the metric.
+    /// </summary>
+    public List<GuardRule> Rules { get; set; } = [];
+
     public FlagMetricMapping()
     {
     }
 
-    public FlagMetricMapping(Guid envId, Guid flagId, Guid metricId)
+    public FlagMetricMapping(Guid envId, Guid flagId, Guid metricId, List<GuardRule> rules)
     {
         EnvId = envId;
         FlagId = flagId;
         MetricId = metricId;
+        SetRules(rules);
+    }
+
+    /// <summary>
+    /// Replaces every rule. A rule keeps its id only when it already belongs to this mapping.
+    /// </summary>
+    public void UpdateRules(List<GuardRule> rules)
+    {
+        SetRules(rules);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    private void SetRules(List<GuardRule> rules)
+    {
+        var ids = Rules.Select(x => x.Id).ToHashSet();
+        foreach (var rule in rules)
+        {
+            // each id is used once, so a repeated id gets a new one too
+            if (!ids.Remove(rule.Id))
+            {
+                rule.Id = Guid.NewGuid();
+            }
+        }
+
+        Rules = rules;
     }
 }

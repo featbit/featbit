@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS release_health_flag_metric_mappings
     env_id     uuid                     NOT NULL,
     flag_id    uuid                     NOT NULL,
     metric_id  uuid                     NOT NULL,
+    rules      jsonb                    NOT NULL,
     created_at timestamp with time zone NOT NULL,
     updated_at timestamp with time zone NOT NULL
 );
