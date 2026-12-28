@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { RemoveDialog } from "@/features/iam/groups/components/remove-dialog"
 import { localizedPath, resolveLang } from "@/features/layout/layout-context"
+import { deleteErrorKey } from "../../delete-error"
 import { PolicyDetailsHeader } from "./components/policy-details-header"
 import { PermissionsEditor } from "./components/permissions-editor"
 import {
@@ -109,8 +110,8 @@ export function PolicyDetailsPage() {
       await removePolicy(policy.id)
       toast.success(t("iam.policies.operationSucceeded"))
       navigate(localizedPath(lang, "/iam/policies"))
-    } catch {
-      toast.error(t("iam.policies.operationFailed"))
+    } catch (error) {
+      toast.error(t(deleteErrorKey(error, "policies")))
     } finally {
       setRemoving(false)
     }
