@@ -1,6 +1,5 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
-using Application.ReleaseHealth;
 using Application.Users;
 using Domain.Webhooks;
 
@@ -19,10 +18,9 @@ public class CreateWebhook : WebhookBase, IRequest<WebhookVm>
 
 public class CreateWebhookValidator : AbstractValidator<CreateWebhook>
 {
-    public CreateWebhookValidator(IWebhookSender webhookSender)
+    public CreateWebhookValidator()
     {
        Include(new WebhookBaseValidator());
-       Include(new AlertWebhookValidator(webhookSender));
     }
 }
 

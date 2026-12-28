@@ -257,8 +257,6 @@ public class WebhookSender : IWebhookSender
         }
     }
 
-    public bool CanRender(string payloadTemplate, AlertEvent alert) => Render(payloadTemplate, alert) != null;
-
     /// <summary>
     /// The request body for an alert event, or null when the template doesn't compile or doesn't give a JSON object. The
     /// error isn't returned, because it quotes the template.

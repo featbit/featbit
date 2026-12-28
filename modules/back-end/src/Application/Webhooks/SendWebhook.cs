@@ -36,12 +36,6 @@ public class SendWebhookValidator : AbstractValidator<SendWebhook>
                     return false;
                 }
             }).WithErrorCode(ErrorCodes.Invalid("payload"));
-
-        // A custom header can replace ours. Existing flag and segment webhooks may use that, so only alerts forbid it.
-        RuleFor(x => x.Headers)
-            .Must(x => !WebhookHeaders.HasReserved(x))
-            .When(x => WebhookEvents.AlertEvents.All.Contains(x.Events))
-            .WithErrorCode(ErrorCodes.Invalid("headers"));
     }
 }
 

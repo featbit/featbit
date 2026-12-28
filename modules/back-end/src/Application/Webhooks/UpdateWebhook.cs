@@ -1,4 +1,3 @@
-using Application.ReleaseHealth;
 using Application.Users;
 
 namespace Application.Webhooks;
@@ -10,10 +9,9 @@ public class UpdateWebhook : WebhookBase, IRequest<WebhookVm>
 
 public class UpdateWebhookValidator : AbstractValidator<UpdateWebhook>
 {
-    public UpdateWebhookValidator(IWebhookSender webhookSender)
+    public UpdateWebhookValidator()
     {
         Include(new WebhookBaseValidator());
-        Include(new AlertWebhookValidator(webhookSender));
     }
 }
 

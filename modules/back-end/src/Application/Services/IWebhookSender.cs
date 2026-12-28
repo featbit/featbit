@@ -15,9 +15,4 @@ public interface IWebhookSender
     /// ignored delivery with the reason when sending was stopped.
     /// </summary>
     Task<WebhookDelivery> SendAsync(Guid webhookId, AlertEvent alert);
-
-    /// <summary>
-    /// Whether the template gives a JSON object for the alert event, rendered the same way as when it is sent.
-    /// </summary>
-    bool CanRender(string payloadTemplate, AlertEvent alert);
 }

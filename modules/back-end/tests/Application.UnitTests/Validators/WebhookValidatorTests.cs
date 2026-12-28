@@ -1,6 +1,4 @@
 using Application.Bases;
-using Application.ReleaseHealth;
-using Application.Services;
 using Application.Webhooks;
 using Domain.Webhooks;
 
@@ -18,10 +16,16 @@ public class WebhookValidatorTests
         PayloadTemplate = "{}"
     };
 
-    [Fact]
-    public void WebhookBase_AllValid_NoErrors()
+    [Theory]
+    [InlineData(WebhookEvents.FlagEvents.Created)]
+    [InlineData(WebhookEvents.AlertEvents.Triggered)]
+    [InlineData(WebhookEvents.AlertEvents.Recovered)]
+    public void WebhookBase_AllValid_NoErrors(string name)
     {
-        var result = new WebhookBaseValidator().Validate(Valid());
+        var wh = Valid();
+        wh.Events = new[] { name };
+
+        var result = new WebhookBaseValidator().Validate(wh);
 
         Assert.True(result.IsValid);
     }
@@ -102,7 +106,7 @@ public class WebhookValidatorTests
             PayloadTemplate = "{}"
         };
 
-        var result = new CreateWebhookValidator(Mock.Of<IWebhookSender>()).Validate(request);
+        var result = new CreateWebhookValidator().Validate(request);
 
         Assert.Contains(result.Errors, e => e.ErrorCode == ErrorCodes.Required("url"));
     }
@@ -120,35 +124,9 @@ public class WebhookValidatorTests
             PayloadTemplate = "{}"
         };
 
-        var result = new UpdateWebhookValidator(Mock.Of<IWebhookSender>()).Validate(request);
+        var result = new UpdateWebhookValidator().Validate(request);
 
         Assert.Contains(result.Errors, e => e.ErrorCode == ErrorCodes.Required("name"));
-    }
-
-    [Theory]
-    [InlineData(WebhookEvents.AlertEvents.Triggered, "headers_is_invalid", "payloadTemplate.alert.triggered_is_invalid")]
-    [InlineData(WebhookEvents.FlagEvents.Created)]
-    public void AlertWebhook_ReservedHeaderAndInvalidTemplate_AreOnlyErrorsForAlerts(string name, params string[] errors)
-    {
-        var wh = Valid();
-        wh.Events = [name];
-        wh.Headers = [new("x-featbit-event", "1")];
-
-        // the mock can't render any template
-        var result = new AlertWebhookValidator(Mock.Of<IWebhookSender>()).Validate(wh);
-
-        Assert.Equal(errors, result.Errors.Select(e => e.ErrorCode));
-    }
-
-    [Theory]
-    [InlineData(WebhookEvents.AlertEvents.Triggered, false)]
-    [InlineData(WebhookEvents.FlagEvents.Created, true)]
-    public void SendWebhook_ReservedHeader_IsOnlyInvalidForAlerts(string name, bool valid)
-    {
-        var request = new SendWebhook { DeliveryId = "d", Url = "https://x", Events = name, Payload = "{}" };
-        request.Headers = [new("x-featbit-event", "1")];
-
-        Assert.Equal(valid, new SendWebhookValidator().Validate(request).IsValid);
     }
 
     [Fact]
