@@ -17,6 +17,24 @@ public class IamPermissionGuard(
         }
     }
 
+    public async Task EnsurePolicyNotDefaultAsync(Guid organizationId, Guid policyId)
+    {
+        var organization = await organizationService.GetAsync(organizationId);
+        if (organization.DefaultPermissions.PolicyIds.Contains(policyId))
+        {
+            throw new BusinessException(ErrorCodes.PolicyIsDefault);
+        }
+    }
+
+    public async Task EnsureGroupNotDefaultAsync(Guid organizationId, Guid groupId)
+    {
+        var organization = await organizationService.GetAsync(organizationId);
+        if (organization.DefaultPermissions.GroupIds.Contains(groupId))
+        {
+            throw new BusinessException(ErrorCodes.GroupIsDefault);
+        }
+    }
+
     public async Task EnsurePolicyAccessibleAsync(Guid organizationId, Guid id)
     {
         if (!await policyService.AnyAsync(x =>

@@ -105,6 +105,7 @@ public class GroupController : ApiControllerBase
     /// </summary>
     /// <remarks>
     /// Permanently delete a group and all its associated data. This action cannot be undone.
+    /// Remove the group from the organization's default permissions before deleting it.
     /// </remarks>
     [OpenApi]
     [HttpDelete("{id:guid}")]

@@ -14,6 +14,7 @@ public class DeletePolicy : IRequest<bool>
 
 public class DeletePolicyHandler(
     IPolicyService service,
+    IamPermissionGuard guard,
     IPublisher publisher,
     ICurrentUser currentUser)
     : IRequestHandler<DeletePolicy, bool>
@@ -24,6 +25,9 @@ public class DeletePolicyHandler(
 
         // Only customer-managed policies in the current organization can be changed.
         IamPermissionGuard.EnsurePolicyEditable(policy);
+
+        // Deleting a default policy would prevent new members from joining the organization.
+        await guard.EnsurePolicyNotDefaultAsync(request.OrganizationId, request.PolicyId);
 
         var previous = await service.GetAuditSnapshotAsync(policy);
         var change = new DataChange(previous);

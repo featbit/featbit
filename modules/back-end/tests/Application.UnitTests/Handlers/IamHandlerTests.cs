@@ -2,11 +2,13 @@ using System.Linq.Expressions;
 using Application.AuditLogs;
 using Application.Bases;
 using Application.Bases.Exceptions;
+using Application.Groups;
 using Application.Members;
 using Application.Policies;
 using Application.Services;
 using Application.Users;
 using Domain.AuditLogs;
+using Domain.Groups;
 using Domain.Organizations;
 using Domain.Users;
 using Domain.Policies;
@@ -19,11 +21,12 @@ public class IamHandlerTests
     private readonly Guid _orgId = Guid.NewGuid();
     private readonly Guid _id = Guid.NewGuid();
     private readonly Mock<IPolicyService> _policies = new();
+    private readonly Mock<IGroupService> _groups = new();
     private readonly Mock<IOrganizationService> _organizations = new();
     private readonly Mock<IMemberService> _members = new();
     private readonly IPublisher _publisher = Mock.Of<IPublisher>(MockBehavior.Strict);
     private readonly ICurrentUser _actor = Mock.Of<ICurrentUser>();
-    private IamPermissionGuard Guard => new(_policies.Object, Mock.Of<IGroupService>(), _organizations.Object);
+    private IamPermissionGuard Guard => new(_policies.Object, _groups.Object, _organizations.Object);
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -31,12 +34,56 @@ public class IamHandlerTests
     {
         var policy = new Policy(Guid.NewGuid(), "name", "key", "") { Id = _id, Type = PolicyTypes.SysManaged };
         _policies.Setup(x => x.GetAsync(_orgId, _id)).ReturnsAsync(policy);
-        var delete = new DeletePolicyHandler(_policies.Object, _publisher, _actor);
+        var delete = new DeletePolicyHandler(_policies.Object, Guard, _publisher, _actor);
 
         var error = await Assert.ThrowsAsync<BusinessException>(async () =>
             await delete.Handle(new DeletePolicy { OrganizationId = _orgId, PolicyId = _id }, Token));
         Assert.Equal(ErrorCodes.CannotModifySysManagedPolicy, error.Message);
         _policies.Verify(x => x.DeleteAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeletePolicy_RequiresRemovalFromDefaultPermissions()
+    {
+        var policy = new Policy(_orgId, "name", "key", "") { Id = _id };
+        var defaults = new OrganizationPermissions { PolicyIds = [BuiltInPolicy.Developer, _id] };
+        _organizations.Setup(x => x.GetAsync(_orgId)).ReturnsAsync(new Organization { DefaultPermissions = defaults });
+        _policies.Setup(x => x.GetAsync(_orgId, _id)).ReturnsAsync(policy);
+        var publisher = new Mock<IPublisher>();
+        var handler = new DeletePolicyHandler(_policies.Object, Guard, publisher.Object, _actor);
+        var request = new DeletePolicy { OrganizationId = _orgId, PolicyId = _id };
+
+        var error = await Assert.ThrowsAsync<BusinessException>(async () => await handler.Handle(request, Token));
+        Assert.Equal(ErrorCodes.PolicyIsDefault, error.Message);
+        _policies.Verify(x => x.GetAuditSnapshotAsync(policy), Times.Never);
+        _policies.Verify(x => x.DeleteAsync(It.IsAny<Guid>()), Times.Never);
+        publisher.VerifyNoOtherCalls();
+
+        defaults.PolicyIds.Remove(_id);
+        await handler.Handle(request, Token);
+        _policies.Verify(x => x.DeleteAsync(_id), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteGroup_RequiresRemovalFromDefaultPermissions()
+    {
+        var group = new Group(_orgId, "name", "") { Id = _id };
+        var defaults = new OrganizationPermissions { GroupIds = [_id] };
+        _organizations.Setup(x => x.GetAsync(_orgId)).ReturnsAsync(new Organization { DefaultPermissions = defaults });
+        _groups.Setup(x => x.GetAsync(_orgId, _id)).ReturnsAsync(group);
+        var publisher = new Mock<IPublisher>();
+        var handler = new DeleteGroupHandler(_groups.Object, Guard, publisher.Object, _actor);
+        var request = new DeleteGroup { OrganizationId = _orgId, Id = _id };
+
+        var error = await Assert.ThrowsAsync<BusinessException>(async () => await handler.Handle(request, Token));
+        Assert.Equal(ErrorCodes.GroupIsDefault, error.Message);
+        _groups.Verify(x => x.GetAuditSnapshotAsync(group), Times.Never);
+        _groups.Verify(x => x.DeleteAsync(It.IsAny<Guid>()), Times.Never);
+        publisher.VerifyNoOtherCalls();
+
+        defaults.GroupIds.Remove(_id);
+        await handler.Handle(request, Token);
+        _groups.Verify(x => x.DeleteAsync(_id), Times.Once);
     }
 
     [Fact]
