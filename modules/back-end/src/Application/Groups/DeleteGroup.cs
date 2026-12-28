@@ -1,4 +1,5 @@
 using Application.AuditLogs;
+using Application.Policies;
 using Application.Users;
 using Domain.AuditLogs;
 namespace Application.Groups;
@@ -14,6 +15,7 @@ public class DeleteGroup : IRequest<bool>
 
 public class DeleteGroupHandler(
     IGroupService service,
+    IamPermissionGuard guard,
     IPublisher publisher,
     ICurrentUser currentUser)
     : IRequestHandler<DeleteGroup, bool>
@@ -21,6 +23,9 @@ public class DeleteGroupHandler(
     public async ValueTask<bool> Handle(DeleteGroup request, CancellationToken cancellationToken)
     {
         var group = await service.GetAsync(request.OrganizationId, request.Id);
+
+        // Deleting a default group would prevent new members from joining the organization.
+        await guard.EnsureGroupNotDefaultAsync(request.OrganizationId, request.Id);
 
         var previous = await service.GetAuditSnapshotAsync(group);
         var change = new DataChange(previous);

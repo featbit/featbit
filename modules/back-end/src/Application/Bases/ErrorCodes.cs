@@ -22,8 +22,10 @@ public static class ErrorCodes
     public const string ExternalUserCannotChangePassword = nameof(ExternalUserCannotChangePassword);
     public const string PasswordTooShort = nameof(PasswordTooShort);
 
-    // policy
+    // policies and groups
     public const string CannotModifySysManagedPolicy = nameof(CannotModifySysManagedPolicy);
+    public const string PolicyIsDefault = nameof(PolicyIsDefault);
+    public const string GroupIsDefault = nameof(GroupIsDefault);
 
     // end user
     public const string CannotModifyBuiltInProperty = nameof(CannotModifyBuiltInProperty);

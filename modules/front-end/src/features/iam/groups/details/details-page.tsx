@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { DetailBackLink } from "@/components/detail-back-link"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { localizedPath, resolveLang } from "@/features/layout/layout-context"
+import { deleteErrorKey } from "../../delete-error"
 import { RemoveDialog } from "../components/remove-dialog"
 import { deleteGroup, fetchGroup, type Group } from "../group-api"
 import { GroupDetailsHeader } from "./components/group-details-header"
@@ -62,8 +63,8 @@ export function GroupDetailsPage() {
       await deleteGroup(group.id)
       toast.success(t("iam.groups.operationSucceeded"))
       navigate(localizedPath(lang, "/iam/groups"))
-    } catch {
-      toast.error(t("iam.groups.operationFailed"))
+    } catch (error) {
+      toast.error(t(deleteErrorKey(error, "groups")))
     } finally {
       setRemoving(false)
     }

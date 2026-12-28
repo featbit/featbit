@@ -244,6 +244,8 @@ export const enIam = {
     copyResourceName: "Copy resource name",
     operationSucceeded: "Operation succeeded",
     operationFailed: "Operation failed",
+    usedInDefaultPermissions:
+      "Remove this group from the organization's default permissions before deleting it.",
     listLoadFailed: "Failed to load groups",
     detailLoadFailed: "Failed to load group details",
     relationshipLoadFailed: "Failed to load group relationships",
@@ -341,6 +343,8 @@ export const enIam = {
     copyResourceName: "Copy resource name",
     operationSucceeded: "Operation succeeded",
     operationFailed: "Operation failed",
+    usedInDefaultPermissions:
+      "Remove this policy from the organization's default permissions before deleting it.",
     listLoadFailed: "Failed to load policies",
     emptyPolicies: "No policies yet.",
     noPolicyResults: "No policies match this name.",
@@ -749,6 +753,7 @@ export const zhIam = {
     copyResourceName: "复制资源名称",
     operationSucceeded: "操作成功",
     operationFailed: "操作失败",
+    usedInDefaultPermissions: "请先将此组从组织的默认权限中移除，再删除该组。",
     listLoadFailed: "加载组失败",
     detailLoadFailed: "加载组详情失败",
     relationshipLoadFailed: "加载组关系失败",
@@ -846,6 +851,8 @@ export const zhIam = {
     copyResourceName: "复制资源名称",
     operationSucceeded: "操作成功",
     operationFailed: "操作失败",
+    usedInDefaultPermissions:
+      "请先将此策略从组织的默认权限中移除，再删除该策略。",
     listLoadFailed: "加载策略失败",
     emptyPolicies: "暂无策略。",
     noPolicyResults: "没有匹配该名称的策略。",
