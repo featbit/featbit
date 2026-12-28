@@ -28,7 +28,8 @@ public class FlagMetricMapping : AuditedEntity
     }
 
     /// <summary>
-    /// Replaces every rule. A rule keeps its id only when it already belongs to this mapping.
+    /// Replaces the full list of rules. A rule sent with its current id is the same rule, edited. Any other rule is new
+    /// and gets a new id.
     /// </summary>
     public void UpdateRules(List<GuardRule> rules)
     {
