@@ -13,13 +13,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-export function InitialPasswordDialog({
+export function MemberPasswordDialog({
   email,
-  initialPassword,
+  password,
+  reset,
   onDone,
 }: {
   email: string
-  initialPassword: string
+  password: string
+  reset: boolean
   onDone: () => void
 }) {
   const { t } = useTranslation()
@@ -29,7 +31,7 @@ export function InitialPasswordDialog({
 
   async function copyPassword() {
     try {
-      await navigator.clipboard.writeText(initialPassword)
+      await navigator.clipboard.writeText(password)
       setCopyState("copied")
     } catch {
       setCopyState("failed")
@@ -40,7 +42,9 @@ export function InitialPasswordDialog({
     <Dialog open onOpenChange={() => undefined}>
       <DialogContent showCloseButton={false} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t("iam.team.created.title")}</DialogTitle>
+          <DialogTitle>
+            {reset ? t("iam.team.reset.success") : t("iam.team.created.title")}
+          </DialogTitle>
           <DialogDescription className="break-all">{email}</DialogDescription>
         </DialogHeader>
         <Alert>
@@ -49,10 +53,12 @@ export function InitialPasswordDialog({
         </Alert>
         <div className="space-y-2">
           <p className="text-sm font-medium">
-            {t("iam.team.created.initialPassword")}
+            {reset
+              ? t("iam.team.reset.password")
+              : t("iam.team.created.initialPassword")}
           </p>
           <CopyField
-            value={initialPassword}
+            value={password}
             buttonLabel={
               copyState === "copied"
                 ? t("iam.team.copied")

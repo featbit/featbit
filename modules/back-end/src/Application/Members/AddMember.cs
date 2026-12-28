@@ -82,7 +82,7 @@ public class AddMemberHandler(
         var user = await userService.FindOneAsync(x => x.Email == email);
         if (user == null)
         {
-            initialPassword = PasswordGenerator.New(email);
+            initialPassword = PasswordGenerator.New();
             var result = await identityService.RegisterByEmailAsync(email, initialPassword, UserOrigin.Local);
             user = result.User;
         }

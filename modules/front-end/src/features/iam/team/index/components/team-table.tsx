@@ -11,6 +11,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -114,10 +115,12 @@ export function GroupsCell({ groups }: { groups: TeamMember["groups"] }) {
 
 export function RowActions({
   disabled,
+  onResetPassword,
   onRemoveFromOrg,
   onRemoveFromWorkspace,
 }: {
   disabled: boolean
+  onResetPassword?: () => void
   onRemoveFromOrg: () => void
   onRemoveFromWorkspace: () => void
 }) {
@@ -139,6 +142,14 @@ export function RowActions({
           </DropdownMenuItem>
         ) : (
           <DropdownMenuGroup>
+            {onResetPassword && (
+              <>
+                <DropdownMenuItem onClick={onResetPassword}>
+                  {t("iam.team.reset.action")}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
               {t("iam.team.manage.heading")}
             </DropdownMenuLabel>

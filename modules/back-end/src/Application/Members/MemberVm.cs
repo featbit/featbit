@@ -8,6 +8,8 @@ public class MemberVm
 
     public string Email { get; set; }
 
+    public string Origin { get; set; }
+
     public string Name { get; set; }
 
     public string InvitorId { get; set; }
@@ -22,6 +24,7 @@ public class MemberVm
     {
         Id = member.Id.ToString();
         Email = member.Email;
+        Origin = member.Origin;
         Name = member.Name;
         InvitorId = member.InvitorId?.ToString();
 

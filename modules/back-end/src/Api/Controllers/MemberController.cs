@@ -51,6 +51,22 @@ public class MemberController : ApiControllerBase
         return Ok(result);
     }
 
+    [HttpPost("{memberId:guid}/reset-password")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ApiResponse<ResetMemberPasswordResult>> ResetPasswordAsync(Guid memberId)
+    {
+        var request = new ResetMemberPassword
+        {
+            WorkspaceId = WorkspaceId,
+            OrganizationId = OrgId,
+            MemberId = memberId,
+            IpAddress = Request.ClientIpAddress()
+        };
+
+        var result = await Mediator.Send(request);
+        return Ok(result);
+    }
+
     /// <summary>
     /// Remove a member user from organization
     /// </summary>

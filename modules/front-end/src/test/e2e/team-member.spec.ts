@@ -106,3 +106,91 @@ for (const lang of ["en", "zh"]) {
     await expect(page.getByRole("dialog")).toHaveCount(0)
   })
 }
+
+for (const [mode, lang] of [
+  ["self-hosted", "en"],
+  ["self-hosted", "zh"],
+  ["saas", "en"],
+]) {
+  test(`team password reset in ${mode} mode (${lang})`, async ({ page }) => {
+    await page.addInitScript((dark) => {
+      localStorage.setItem("featbit:theme", dark ? "dark" : "light")
+    }, lang === "zh")
+    await page.route("**/api/v1/**", (route) => route.fulfill({ status: 404 }))
+    await mockRuntimeEnv(page, {
+      API_URL: "http://localhost:5000",
+      HOSTING_MODE: mode,
+    })
+    await mockContextEndpoints(page)
+    await setAuthenticatedUser(page)
+    await setCurrentContext(page)
+    const items = [
+      { id: "self", origin: "Local", email: "layout@featbit.com" },
+      { id: "external", origin: "Sso", email: "sso@example.test" },
+      { id: "member", origin: "Local", email: "member@example.test" },
+    ].map((user) => ({ ...user, name: user.id, groups: [] }))
+    await page.route("**/api/v1/members?*", (route) =>
+      route.fulfill({
+        json: { success: true, data: { items, totalCount: items.length } },
+      })
+    )
+    const password = "new-example-only"
+    let requests = 0
+    await page.route("**/api/v1/members/member/reset-password", (route) => {
+      expect(route.request().method()).toBe("POST")
+      expect(route.request().postData()).toBeNull()
+      requests++
+      if (lang === "zh" && requests === 1) {
+        return route.fulfill({
+          status: 403,
+          json: { success: false, errors: ["Forbidden"] },
+        })
+      }
+      return route.fulfill({ json: { success: true, data: { password } } })
+    })
+    await page.goto(`/${lang}/iam/team`)
+    const reset = { name: /^(Reset password|重置密码)$/ }
+    const action = page.getByRole("menuitem", reset)
+    for (const user of items) {
+      await page
+        .getByRole("row")
+        .filter({ hasText: user.email })
+        .getByRole("button", { name: /^(Manage|管理)$/ })
+        .click()
+      await expect(page.getByRole("menu")).toBeVisible()
+      if (mode === "saas" || user.id !== "member") {
+        await expect(action).toHaveCount(0)
+        await page.keyboard.press("Escape")
+        continue
+      }
+      await action.click()
+      const confirm = page.getByRole("dialog", {
+        name: /Reset password\?|重置密码？/,
+      })
+      await expect(confirm).toContainText(user.email)
+      expect(requests).toBe(0)
+      await confirm.getByRole("button", reset).click()
+      if (lang === "zh") {
+        await expect(
+          page.getByText("你没有权限重置该成员的密码。")
+        ).toBeVisible()
+        await expect(page.getByText(password)).toHaveCount(0)
+        await confirm.getByRole("button", reset).click()
+      }
+      const result = page.getByRole("dialog", {
+        name: /Password reset|密码已重置/,
+      })
+      await expect(result.getByText(password)).toBeVisible()
+      expect(requests).toBe(lang === "zh" ? 2 : 1)
+      await result
+        .getByRole("button", { name: /Copy password|复制密码/ })
+        .click()
+      await result
+        .getByRole("button", {
+          name: /Done|saved the password|完成|我已保存密码/,
+        })
+        .click()
+      await expect(page.getByText(password)).toHaveCount(0)
+    }
+  })
+}

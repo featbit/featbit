@@ -121,6 +121,19 @@ public class ApiExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task FeatureNotImplementedException_Returns501WithFeatureNotImplemented()
+    {
+        using var server = await CreateServerAsync(new FeatureNotImplementedException());
+
+        var response = await server.CreateClient().GetAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        var body = await ReadBodyAsync(response);
+        Assert.False(body!.Success);
+        Assert.Contains(ErrorCodes.FeatureNotImplemented, body.Errors);
+    }
+
+    [Fact]
     public async Task UnknownException_Returns500WithInternalServerError()
     {
         using var server = await CreateServerAsync(new InvalidOperationException("boom"));
