@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Domain.AuditLogs;
 using Domain.FeatureFlags;
+using Domain.ReleaseHealth;
 using Domain.Segments;
 using Domain.SemanticPatch;
 using Domain.Utils;
@@ -159,6 +160,33 @@ public class WebhookHandler : IGeneralWebhookHandler
             .AddChanges(changes);
 
         await SendWebhooksAsync(availableWebhooks, dataObject);
+    }
+
+    public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid webhookId)
+    {
+        var eventName = alert.RecoveredAt == null
+            ? WebhookEvents.AlertEvents.Triggered
+            : WebhookEvents.AlertEvents.Recovered;
+
+        var resourceDescriptor = await _environmentService.GetResourceDescriptorAsync(envId);
+        var webhook = await _webhookService.FindOneAsync(x =>
+            x.Id == webhookId && x.OrgId == resourceDescriptor.Organization.Id
+        );
+
+        if (webhook is not { IsActive: true } ||
+            !webhook.Events.Contains(eventName) ||
+            !webhook.Scopes.Any(scope => resourceDescriptor.MatchScope(scope)))
+        {
+            return;
+        }
+
+        var dataObject = DataObjectBuilder
+            .New([eventName], "System", alert.RecoveredAt ?? alert.TriggeredAt)
+            .AddResourceDescriptor(resourceDescriptor)
+            .AddAlert(alert)
+            .AddChanges([]);
+
+        await SendWebhooksAsync([webhook], dataObject);
     }
 
     private async Task SendWebhooksAsync(Webhook[] webhooks, Dictionary<string, object> dataObject)

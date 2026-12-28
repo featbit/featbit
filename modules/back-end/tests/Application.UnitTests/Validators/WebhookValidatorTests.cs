@@ -16,10 +16,16 @@ public class WebhookValidatorTests
         PayloadTemplate = "{}"
     };
 
-    [Fact]
-    public void WebhookBase_AllValid_NoErrors()
+    [Theory]
+    [InlineData(WebhookEvents.FlagEvents.Created)]
+    [InlineData(WebhookEvents.AlertEvents.Triggered)]
+    [InlineData(WebhookEvents.AlertEvents.Recovered)]
+    public void WebhookBase_AllValid_NoErrors(string name)
     {
-        var result = new WebhookBaseValidator().Validate(Valid());
+        var wh = Valid();
+        wh.Events = new[] { name };
+
+        var result = new WebhookBaseValidator().Validate(wh);
 
         Assert.True(result.IsValid);
     }

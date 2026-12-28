@@ -1,5 +1,6 @@
 using Domain.Environments;
 using Domain.FeatureFlags;
+using Domain.ReleaseHealth;
 using Domain.Segments;
 
 namespace Domain.Webhooks;
@@ -92,6 +93,17 @@ public static class DataObjectBuilder
                 ["isArchived"] = BooleanToString(segment.IsArchived),
                 ["flagReferences"] = flagReferences
             }
+        };
+
+        return dataObject;
+    }
+
+    public static Dictionary<string, object> AddAlert(this Dictionary<string, object> dataObject, WebhookAlert alert)
+    {
+        dataObject["data"] = new Dictionary<string, object>
+        {
+            ["kind"] = "alert",
+            ["object"] = alert
         };
 
         return dataObject;
