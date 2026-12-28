@@ -25,7 +25,10 @@ public class ProjectService(AppDbContext dbContext, IEnvironmentService envServi
                 Environments = allEnvs
             };
 
-        return await query.FirstOrDefaultAsync();
+        var projectWithEnvs = await query.FirstOrDefaultAsync();
+        projectWithEnvs?.SortEnvironments();
+
+        return projectWithEnvs;
     }
 
     public async Task<IEnumerable<ProjectWithEnvs>> GetListAsync(Guid organizationId)
@@ -47,7 +50,10 @@ public class ProjectService(AppDbContext dbContext, IEnvironmentService envServi
                 Environments = allEnvs
             };
 
-        return await query.ToListAsync();
+        var projectsWithEnvs = await query.ToListAsync();
+        projectsWithEnvs.ForEach(x => x.SortEnvironments());
+
+        return projectsWithEnvs;
     }
 
     public async Task<ProjectWithEnvs> AddWithEnvsAsync(Project project, IEnumerable<string> envNames)

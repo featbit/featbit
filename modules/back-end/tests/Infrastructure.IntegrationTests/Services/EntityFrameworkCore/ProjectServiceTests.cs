@@ -31,6 +31,17 @@ public class ProjectServiceTests : IntegrationTestBase
     private static Project NewProject(Guid orgId, string name, string key) =>
         new(orgId, name, key) { Id = Guid.NewGuid() };
 
+    private static Environment[] NewEnvsOutOfOrder(Guid projectId)
+    {
+        var now = DateTime.UtcNow;
+        return
+        [
+            new Environment(projectId, "Newest", "newest") { CreatedAt = now },
+            new Environment(projectId, "Oldest", "oldest") { CreatedAt = now.AddDays(-2) },
+            new Environment(projectId, "Middle", "middle") { CreatedAt = now.AddDays(-1) }
+        ];
+    }
+
     [DockerFact]
     public async Task HasKeyBeenUsedAsync_KeyExistsInOrganization_ReturnsTrue()
     {
@@ -66,6 +77,21 @@ public class ProjectServiceTests : IntegrationTestBase
     }
 
     [DockerFact]
+    public async Task GetWithEnvsAsync_MultipleEnvironments_OrdersByCreatedAt()
+    {
+        var (sut, env, db) = NewServices();
+        await using var _disposable = db;
+        var orgId = Guid.NewGuid();
+        var project = NewProject(orgId, "P", $"p-{Guid.NewGuid():N}");
+        await sut.AddOneAsync(project);
+        await env.AddManyWithBuiltInPropsAsync(NewEnvsOutOfOrder(project.Id));
+
+        var result = await sut.GetWithEnvsAsync(orgId, project.Id);
+
+        Assert.Equal(["oldest", "middle", "newest"], result!.Environments.Select(x => x.Key));
+    }
+
+    [DockerFact]
     public async Task GetWithEnvsAsync_UnknownProject_ReturnsNull()
     {
         var (sut, _, db) = NewServices();
@@ -92,6 +118,21 @@ public class ProjectServiceTests : IntegrationTestBase
         Assert.Equal(2, list.Length);
         Assert.Equal(newer.Key, list[0].Key);
         Assert.Equal(older.Key, list[1].Key);
+    }
+
+    [DockerFact]
+    public async Task GetListAsync_MultipleEnvironments_OrdersByCreatedAt()
+    {
+        var (sut, env, db) = NewServices();
+        await using var _disposable = db;
+        var orgId = Guid.NewGuid();
+        var project = NewProject(orgId, "P", $"p-{Guid.NewGuid():N}");
+        await sut.AddOneAsync(project);
+        await env.AddManyWithBuiltInPropsAsync(NewEnvsOutOfOrder(project.Id));
+
+        var result = (await sut.GetListAsync(orgId)).Single();
+
+        Assert.Equal(["oldest", "middle", "newest"], result.Environments.Select(x => x.Key));
     }
 
     [DockerFact]

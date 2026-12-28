@@ -33,6 +33,17 @@ public class ProjectServiceTests : IntegrationTestBase
         return (projectService, envService, client);
     }
 
+    private static Environment[] NewEnvsOutOfOrder(Guid projectId)
+    {
+        var now = DateTime.UtcNow;
+        return
+        [
+            new Environment(projectId, "Newest", "newest") { CreatedAt = now },
+            new Environment(projectId, "Oldest", "oldest") { CreatedAt = now.AddDays(-2) },
+            new Environment(projectId, "Middle", "middle") { CreatedAt = now.AddDays(-1) }
+        ];
+    }
+
     [DockerFact]
     public async Task HasKeyBeenUsedAsync_KeyExistsInOrganization_ReturnsTrue()
     {
@@ -66,6 +77,20 @@ public class ProjectServiceTests : IntegrationTestBase
     }
 
     [DockerFact]
+    public async Task GetWithEnvsAsync_MultipleEnvironments_OrdersByCreatedAt()
+    {
+        var (sut, env, _) = NewServices();
+        var orgId = Guid.NewGuid();
+        var project = new Project(orgId, "P", "p");
+        await sut.AddOneAsync(project);
+        await env.AddManyWithBuiltInPropsAsync(NewEnvsOutOfOrder(project.Id));
+
+        var result = await sut.GetWithEnvsAsync(orgId, project.Id);
+
+        Assert.Equal(["oldest", "middle", "newest"], result!.Environments.Select(x => x.Key));
+    }
+
+    [DockerFact]
     public async Task GetWithEnvsAsync_UnknownProject_ReturnsNull()
     {
         var (sut, _, _) = NewServices();
@@ -90,6 +115,20 @@ public class ProjectServiceTests : IntegrationTestBase
         Assert.Equal(2, list.Length);
         Assert.Equal("b", list[0].Key);
         Assert.Equal("a", list[1].Key);
+    }
+
+    [DockerFact]
+    public async Task GetListAsync_MultipleEnvironments_OrdersByCreatedAt()
+    {
+        var (sut, env, _) = NewServices();
+        var orgId = Guid.NewGuid();
+        var project = new Project(orgId, "P", "p");
+        await sut.AddOneAsync(project);
+        await env.AddManyWithBuiltInPropsAsync(NewEnvsOutOfOrder(project.Id));
+
+        var result = (await sut.GetListAsync(orgId)).Single();
+
+        Assert.Equal(["oldest", "middle", "newest"], result.Environments.Select(x => x.Key));
     }
 
     [DockerFact]
