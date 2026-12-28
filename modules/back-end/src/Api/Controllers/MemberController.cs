@@ -34,22 +34,21 @@ public class MemberController : ApiControllerBase
     /// Add a member user to the organization
     /// </summary>
     /// <remarks>
-    /// Adds an existing workspace user to the current organization. If no user with the given email exists
-    /// in the workspace, a new local account is automatically registered and then added to the organization.
+    /// Adds an existing account to this organization. If the email is not registered, a new local account is
+    /// created and its initial password is returned once. Existing accounts return a null initial password.
     ///
     /// If neither <c>policyIds</c> nor <c>groupIds</c> are provided, the organization's default permissions
     /// are applied to the new member.
     /// </remarks>
     [OpenApi]
     [HttpPost("add")]
-    public async Task<ApiResponse<bool>> AddMemberAsync([FromBody] AddMember request)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ApiResponse<AddMemberResult>> AddMemberAsync([FromBody] AddMemberPayload payload)
     {
-        request.WorkspaceId = WorkspaceId;
-        request.OrganizationId = OrgId;
+        var request = new AddMember(WorkspaceId, OrgId, payload);
 
-        var success = await Mediator.Send(request);
-
-        return Ok(success);
+        var result = await Mediator.Send(request);
+        return Ok(result);
     }
 
     /// <summary>

@@ -12,7 +12,5 @@ public class Member
 
     public Guid? InvitorId { get; set; }
 
-    public string InitialPassword { get; set; }
-
     public IEnumerable<MemberGroup> Groups { get; set; }
 }

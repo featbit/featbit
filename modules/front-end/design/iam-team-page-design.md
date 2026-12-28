@@ -20,7 +20,7 @@ The Team page keeps:
 - subtitle `Manage organization members and their effective access.`;
 - `Filter by email` search input;
 - `Add member` primary action;
-- table columns `Email`, `Name`, `Groups`, `Initial password`, and `Actions`;
+- table columns `Email`, `Name`, `Groups`, and `Actions`;
 - `Details` and `Manage` row actions;
 - current authenticated sidebar and top context bar.
 
@@ -115,7 +115,9 @@ Apply the same semantic hierarchy in dark mode. Do not hard-code light-theme hex
 - Clear the email error as soon as the email becomes valid.
 - Clear the permissions error as soon as either selector contains a value.
 - Disable the submit action and show its saving label while the request is in flight.
-- On success, close the sheet and refresh the Team list.
+- Prevent dismissal while saving. On success, close the sheet and refresh the Team list.
+- For a newly created account, show the email and initial password in a one-time dialog. Require copying before dismissal. If clipboard access fails, allow manual copying and explicit confirmation instead.
+- For an existing account, show only the success toast. Never show a password in the member list or details.
 
 ## Internationalization
 

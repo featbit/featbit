@@ -12,8 +12,6 @@ public class MemberVm
 
     public string InvitorId { get; set; }
 
-    public string InitialPassword { get; set; }
-
     public IEnumerable<MemberGroupVm> Groups { get; set; }
 
     public MemberVm()
@@ -26,7 +24,6 @@ public class MemberVm
         Email = member.Email;
         Name = member.Name;
         InvitorId = member.InvitorId?.ToString();
-        InitialPassword = member.InitialPassword;
 
         Groups = member.Groups == null
             ? []

@@ -94,14 +94,13 @@ public class IdentityService(
     public async Task<RegisterResult> RegisterByEmailAsync(
         string email,
         string password,
-        string origin,
-        string initialPassword = "")
+        string origin)
     {
         var hashedPwd = string.IsNullOrWhiteSpace(password)
             ? string.Empty
             : passwordHasher.HashPassword(null!, password);
 
-        var user = new User(email, hashedPwd, origin: origin, initialPassword: initialPassword);
+        var user = new User(email, hashedPwd, origin: origin);
 
         await userService.AddOneAsync(user);
 

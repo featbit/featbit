@@ -30,8 +30,7 @@ public class GetMemberLookupListHandlerTests
                 {
                     Id = memberId,
                     Name = "Maya Chen",
-                    Email = "maya@example.com",
-                    InitialPassword = "must-not-be-returned"
+                    Email = "maya@example.com"
                 }
             ]));
         var organizationService = new Mock<IOrganizationService>();
