@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { resolveLang } from "@/features/layout/layout-context"
+import { deleteErrorKey } from "../../delete-error"
 import {
   deletePolicy,
   fetchPolicies,
@@ -83,8 +84,8 @@ export function PolicyPage() {
       }))
       toast.success(t("iam.policies.operationSucceeded"))
       setRemoveTarget(null)
-    } catch {
-      toast.error(t("iam.policies.operationFailed"))
+    } catch (error) {
+      toast.error(t(deleteErrorKey(error, "policies")))
     } finally {
       setRemoving(false)
     }

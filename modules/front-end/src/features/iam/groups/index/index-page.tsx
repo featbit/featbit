@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { resolveLang } from "@/features/layout/layout-context"
+import { deleteErrorKey } from "../../delete-error"
 import { GroupDataTable } from "../components/data-table"
 import { GroupPagination } from "../components/pagination"
 import { RemoveDialog } from "../components/remove-dialog"
@@ -83,8 +84,8 @@ export function GroupPage() {
       }))
       toast.success(t("iam.groups.operationSucceeded"))
       setRemoveTarget(null)
-    } catch {
-      toast.error(t("iam.groups.operationFailed"))
+    } catch (error) {
+      toast.error(t(deleteErrorKey(error, "groups")))
     } finally {
       setRemoving(false)
     }
