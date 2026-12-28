@@ -20,9 +20,7 @@ public class WebhookSenderTests
     private readonly List<WebhookDelivery> _logs = [];
     private Webhook _webhook = NewWebhook();
 
-    /// <summary>
-    /// Every unit a metric can have, with both severities and both events: 104 cases.
-    /// </summary>
+    // every unit a metric can have, with both severities and both events: 104 cases
     public static IEnumerable<TheoryDataRow<string, string, string, string, string>> AlertCases()
     {
         (string Kind, string Unit, string Label)[] units =
@@ -49,9 +47,7 @@ public class WebhookSenderTests
             JsonSerializer.Serialize(new { kind, scale, @base, numerator, per });
     }
 
-    /// <summary>
-    /// The expected payload is the specification's sample with only the unit, label, severity and rule name replaced.
-    /// </summary>
+    // the expected payload is the specification's sample with only the unit, label, severity and rule name replaced
     [Theory]
     [MemberData(nameof(AlertCases))]
     public async Task SendAsync_DefaultTemplate_SendsTheSpecifiedPayload(

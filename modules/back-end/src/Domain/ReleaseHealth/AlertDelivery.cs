@@ -1,8 +1,9 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// What happened when an alert event was sent to a webhook. It holds no address, credential or response, so it can be
-/// stored with the alert.
+/// The final result of sending one alert event. <see cref="Webhooks.WebhookDelivery"/> is the log of one HTTP request:
+/// it can't say why nothing was sent, and it is deleted with its webhook. This result is kept with the alert instead,
+/// so it holds no address, credential or response.
 /// </summary>
 /// <param name="Status">One of <see cref="AlertDeliveryStatuses"/>.</param>
 /// <param name="Reason">One of <see cref="AlertDeliveryReasons"/>, or null when it succeeded.</param>
