@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,7 +27,10 @@ public class AlertWebhookTests
     };
 
     private readonly Receiver _receiver = new();
-    private readonly Webhook _webhook = NewWebhook(WebhookId);
+    private readonly Webhook _webhook = new(
+        Resource.Organization.Id, "webhook", [$"{Resource.Project.Id}/{Resource.Environment.Id}"],
+        "https://hooks.example.com", [Triggered, Recovered], [], PayloadTemplateType.Default, DefaultTemplate, "secret",
+        true, false, Guid.Empty) { Id = WebhookId };
 
     // every unit a metric can have, with both severities and both events: 104 cases
     public static IEnumerable<TheoryDataRow<string, string, string, string, string>> AlertCases()
@@ -87,7 +91,7 @@ public class AlertWebhookTests
             Evaluation = sample.Evaluation with { HealthStatus = healthStatus }
         };
 
-        await HandleAsync(name, alert);
+        await HandleAsync(alert);
 
         Assert.True(_webhook.LastDelivery.Success);
         var actual = JsonNode.Parse(Assert.Single(_receiver.Bodies))!;
@@ -96,45 +100,40 @@ public class AlertWebhookTests
 
     [Theory]
     [InlineData("another webhook")]
+    [InlineData("another organization")]
     [InlineData("disabled")]
+    [InlineData("not subscribed")]
     [InlineData("another environment")]
     public async Task HandleAsync_AlertWebhookIsNotAvailable_SendsNothing(string reason)
     {
         switch (reason)
         {
             case "another webhook": _webhook.Id = Guid.NewGuid(); break;
+            case "another organization": _webhook.OrgId = Guid.NewGuid(); break;
             case "disabled": _webhook.IsActive = false; break;
+            case "not subscribed": _webhook.Events = [Recovered]; break;
             case "another environment": _webhook.Scopes = [$"{Resource.Project.Id}/{Guid.NewGuid()}"]; break;
         }
 
-        await HandleAsync(Triggered, Sample(Triggered));
+        await HandleAsync(Sample(Triggered));
 
         Assert.Empty(_receiver.Bodies);
         Assert.Null(_webhook.LastDelivery);
     }
 
-    private async Task HandleAsync(string name, WebhookAlert alert)
+    private async Task HandleAsync(WebhookAlert alert)
     {
         var environments = new Mock<IEnvironmentService>();
         environments.Setup(x => x.GetResourceDescriptorAsync(Resource.Environment.Id)).ReturnsAsync(Resource);
 
-        // another webhook with the same scope and events must never get the alert
         var service = new Mock<IWebhookService>();
-        service.Setup(x => x.GetByEventsAsync(Resource.Organization.Id, new[] { name }))
-            .ReturnsAsync([NewWebhook(Guid.NewGuid()), _webhook]);
+        service.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<Webhook, bool>>>()))
+            .ReturnsAsync((Expression<Func<Webhook, bool>> predicate) => predicate.Compile()(_webhook) ? _webhook : null);
 
         var sender = new WebhookSender(new HttpClient(_receiver), service.Object, NullLogger<WebhookSender>.Instance);
         var handler = new WebhookHandler(
             service.Object, sender, environments.Object, Mock.Of<IUserService>(), Mock.Of<ISegmentService>());
         await handler.HandleAsync(Resource.Environment.Id, alert, WebhookId);
-    }
-
-    private static Webhook NewWebhook(Guid id)
-    {
-        return new Webhook(
-            Resource.Organization.Id, "webhook", [$"{Resource.Project.Id}/{Resource.Environment.Id}"],
-            "https://hooks.example.com", [Triggered, Recovered], [], PayloadTemplateType.Default, DefaultTemplate, "secret",
-            true, false, Guid.Empty) { Id = id };
     }
 
     private sealed class Receiver : HttpMessageHandler

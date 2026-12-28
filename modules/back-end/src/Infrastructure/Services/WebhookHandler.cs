@@ -164,30 +164,29 @@ public class WebhookHandler : IGeneralWebhookHandler
 
     public async Task HandleAsync(Guid envId, WebhookAlert alert, Guid webhookId)
     {
-        string[] events = [alert.RecoveredAt == null
+        var eventName = alert.RecoveredAt == null
             ? WebhookEvents.AlertEvents.Triggered
-            : WebhookEvents.AlertEvents.Recovered];
+            : WebhookEvents.AlertEvents.Recovered;
 
         var resourceDescriptor = await _environmentService.GetResourceDescriptorAsync(envId);
-        var webhooks = await _webhookService.GetByEventsAsync(resourceDescriptor.Organization.Id, events);
+        var webhook = await _webhookService.FindOneAsync(x =>
+            x.Id == webhookId && x.OrgId == resourceDescriptor.Organization.Id
+        );
 
-        var availableWebhooks = webhooks.Where(x =>
-            x.Id == webhookId &&
-            x.IsActive &&
-            x.Scopes.Any(scope => resourceDescriptor.MatchScope(scope))
-        ).ToArray();
-        if (availableWebhooks.Length == 0)
+        if (webhook is not { IsActive: true } ||
+            !webhook.Events.Contains(eventName) ||
+            !webhook.Scopes.Any(scope => resourceDescriptor.MatchScope(scope)))
         {
             return;
         }
 
         var dataObject = DataObjectBuilder
-            .New(events, "System", alert.RecoveredAt ?? alert.TriggeredAt)
+            .New([eventName], "System", alert.RecoveredAt ?? alert.TriggeredAt)
             .AddResourceDescriptor(resourceDescriptor)
             .AddAlert(alert)
             .AddChanges([]);
 
-        await SendWebhooksAsync(availableWebhooks, dataObject);
+        await SendWebhooksAsync([webhook], dataObject);
     }
 
     private async Task SendWebhooksAsync(Webhook[] webhooks, Dictionary<string, object> dataObject)
