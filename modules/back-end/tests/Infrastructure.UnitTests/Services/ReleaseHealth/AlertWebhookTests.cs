@@ -9,9 +9,9 @@ using Infrastructure.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
-namespace Infrastructure.UnitTests.Services;
+namespace Infrastructure.UnitTests.Services.ReleaseHealth;
 
-public class WebhookHandlerTests
+public class AlertWebhookTests
 {
     private const string Triggered = WebhookEvents.AlertEvents.Triggered;
     private const string Recovered = WebhookEvents.AlertEvents.Recovered;
