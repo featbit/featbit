@@ -102,16 +102,20 @@ public static class DataObjectBuilder
     /// Adds the alert and the fields only alerts have. Call it after <see cref="AddResourceDescriptor"/>: for alerts,
     /// the project and environment also have a key.
     /// </summary>
-    public static Dictionary<string, object> AddAlert(this Dictionary<string, object> dataObject, AlertEvent alert)
+    public static Dictionary<string, object> AddAlert(
+        this Dictionary<string, object> dataObject,
+        WebhookAlert alert,
+        Guid eventId,
+        ResourceDescriptor descriptor)
     {
-        dataObject["eventId"] = alert.Id;
+        dataObject["eventId"] = eventId;
         dataObject["isTest"] = false;
-        dataObject["project"] = alert.Resource.Project;
-        dataObject["environment"] = alert.Resource.Environment;
+        dataObject["project"] = descriptor.Project;
+        dataObject["environment"] = descriptor.Environment;
         dataObject["data"] = new Dictionary<string, object>
         {
             ["kind"] = "alert",
-            ["object"] = alert.Alert
+            ["object"] = alert
         };
 
         return dataObject;

@@ -18,6 +18,13 @@ public class AlertWebhookTests
 
     private static readonly Guid WebhookId = Guid.NewGuid();
 
+    private static readonly ResourceDescriptor Resource = new()
+    {
+        Organization = Named("faa840c2-1553-4afc-8155-87b7a955fa91", "acme", "Acme"),
+        Project = Named("85beafdf-f13c-4163-b8f5-610273a4edcb", "store", "Store"),
+        Environment = Named("d7d43ae4-a395-48ce-8eb3-1367dd3df924", "prod", "Production")
+    };
+
     private readonly Receiver _receiver = new();
     private readonly Webhook _webhook = NewWebhook(WebhookId);
 
@@ -73,14 +80,14 @@ public class AlertWebhookTests
             Unit = new MetricUnit { Kind = input.Kind, Numerator = input.Numerator, Per = input.Per }
         }.Normalize();
         var sample = Sample(name);
-        var alert = sample.Alert with
+        var alert = sample with
         {
-            Metric = sample.Alert.Metric with { ResultContract = contract },
-            Rule = sample.Alert.Rule with { Severity = severity, Name = ruleName },
-            Evaluation = sample.Alert.Evaluation with { HealthStatus = healthStatus }
+            Metric = sample.Metric with { ResultContract = contract },
+            Rule = sample.Rule with { Severity = severity, Name = ruleName },
+            Evaluation = sample.Evaluation with { HealthStatus = healthStatus }
         };
 
-        await HandleAsync(sample with { Alert = alert });
+        await HandleAsync(name, alert);
 
         Assert.True(_webhook.LastDelivery.Success);
         var actual = JsonNode.Parse(Assert.Single(_receiver.Bodies))!;
@@ -97,33 +104,37 @@ public class AlertWebhookTests
         {
             case "another webhook": _webhook.Id = Guid.NewGuid(); break;
             case "disabled": _webhook.IsActive = false; break;
-            case "another environment": _webhook.Scopes = [$"{Sample(Triggered).Resource.Project.Id}/{Guid.NewGuid()}"]; break;
+            case "another environment": _webhook.Scopes = [$"{Resource.Project.Id}/{Guid.NewGuid()}"]; break;
         }
 
-        await HandleAsync(Sample(Triggered));
+        await HandleAsync(Triggered, Sample(Triggered));
 
         Assert.Empty(_receiver.Bodies);
         Assert.Null(_webhook.LastDelivery);
     }
 
-    private async Task HandleAsync(AlertEvent alert)
+    private async Task HandleAsync(string name, WebhookAlert alert)
     {
+        var environments = new Mock<IEnvironmentService>();
+        environments.Setup(x => x.GetResourceDescriptorAsync(Resource.Environment.Id)).ReturnsAsync(Resource);
+
         // another webhook with the same scope and events must never get the alert
         var service = new Mock<IWebhookService>();
-        service.Setup(x => x.GetByEventsAsync(alert.Resource.Organization.Id, new[] { alert.Name }))
+        service.Setup(x => x.GetByEventsAsync(Resource.Organization.Id, new[] { name }))
             .ReturnsAsync([NewWebhook(Guid.NewGuid()), _webhook]);
 
         var sender = new WebhookSender(new HttpClient(_receiver), service.Object, NullLogger<WebhookSender>.Instance);
         var handler = new WebhookHandler(
-            service.Object, sender, Mock.Of<IEnvironmentService>(), Mock.Of<IUserService>(), Mock.Of<ISegmentService>());
-        await handler.HandleAsync(WebhookId, alert);
+            service.Object, sender, environments.Object, Mock.Of<IUserService>(), Mock.Of<ISegmentService>());
+        var eventId = new Guid(
+            name == Triggered ? "8a42d600-ded7-4433-92ac-40ee127bf901" : "16caf41b-cc39-493c-9091-6c38f50d2e02");
+        await handler.HandleAsync(Resource.Environment.Id, alert, eventId, WebhookId);
     }
 
     private static Webhook NewWebhook(Guid id)
     {
-        var resource = Sample(Triggered).Resource;
         return new Webhook(
-            resource.Organization.Id, "webhook", [$"{resource.Project.Id}/{resource.Environment.Id}"],
+            Resource.Organization.Id, "webhook", [$"{Resource.Project.Id}/{Resource.Environment.Id}"],
             "https://hooks.example.com", [Triggered, Recovered], [], PayloadTemplateType.Default, DefaultTemplate, "secret",
             true, false, Guid.Empty) { Id = id };
     }
@@ -139,18 +150,12 @@ public class AlertWebhookTests
         }
     }
 
-    private static AlertEvent Sample(string name)
+    private static WebhookAlert Sample(string name)
     {
         var recovered = name == Recovered;
         var triggeredAt = new DateTime(2026, 12, 25, 10, 15, 0, DateTimeKind.Utc);
         var checkedAt = recovered ? triggeredAt.AddMinutes(10) : triggeredAt;
 
-        var resource = new ResourceDescriptor
-        {
-            Organization = Named("faa840c2-1553-4afc-8155-87b7a955fa91", "acme", "Acme"),
-            Project = Named("85beafdf-f13c-4163-b8f5-610273a4edcb", "store", "Store"),
-            Environment = Named("d7d43ae4-a395-48ce-8eb3-1367dd3df924", "prod", "Production")
-        };
         var metric = new AlertMetric(
             new Guid("800937cf-a377-47fd-ae4c-b82dd2ea675b"),
             "checkout-error-rate",
@@ -176,7 +181,7 @@ public class AlertWebhookTests
             LatestPointAt: checkedAt.AddMinutes(-1),
             Value: recovered ? 0.8 : 2.604,
             HealthStatus: recovered ? "healthy" : "warning");
-        var alert = new AlertSnapshot(
+        return new WebhookAlert(
             new Guid("4e0ad5e6-c22b-4288-a479-b85d4042b4d3"),
             triggeredAt,
             RecoveredAt: recovered ? checkedAt : null,
@@ -188,13 +193,10 @@ public class AlertWebhookTests
             new AlertRule(new Guid("5d73be39-3264-447d-a621-9156907e5c65"), "Checkout above 2%", 3, "warning",
                 condition),
             evaluation, EvidenceUrl: null);
-
-        return new AlertEvent(
-            new Guid(recovered ? "16caf41b-cc39-493c-9091-6c38f50d2e02" : "8a42d600-ded7-4433-92ac-40ee127bf901"),
-            resource, alert);
-
-        IdNameKeyProps Named(string id, string key, string text) => new() { Id = new Guid(id), Key = key, Name = text };
     }
+
+    private static IdNameKeyProps Named(string id, string key, string name) =>
+        new() { Id = new Guid(id), Key = key, Name = name };
 
     private const string DefaultTemplate =
         """

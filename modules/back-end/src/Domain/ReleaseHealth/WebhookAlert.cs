@@ -3,11 +3,12 @@ using Domain.Environments;
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// An alert as it was when it was triggered or recovered. Webhook templates can read every property here and in the
-/// records below, so only add what may be sent outside FeatBit. The trigger and the recovery have the same Id,
-/// RecoveredAt is null for a trigger, and EvidenceUrl is null until there is a page that shows the evaluation.
+/// The alert that webhooks send, with the values from when it was triggered or recovered. Webhook templates can read
+/// every property here and in the records below, so only add what may be sent outside FeatBit. The trigger and the
+/// recovery have the same Id, RecoveredAt is null for a trigger, and EvidenceUrl is null until there is a page that
+/// shows the evaluation.
 /// </summary>
-public record AlertSnapshot(
+public record WebhookAlert(
     Guid Id,
     DateTime TriggeredAt,
     DateTime? RecoveredAt,
