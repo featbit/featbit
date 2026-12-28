@@ -1,5 +1,6 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
+using Application.ReleaseHealth;
 using Application.Users;
 using Domain.Webhooks;
 

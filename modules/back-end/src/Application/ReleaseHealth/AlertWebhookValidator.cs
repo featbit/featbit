@@ -1,8 +1,9 @@
 using Application.Bases;
+using Application.Webhooks;
 using Domain.ReleaseHealth;
 using Domain.Webhooks;
 
-namespace Application.Webhooks;
+namespace Application.ReleaseHealth;
 
 /// <summary>
 /// The extra checks for a webhook that subscribes to alert events.

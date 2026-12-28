@@ -1,3 +1,4 @@
+using Application.ReleaseHealth;
 using Application.Users;
 
 namespace Application.Webhooks;

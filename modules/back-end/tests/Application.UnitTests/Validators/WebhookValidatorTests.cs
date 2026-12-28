@@ -1,4 +1,5 @@
 using Application.Bases;
+using Application.ReleaseHealth;
 using Application.Services;
 using Application.Webhooks;
 using Domain.Webhooks;
@@ -144,14 +145,8 @@ public class WebhookValidatorTests
     [InlineData(WebhookEvents.FlagEvents.Created, true)]
     public void SendWebhook_ReservedHeader_IsOnlyInvalidForAlerts(string name, bool valid)
     {
-        var request = new SendWebhook
-        {
-            DeliveryId = "d",
-            Url = "https://x",
-            Events = name,
-            Payload = "{}",
-            Headers = [new("x-featbit-event", "1")]
-        };
+        var request = new SendWebhook { DeliveryId = "d", Url = "https://x", Events = name, Payload = "{}" };
+        request.Headers = [new("x-featbit-event", "1")];
 
         Assert.Equal(valid, new SendWebhookValidator().Validate(request).IsValid);
     }
