@@ -16,12 +16,12 @@ public class FlagMetricMapping : AuditedEntity
     public List<GuardRule> Rules { get; set; } = [];
 
     /// <summary>
-    /// The latest result of each rule. A rule that was not checked since the rules were last saved has none.
+    /// The latest result of each rule. Saving the rules clears this list, and the next check fills it again.
     /// </summary>
     public List<RuleResult> RuleResults { get; set; } = [];
 
     /// <summary>
-    /// When the metric query started that the rule results come from. Results of an earlier query are outdated.
+    /// When the query behind <see cref="RuleResults"/> started. Results from older queries are not saved.
     /// </summary>
     public DateTime? QueriedAt { get; set; }
 

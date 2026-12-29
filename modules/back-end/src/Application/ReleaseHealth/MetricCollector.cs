@@ -15,8 +15,8 @@ namespace Application.ReleaseHealth;
 public record DueMetric(MetricSourceBinding Binding, Metric Metric, MetricVersion Version, DateTime ResumedAt);
 
 /// <summary>
-/// Finds the metrics to query, saves the result of each query as a <see cref="MetricSnapshot"/> and has the alert rules
-/// of the metric checked.
+/// Finds the metrics that are due and queries them. Saves the result of each query as a <see cref="MetricSnapshot"/>,
+/// then checks the alert rules that use the metric.
 /// </summary>
 public class MetricCollector(
     IFlagMetricMappingService mappings,

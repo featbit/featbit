@@ -7,12 +7,12 @@ public class AlertFilter : PagedRequest
     public Guid? MetricId { get; set; }
 
     /// <summary>
-    /// The start of the time range, in unix milliseconds. Alerts that recovered earlier are left out.
+    /// Only return alerts that were still open at or after this time, in unix milliseconds.
     /// </summary>
     public long? From { get; set; }
 
     /// <summary>
-    /// The end of the time range, in unix milliseconds. Alerts that were triggered later are left out.
+    /// Only return alerts that opened at or before this time, in unix milliseconds.
     /// </summary>
     public long? To { get; set; }
 }

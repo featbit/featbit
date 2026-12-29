@@ -112,7 +112,8 @@ public class GuardRuleCheckTests
         AssertNotChecked(CheckReasons.ThresholdOutOfRange, Check(Rule(threshold: 5.1), maximum: 5));
     }
 
-    // sustain 3, recovery 2 and breached above 2, with one value a minute until 10:10 and null for a missing point
+    // The rule is breached above 2. Its sustain time is 3 minutes and its recovery time is 2 minutes.
+    // There is one value per minute, and the last one is at 10:10. Null means there is no data point.
     private bool HasLasted(double?[] values, string reducer = RuleReducers.Latest, int lookback = 5, string? resumedAt = null)
     {
         _points.Clear();
@@ -141,19 +142,19 @@ public class GuardRuleCheckTests
     [Fact]
     public void Result_IsComparedForTheWindowOfEveryPoint()
     {
-        // the averages of 2 points are 1, 1, 3, 5, 3, 3 and 4, so the single low point doesn't end the breach
+        // the averages of each 2 points are 1, 1, 3, 5, 3, 3 and 4, so one low value does not end the breach
         Assert.True(HasLasted([1, 1, 5, 5, 1, 5, 3], RuleReducers.Average, lookback: 1));
     }
 
     [Fact]
     public void MissingDataAndTimeBeforeTheResume_DontCount()
     {
-        // 9 minutes passed, but the points after the gap only cover 2
+        // the points span 9 minutes, but only the 2 minutes after the gap count
         Assert.False(HasLasted([3, null, null, null, null, null, null, 3, 3, 3]));
-        // a gap of one lookback is allowed
+        // a gap of 5 minutes is allowed, because it is not longer than the lookback
         Assert.True(HasLasted([3, null, null, null, null, 3]));
 
-        // the first of the 4 windows starts at 10:02
+        // the first point is at 10:07, so its 5-minute window starts at 10:02
         Assert.True(HasLasted([3, 3, 3, 3], resumedAt: "10:02:00"));
         Assert.False(HasLasted([3, 3, 3, 3], resumedAt: "10:02:01"));
     }

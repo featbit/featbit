@@ -189,7 +189,7 @@ public class RuleCheckerTests
         Assert.Equal(
             [RuleSeverities.Critical, RuleResult.Healthy], mapping.RuleResults.Select(x => x.HealthStatus));
 
-        // the recovery uses the rule as it is now
+        // edit the rule while its alert is open: the recovery uses the new threshold and webhook
         rule.Threshold = 10;
         rule.WebhookId = Guid.NewGuid();
         await CheckAsync();
@@ -212,7 +212,7 @@ public class RuleCheckerTests
         rule.SustainMinutes = 6;
         rule.Reducer = RuleReducers.Minimum;
         var mapping = Map(_binding.EnvId, rule);
-        // the newest point that counts is 8 minutes old, and the next ones are one lookback apart
+        // the points are 5 minutes apart, as long as the lookback, and only the oldest one is below the threshold
         AddSnapshot(8, 3);
         AddSnapshot(13, 3);
         AddSnapshot(18, 3);
@@ -221,7 +221,7 @@ public class RuleCheckerTests
 
         await CheckAsync();
 
-        // the window of the point 18 minutes ago has the low value too, so the breach only lasted 5 minutes
+        // the window that ends 18 minutes ago includes the low point, so the breach lasted 5 minutes, not 6
         Assert.True(Assert.Single(mapping.RuleResults).IsBreached);
         Assert.Equal(RuleResult.Healthy, mapping.RuleResults[0].HealthStatus);
         Assert.Empty(_allAlerts);

@@ -1,8 +1,8 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// One alert of a <see cref="GuardRule"/>, from its trigger to its recovery. A rule has at most one open alert. An alert
-/// stays when its rule or mapping is removed, and it then never recovers.
+/// An alert of a <see cref="GuardRule"/>. A rule can have only one open alert at a time. If the rule or its mapping is
+/// removed while the alert is open, the alert is kept and stays open.
 /// </summary>
 public class Alert : Entity
 {
@@ -17,17 +17,17 @@ public class Alert : Entity
     public DateTime TriggeredAt { get; set; }
 
     /// <summary>
-    /// Null while the alert is open.
+    /// When the alert closed. Null while it is open.
     /// </summary>
     public DateTime? RecoveredAt { get; set; }
 
     /// <summary>
-    /// What webhooks get when the alert is triggered: the flag, the metric, the rule and the check at that time.
+    /// The data for the "alert.triggered" webhook: the flag, metric, rule and check result when the alert opened.
     /// </summary>
     public WebhookAlert Trigger { get; set; }
 
     /// <summary>
-    /// What webhooks get when the alert recovers. Null while the alert is open.
+    /// The data for the "alert.recovered" webhook. Null while the alert is open.
     /// </summary>
     public WebhookAlert Recovery { get; set; }
 
@@ -37,7 +37,7 @@ public class Alert : Entity
 
     public Alert(FlagMetricMapping mapping, Guid ruleId, DateTime triggeredAt)
     {
-        // the webhook data needs the id before the alert is saved
+        // Create the id here, because the webhook data contains it and is built before the alert is saved.
         Id = Guid.NewGuid();
         EnvId = mapping.EnvId;
         FlagId = mapping.FlagId;

@@ -6,8 +6,8 @@ using Domain.ReleaseHealth;
 namespace Application.ReleaseHealth;
 
 /// <summary>
-/// Checks the alert rules of a metric after it was queried, and triggers and recovers their alerts. Only the API server
-/// that ran the query does this.
+/// Checks the alert rules that use a metric, and opens or closes their alerts. It runs after each metric query, on the
+/// API server that ran the query.
 /// </summary>
 public class RuleChecker(
     IFlagMetricMappingService mappings,
@@ -19,7 +19,7 @@ public class RuleChecker(
     IWebhookHandler webhookHandler)
 {
     /// <summary>
-    /// Checks every rule that uses the metric in the environment and saves the results in their mappings.
+    /// Checks all rules that use this metric in this environment, and saves the latest result of each rule.
     /// </summary>
     public async Task CheckAsync(DueMetric due, DateTime queriedAt)
     {
@@ -32,15 +32,15 @@ public class RuleChecker(
             return;
         }
 
-        // From the query back to the newest point of the window (data delay and one lookback), to the first point of the
-        // sustain or recovery time (that time and a gap of one lookback), to the start of that point's window.
+        // How far back we need data. We add three lookbacks to the sustain or recovery time, because the newest point
+        // can be one lookback old, a gap in the data can be one lookback long, and so is the first window.
         var minutes = guards
             .SelectMany(x => x.Rules)
             .Max(x => x.DataDelayMinutes + 3 * x.LookbackMinutes + Math.Max(x.SustainMinutes, x.RecoveryMinutes));
         var from = queriedAt.AddMinutes(-minutes);
         var recent = await snapshots.FindManyAsync(x => x.BindingId == binding.Id && x.QueriedAt >= from);
 
-        // a slow query can end after a later one that another API server ran
+        // Another API server may have finished a newer query while this one was running, so use the newest one.
         var latest = recent.MaxBy(x => x.QueriedAt)!;
         var points = MetricSnapshot.MergePoints(recent, from, latest.QueriedAt);
 
@@ -79,7 +79,7 @@ public class RuleChecker(
                 result.HealthStatus = isOpen ? rule.Severity : RuleResult.Healthy;
             }
 
-            // false when this check is outdated, so it must not change an alert
+            // Saving fails if a newer query was already checked or the rules were edited. Then don't change any alert.
             if (await mappings.TrySaveResultsAsync(mapping, latest.QueriedAt) && changed.Count > 0)
             {
                 await ChangeAlertsAsync(due, mapping, changed, openAlerts);
@@ -88,7 +88,7 @@ public class RuleChecker(
     }
 
     /// <summary>
-    /// Whether the metric is still collected with the same query and was not paused since the query started.
+    /// Returns false if the metric was paused, resumed or given a new query after this query started.
     /// </summary>
     private async Task<bool> IsCurrentAsync(DueMetric due)
     {
@@ -110,7 +110,7 @@ public class RuleChecker(
         var flag = await flags.FindOneAsync(x => x.Id == mapping.FlagId);
         if (flag == null)
         {
-            // deleting a flag leaves its mappings
+            // The flag was deleted but its mapping still exists. Don't open or close alerts for it.
             return;
         }
 
@@ -130,11 +130,11 @@ public class RuleChecker(
                 alert = new Alert(mapping, rule.Id, result.CheckedAt);
                 alert.Trigger = Describe(alert, due, mapping, flag, rule, result);
 
-                // a unique index rejects a second open alert of the rule
+                // A unique index allows only one open alert per rule, so this fails if the rule already has one.
                 await alerts.AddOneAsync(alert);
             }
 
-            // not awaited, so a slow webhook delays nothing
+            // Don't wait for the webhook to respond, so a slow webhook can't delay the other alerts.
             _ = webhookHandler.HandleAsync(alert.EnvId, alert.Recovery ?? alert.Trigger, rule.WebhookId);
         }
     }

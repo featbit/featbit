@@ -28,7 +28,7 @@ public class RuleResult
     public bool? IsBreached { get; set; }
 
     /// <summary>
-    /// The severity of the rule while it has an open alert, otherwise "healthy". Null when the rule could not be checked.
+    /// "warning" or "critical" while the rule has an open alert, otherwise "healthy". Null if it could not be checked.
     /// </summary>
     public string HealthStatus { get; set; }
 
@@ -48,7 +48,7 @@ public class RuleResult
     public RuleResult(Guid ruleId, string reason)
     {
         RuleId = ruleId;
-        // MongoDB keeps milliseconds. The trigger and the recovery of an alert must send the same trigger time.
+        // MongoDB only stores milliseconds. Round down, so both webhooks of an alert show the same trigger time.
         CheckedAt = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
         Reason = reason;
     }
