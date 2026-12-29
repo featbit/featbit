@@ -24,9 +24,9 @@ public class MetricCollectorTests
     private readonly Mock<IConnectionTester> _tester = new();
     private readonly MetricCollector _collector;
 
-    private PreviewResult _result;
+    private PreviewResult _result = null!;
     private int _queryCount;
-    private MetricSnapshot _saved;
+    private MetricSnapshot _saved = null!;
 
     public MetricCollectorTests()
     {
@@ -227,7 +227,7 @@ public class MetricCollectorTests
 
         _bindingService.Invocations.Clear();
         _sources.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<MetricSource, bool>>>()))
-            .ReturnsAsync((MetricSource)null);
+            .ReturnsAsync((MetricSource)null!);
         await CollectAsync();
 
         _bindingService.VerifyNoOtherCalls();

@@ -47,7 +47,7 @@ public class RuleCheckerTests
         LookbackMinutes = lookback
     };
 
-    private void AddSnapshot(int minutesAgo, double value, string failureReason = null, Guid? bindingId = null)
+    private void AddSnapshot(int minutesAgo, double value, string? failureReason = null, Guid? bindingId = null)
     {
         var queriedAt = QueriedAt.AddMinutes(-minutesAgo);
         _allSnapshots.Add(new MetricSnapshot(
