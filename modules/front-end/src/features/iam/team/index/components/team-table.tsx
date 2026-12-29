@@ -88,47 +88,6 @@ export function EmailResourceCell({
   )
 }
 
-export function CopyCell({
-  value,
-  label,
-  onCopy,
-}: {
-  value: string
-  label: string
-  onCopy: () => void
-}) {
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="size-7 shrink-0 text-muted-foreground"
-              onClick={onCopy}
-            />
-          }
-        >
-          <Copy className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span className="block min-w-0 truncate font-mono text-xs text-foreground" />
-          }
-        >
-          {value}
-        </TooltipTrigger>
-        <TooltipContent>{value}</TooltipContent>
-      </Tooltip>
-    </div>
-  )
-}
-
 export function GroupsCell({ groups }: { groups: TeamMember["groups"] }) {
   if (!groups.length) return <span className="text-muted-foreground">-</span>
 

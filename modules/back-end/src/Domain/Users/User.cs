@@ -12,7 +12,9 @@ public class User : AuditedEntity
 
     public string Origin { get; set; }
 
-    public string InitialPassword { get; set; }
+    // A future release will remove this property and clear all remaining plaintext
+    // initial passwords as part of the database upgrade.
+    public string InitialPassword { get; set; } = string.Empty;
 
     // for efcore deserialization
     private User()
@@ -27,8 +29,7 @@ public class User : AuditedEntity
         string email, 
         string password, 
         string name = "", 
-        string origin = UserOrigin.Local, 
-        string initialPassword = "")
+        string origin = UserOrigin.Local)
     {
         Id = id;
 
@@ -36,7 +37,6 @@ public class User : AuditedEntity
         Password = password;
         Name = name;
         Origin = origin;
-        InitialPassword = initialPassword;
 
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
@@ -46,14 +46,12 @@ public class User : AuditedEntity
         string email, 
         string password, 
         string name = null, 
-        string origin = UserOrigin.Local, 
-        string initialPassword = "")
+        string origin = UserOrigin.Local)
     {
         Email = email;
         Password = password;
         Name = string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name;
         Origin = origin;
-        InitialPassword = initialPassword;
 
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
