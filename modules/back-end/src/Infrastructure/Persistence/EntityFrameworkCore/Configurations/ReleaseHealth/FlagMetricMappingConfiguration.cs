@@ -10,5 +10,7 @@ public class FlagMetricMappingConfiguration : IEntityTypeConfiguration<FlagMetri
     {
         builder.ToTable("release_health_flag_metric_mappings");
         builder.HasIndex(x => new { x.EnvId, x.FlagId, x.MetricId }).IsUnique();
+
+        builder.Property(x => x.Rules).HasColumnType("jsonb").IsRequired();
     }
 }

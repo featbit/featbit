@@ -11,6 +11,11 @@ public class CreateMetricMappingPayload
     /// A metric of the environment's project.
     /// </summary>
     public Guid MetricId { get; set; }
+
+    /// <summary>
+    /// The alert rules. Leave them out to only show the metric.
+    /// </summary>
+    public List<GuardRule> Rules { get; set; }
 }
 
 public class CreateMetricMapping : CreateMetricMappingPayload, IRequest<MetricMappingVm>
@@ -23,6 +28,7 @@ public class CreateMetricMapping : CreateMetricMappingPayload, IRequest<MetricMa
         EnvId = envId;
         Key = key;
         MetricId = payload.MetricId;
+        Rules = payload.Rules ?? [];
     }
 }
 
@@ -32,6 +38,10 @@ public class CreateMetricMappingValidator : AbstractValidator<CreateMetricMappin
     {
         RuleFor(x => x.MetricId)
             .NotEmpty().WithErrorCode(ErrorCodes.Required("metricId"));
+
+        RuleFor(x => x.Rules)
+            .Must(rules => rules.All(rule => rule?.IsValid() == true))
+            .WithErrorCode(ErrorCodes.Invalid("rules"));
     }
 }
 
@@ -39,6 +49,7 @@ public class CreateMetricMappingHandler(
     IFeatureFlagService flags,
     IEnvironmentService environments,
     IMetricService metrics,
+    IWebhookService webhooks,
     IFlagMetricMappingService mappings) : IRequestHandler<CreateMetricMapping, MetricMappingVm>
 {
     public async ValueTask<MetricMappingVm> Handle(CreateMetricMapping request, CancellationToken cancellationToken)
@@ -58,7 +69,9 @@ public class CreateMetricMappingHandler(
             throw new BusinessException(ErrorCodes.MetricHasBeenMapped);
         }
 
-        var mapping = new FlagMetricMapping(flag.EnvId, flag.Id, metric.Id);
+        await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules.Select(x => x.WebhookId).ToArray());
+
+        var mapping = new FlagMetricMapping(flag.EnvId, flag.Id, metric.Id, request.Rules);
         await mappings.AddOneAsync(mapping);
 
         return new MetricMappingVm(mapping);

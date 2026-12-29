@@ -1,3 +1,4 @@
+using Application.Bases.Exceptions;
 using Application.Bases.Models;
 using Application.Webhooks;
 using Domain.Webhooks;
@@ -62,6 +63,17 @@ public class WebhookService(AppDbContext dbContext) : EntityFrameworkCoreService
             x.OrgId == orgId &&
             string.Equals(x.Name.ToLower(), name.ToLower())
         );
+    }
+
+    public async Task EnsureExistAsync(Guid orgId, Guid[] ids)
+    {
+        var existing = await FindManyAsync(x => x.OrgId == orgId && ids.Contains(x.Id));
+
+        var missing = ids.Except(existing.Select(x => x.Id)).ToArray();
+        if (missing.Length > 0)
+        {
+            throw new EntityNotFoundException(nameof(Webhook), string.Join(", ", missing));
+        }
     }
 
     public async Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(Guid webhookId, WebhookDeliveryFilter filter)

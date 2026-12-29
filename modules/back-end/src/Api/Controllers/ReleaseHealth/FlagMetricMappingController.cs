@@ -33,6 +33,16 @@ public class FlagMetricMappingController : ApiControllerBase
         return Ok(mapping);
     }
 
+    [HttpPut("{id:guid}/rules")]
+    public async Task<ApiResponse<MetricMappingVm>> UpdateRulesAsync(
+        Guid envId, string key, Guid id, UpdateGuardRulesPayload payload)
+    {
+        var request = new UpdateGuardRules(envId, key, id, payload);
+        var mapping = await Mediator.Send(request);
+
+        return Ok(mapping);
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, string key, Guid id)
     {

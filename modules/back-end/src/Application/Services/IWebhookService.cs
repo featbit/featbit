@@ -14,6 +14,11 @@ public interface IWebhookService : IService<Webhook>
 
     Task<bool> IsNameUsedAsync(Guid orgId, string name);
 
+    /// <summary>
+    /// Throws if the organization doesn't have every webhook. Doesn't check whether they are active or what they cover.
+    /// </summary>
+    Task EnsureExistAsync(Guid orgId, Guid[] ids);
+
     Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(Guid webhookId, WebhookDeliveryFilter filter);
 
     Task DeleteAsync(Guid id);
