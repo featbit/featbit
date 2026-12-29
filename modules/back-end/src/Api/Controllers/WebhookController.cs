@@ -43,9 +43,9 @@ public class WebhookController : ApiControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ApiResponse<WebhookVm>> UpdateAsync(Guid id, UpdateWebhook request)
+    public async Task<ApiResponse<WebhookVm>> UpdateAsync(Guid id, UpdateWebhookPayload payload)
     {
-        request.Id = id;
+        var request = new UpdateWebhook(OrgId, id, payload);
 
         var vm = await Mediator.Send(request);
         return Ok(vm);
@@ -56,6 +56,7 @@ public class WebhookController : ApiControllerBase
     {
         var request = new DeleteWebhook
         {
+            OrgId = OrgId,
             Id = id
         };
 
@@ -77,6 +78,7 @@ public class WebhookController : ApiControllerBase
     {
         var request = new GetWebhookDeliveryList
         {
+            OrgId = OrgId,
             WebhookId = id,
             Filter = filter
         };

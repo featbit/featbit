@@ -1,3 +1,4 @@
+using Application.Bases.Exceptions;
 using Application.Bases.Models;
 using Application.Webhooks;
 using Domain.Webhooks;
@@ -8,6 +9,13 @@ namespace Infrastructure.Services.MongoDb;
 
 public class WebhookService(MongoDbClient mongoDb) : MongoDbService<Webhook>(mongoDb), IWebhookService
 {
+    public async Task<Webhook> GetAsync(Guid orgId, Guid id)
+    {
+        var webhook = await FindOneAsync(x => x.OrgId == orgId && x.Id == id);
+
+        return webhook ?? throw new EntityNotFoundException(nameof(Webhook), id.ToString());
+    }
+
     public async Task AddDeliveryAsync(WebhookDelivery delivery)
     {
         await MongoDb.CollectionOf<WebhookDelivery>().InsertOneAsync(delivery);
@@ -70,8 +78,22 @@ public class WebhookService(MongoDbClient mongoDb) : MongoDbService<Webhook>(mon
         );
     }
 
-    public async Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(Guid webhookId, WebhookDeliveryFilter filter)
+    public async Task EnsureExistAsync(Guid orgId, Guid[] ids)
     {
+        var existing = await FindManyAsync(x => x.OrgId == orgId && ids.Contains(x.Id));
+
+        var missing = ids.Except(existing.Select(x => x.Id)).ToArray();
+        if (missing.Length > 0)
+        {
+            throw new EntityNotFoundException(nameof(Webhook), string.Join(", ", missing));
+        }
+    }
+
+    public async Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(
+        Guid orgId, Guid webhookId, WebhookDeliveryFilter filter)
+    {
+        await EnsureExistAsync(orgId, [webhookId]);
+
         var query = MongoDb.QueryableOf<WebhookDelivery>().Where(x => x.WebhookId == webhookId);
 
         // not before filter, default to 15 days ago
@@ -101,9 +123,13 @@ public class WebhookService(MongoDbClient mongoDb) : MongoDbService<Webhook>(mon
         return new PagedResult<WebhookDelivery>(totalCount, deliveries);
     }
 
-    public async Task DeleteAsync(Guid id)
+    public async Task DeleteAsync(Guid orgId, Guid id)
     {
-        await Collection.DeleteOneAsync(x => x.Id == id);
+        var result = await Collection.DeleteOneAsync(x => x.OrgId == orgId && x.Id == id);
+        if (result.DeletedCount == 0)
+        {
+            throw new EntityNotFoundException(nameof(Webhook), id.ToString());
+        }
 
         // delete deliveries
         await MongoDb.CollectionOf<WebhookDelivery>().DeleteManyAsync(x => x.WebhookId == id);

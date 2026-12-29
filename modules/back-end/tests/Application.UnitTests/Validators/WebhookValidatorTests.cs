@@ -108,7 +108,7 @@ public class WebhookValidatorTests
     [Fact]
     public void UpdateWebhook_DelegatesToBaseValidator()
     {
-        var request = new UpdateWebhook
+        var payload = new UpdateWebhookPayload
         {
             Name = string.Empty,
             Url = "https://x",
@@ -118,6 +118,7 @@ public class WebhookValidatorTests
             PayloadTemplate = "{}"
         };
 
+        var request = new UpdateWebhook(Guid.NewGuid(), Guid.NewGuid(), payload);
         var result = new UpdateWebhookValidator().Validate(request);
 
         Assert.Contains(result.Errors, e => e.ErrorCode == ErrorCodes.Required("name"));
