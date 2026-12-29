@@ -25,6 +25,7 @@ public class FlagMetricMappingTests
         var keptId = mapping.Rules[0].Id;
         var unknownId = Guid.NewGuid();
         mapping.UpdatedAt = DateTime.MinValue;
+        mapping.RuleResults = [new RuleResult(keptId, null)];
 
         mapping.UpdateRules(
         [
@@ -38,5 +39,7 @@ public class FlagMetricMappingTests
         Assert.Equal(3, mapping.Rules.Select(x => x.Id).Distinct().Count());
         Assert.DoesNotContain(mapping.Rules, x => x.Id == unknownId);
         Assert.NotEqual(DateTime.MinValue, mapping.UpdatedAt);
+        // a result of the old rules would be wrong for the new ones
+        Assert.Empty(mapping.RuleResults);
     }
 }

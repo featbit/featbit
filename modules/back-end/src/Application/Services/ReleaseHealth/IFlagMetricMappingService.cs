@@ -13,4 +13,10 @@ public interface IFlagMetricMappingService : IService<FlagMetricMapping>
     /// Returns every environment and metric that at least one flag uses, each pair once.
     /// </summary>
     Task<ICollection<(Guid EnvId, Guid MetricId)>> GetMetricsInUseAsync();
+
+    /// <summary>
+    /// Saves the latest rule results, without changing any other field. Does nothing if the rules were saved after the
+    /// mapping was read.
+    /// </summary>
+    Task SaveResultsAsync(FlagMetricMapping mapping);
 }

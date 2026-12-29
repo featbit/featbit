@@ -26,4 +26,12 @@ public class FlagMetricMappingService(MongoDbClient mongoDb)
 
         return metrics.Select(x => (x.EnvId, x.MetricId)).ToList();
     }
+
+    public async Task SaveResultsAsync(FlagMetricMapping mapping)
+    {
+        await Collection.UpdateOneAsync(
+            x => x.Id == mapping.Id && x.UpdatedAt == mapping.UpdatedAt,
+            Builders<FlagMetricMapping>.Update.Set(x => x.RuleResults, mapping.RuleResults)
+        );
+    }
 }

@@ -25,4 +25,11 @@ public class FlagMetricMappingService(AppDbContext dbContext)
 
         return metrics.Select(x => (x.EnvId, x.MetricId)).ToList();
     }
+
+    public async Task SaveResultsAsync(FlagMetricMapping mapping)
+    {
+        await Queryable
+            .Where(x => x.Id == mapping.Id && x.UpdatedAt == mapping.UpdatedAt)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RuleResults, mapping.RuleResults));
+    }
 }

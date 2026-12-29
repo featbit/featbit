@@ -75,4 +75,68 @@ public class GuardRule
                DataDelayMinutes is >= 0 and <= 60 &&
                WebhookId != Guid.Empty;
     }
+
+    /// <summary>
+    /// Checks one window. It ends at the newest point that was at least the data delay old when the metric was queried,
+    /// and starts one lookback earlier. Both ends are included.
+    /// </summary>
+    /// <param name="points">The points of the current binding, oldest first.</param>
+    /// <param name="queriedAt">When the metric was last queried.</param>
+    /// <param name="contract">The contract of the metric version in use.</param>
+    /// <param name="resumedAt">When the metric was last resumed. The window can't start earlier.</param>
+    public RuleResult Check(
+        List<MetricPoint> points, DateTime queriedAt, MetricResultContract contract, DateTime resumedAt)
+    {
+        if (!contract.Accepts(Threshold!.Value))
+        {
+            return new RuleResult(Id, CheckReasons.ThresholdOutOfRange);
+        }
+
+        var latestEnd = queriedAt.AddMinutes(-DataDelayMinutes);
+        var newest = points.LastOrDefault(x => x.Timestamp <= latestEnd);
+        var hasData = newest != null && newest.Timestamp >= latestEnd.AddMinutes(-LookbackMinutes);
+
+        var windowEnd = hasData ? newest.Timestamp : latestEnd;
+        var windowStart = windowEnd.AddMinutes(-LookbackMinutes);
+        if (windowStart < resumedAt)
+        {
+            return new RuleResult(Id, CheckReasons.Collecting);
+        }
+
+        if (!hasData)
+        {
+            return new RuleResult(Id, CheckReasons.NoData);
+        }
+
+        var values = points
+            .Where(x => x.Timestamp >= windowStart && x.Timestamp <= windowEnd)
+            .Select(x => x.Value)
+            .ToList();
+        var value = Reduce(values);
+
+        return new RuleResult(Id, null)
+        {
+            Value = value,
+            IsBreached = IsBreachedBy(value),
+            WindowStart = windowStart,
+            WindowEnd = windowEnd,
+            PointCount = values.Count
+        };
+    }
+
+    private double Reduce(List<double> values) => Reducer switch
+    {
+        RuleReducers.Latest => values[^1],
+        RuleReducers.Average => values.Average(),
+        RuleReducers.Minimum => values.Min(),
+        _ => values.Max()
+    };
+
+    private bool IsBreachedBy(double value) => Operator switch
+    {
+        RuleOperators.GreaterThan => value > Threshold,
+        RuleOperators.GreaterThanOrEqual => value >= Threshold,
+        RuleOperators.LessThan => value < Threshold,
+        _ => value <= Threshold
+    };
 }
