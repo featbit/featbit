@@ -9,6 +9,7 @@ using Domain.Organizations;
 using Domain.Policies;
 using Domain.Resources;
 using Domain.Users;
+using Domain.Workspaces;
 using Mediator;
 using Microsoft.Extensions.Configuration;
 
@@ -38,6 +39,7 @@ public class ResetMemberPasswordTests
         };
         _organizations.Setup(x => x.GetUserOrganizationsAsync(_org.WorkspaceId, _target.Id)).ReturnsAsync([_org]);
         _users.Setup(x => x.GetAsync(_target.Id)).ReturnsAsync(_target);
+        _users.Setup(x => x.GetWorkspacesAsync(_target.Id)).ReturnsAsync([new Workspace { Id = _org.WorkspaceId }]);
         _handler = new ResetMemberPasswordHandler(_configuration, Mock.Of<ICurrentUser>(x => x.Id == _actor),
             _organizations.Object, _members.Object, _users.Object, _identity.Object, _tokens.Object, _publisher.Object);
     }
@@ -78,6 +80,25 @@ public class ResetMemberPasswordTests
         var error = await Assert.ThrowsAsync<BusinessException>(async () => await _handler.Handle(_request, Token));
         Assert.Equal(ErrorCodes.ExternalUserCannotChangePassword, error.Message);
         _identity.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task RejectsMemberSharedWithAnotherWorkspace()
+    {
+        _users.Setup(x => x.GetWorkspacesAsync(_target.Id)).ReturnsAsync([
+            new Workspace { Id = _org.WorkspaceId },
+            new Workspace { Id = Guid.NewGuid() }
+        ]);
+
+        await AssertForbiddenAsync();
+    }
+
+    [Fact]
+    public async Task RejectsMemberWithoutWorkspaceMembership()
+    {
+        _users.Setup(x => x.GetWorkspacesAsync(_target.Id)).ReturnsAsync([]);
+
+        await AssertForbiddenAsync();
     }
 
     [Fact]

@@ -50,7 +50,7 @@ public class ResetMemberPasswordHandler(
             throw new ForbiddenException();
         }
 
-        // Self-hosted instances have one workspace. Reuse the member's organizations for authorization and auditing.
+        // Reuse the member's organizations in this workspace for authorization and auditing.
         var organizations = await organizationService.GetUserOrganizationsAsync(request.WorkspaceId, request.MemberId);
 
         // The target must belong to the organization where the reset was requested.
@@ -64,6 +64,13 @@ public class ResetMemberPasswordHandler(
         if (user.Origin != UserOrigin.Local)
         {
             throw new BusinessException(ErrorCodes.ExternalUserCannotChangePassword);
+        }
+
+        // The password belongs to the account. Only reset accounts exclusive to this workspace.
+        var workspaces = await userService.GetWorkspacesAsync(user.Id);
+        if (workspaces.Count == 0 || workspaces.Any(x => x.Id != request.WorkspaceId))
+        {
+            throw new ForbiddenException();
         }
 
         // All organizations share the same password, so check every one before changing it.
