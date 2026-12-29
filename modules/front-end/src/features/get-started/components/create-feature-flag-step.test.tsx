@@ -76,40 +76,49 @@ describe("CreateFeatureFlagStep", () => {
     mocks.createFeatureFlag.mockResolvedValue({ key: "checkout-redesign" })
   })
 
-  it("reuses an existing flag without changing it", async () => {
-    mocks.fetchFeatureFlags.mockResolvedValue({
-      totalCount: 1,
-      items: [
-        {
-          id: "flag-1",
-          name: "Checkout redesign",
-          key: "checkout-redesign",
-          description: "Controls checkout",
-          tags: [],
-          variationType: "boolean",
-          isEnabled: false,
-          createdAt: "2026-01-01",
-          updatedAt: "2026-01-01",
-        },
-      ],
-    })
-    const onComplete = renderStep()
-
-    fireEvent.click(
-      await screen.findByRole("combobox", {
-        name: /select or create a feature flag/i,
+  it.each(["boolean", "number", "string", "json"])(
+    "shows the %s type when reusing an existing flag",
+    async (variationType) => {
+      mocks.fetchFeatureFlags.mockResolvedValue({
+        totalCount: 1,
+        items: [
+          {
+            id: "flag-1",
+            name: "Checkout redesign",
+            key: "checkout-redesign",
+            description: "Controls checkout",
+            tags: [],
+            variationType,
+            isEnabled: false,
+            createdAt: "2026-01-01",
+            updatedAt: "2026-01-01",
+          },
+        ],
       })
-    )
-    fireEvent.click(
-      await screen.findByRole("option", { name: /checkout redesign/i })
-    )
-    fireEvent.click(screen.getByRole("button", { name: "Continue with flag" }))
+      const onComplete = renderStep()
 
-    expect(onComplete).toHaveBeenCalledWith(
-      expect.objectContaining({ key: "checkout-redesign" })
-    )
-    expect(mocks.createFeatureFlag).not.toHaveBeenCalled()
-  })
+      fireEvent.click(
+        await screen.findByRole("combobox", {
+          name: /select or create a feature flag/i,
+        })
+      )
+      fireEvent.click(
+        await screen.findByRole("option", { name: /checkout redesign/i })
+      )
+      expect(screen.getByText(variationType.toUpperCase())).toBeVisible()
+      if (variationType !== "boolean") {
+        expect(screen.queryByText("BOOLEAN")).not.toBeInTheDocument()
+      }
+      fireEvent.click(
+        screen.getByRole("button", { name: "Continue with flag" })
+      )
+
+      expect(onComplete).toHaveBeenCalledWith(
+        expect.objectContaining({ key: "checkout-redesign", variationType })
+      )
+      expect(mocks.createFeatureFlag).not.toHaveBeenCalled()
+    }
+  )
 
   it("opens the flag selector with an empty search", async () => {
     mocks.fetchFeatureFlags.mockResolvedValue({

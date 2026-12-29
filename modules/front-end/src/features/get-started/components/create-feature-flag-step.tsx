@@ -515,7 +515,7 @@ export function CreateFeatureFlagStep({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Badge variant="outline">
-                  {t("getStarted.common.boolean")}
+                  {candidate.variationType.toUpperCase()}
                 </Badge>
                 <Badge variant="secondary">
                   {candidate.isEnabled
