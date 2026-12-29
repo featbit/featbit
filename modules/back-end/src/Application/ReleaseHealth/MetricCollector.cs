@@ -14,7 +14,8 @@ namespace Application.ReleaseHealth;
 public record DueMetric(MetricSourceBinding Binding, MetricResultContract ResultContract, DateTime ResumedAt);
 
 /// <summary>
-/// Finds the metrics to query and saves the result of each query as a <see cref="MetricSnapshot"/>.
+/// Finds the metrics to query, saves the result of each query as a <see cref="MetricSnapshot"/> and has the alert rules
+/// of the metric checked.
 /// </summary>
 public class MetricCollector(
     IFlagMetricMappingService mappings,
@@ -24,7 +25,8 @@ public class MetricCollector(
     IMetricSourceService sources,
     IMetricSnapshotService snapshots,
     ICredentialProtector protector,
-    IEnumerable<IConnectionTester> testers)
+    IEnumerable<IConnectionTester> testers,
+    RuleChecker ruleChecker)
 {
     /// <summary>
     /// Returns the metrics to query now. A metric is collected in an environment when a flag uses it there, the
@@ -65,8 +67,8 @@ public class MetricCollector(
     }
 
     /// <summary>
-    /// Queries the metric source and saves the result, unless another API server has started the same query or the
-    /// metric source was deleted.
+    /// Queries the metric source, saves the result and checks the alert rules, unless another API server has started
+    /// the same query or the metric source was deleted.
     /// </summary>
     public async Task CollectAsync(DueMetric due, CancellationToken cancellationToken)
     {
@@ -98,6 +100,7 @@ public class MetricCollector(
         var snapshot = new MetricSnapshot(binding.Id, now, result.Reason, result.Points);
         await snapshots.AddOneAsync(snapshot);
         await bindings.FinishQueryAsync(binding.Id, snapshot.Status);
+        await ruleChecker.CheckAsync(due, now);
     }
 
     private async Task<PreviewResult> QueryAsync(

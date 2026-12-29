@@ -12,5 +12,6 @@ public class FlagMetricMappingConfiguration : IEntityTypeConfiguration<FlagMetri
         builder.HasIndex(x => new { x.EnvId, x.FlagId, x.MetricId }).IsUnique();
 
         builder.Property(x => x.Rules).HasColumnType("jsonb").IsRequired();
+        builder.Property(x => x.RuleResults).HasColumnType("jsonb").IsRequired();
     }
 }

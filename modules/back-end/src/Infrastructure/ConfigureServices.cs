@@ -60,6 +60,7 @@ public static class ConfigureServices
         services.AddHostedService<AppServices.InsightsFlushWorker>();
 
         // release health metric collection
+        services.AddTransient<RuleChecker>();
         services.AddTransient<MetricCollector>();
         services.AddHostedService<AppServices.MetricCollectionWorker>();
 

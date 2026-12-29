@@ -15,6 +15,11 @@ public class FlagMetricMapping : AuditedEntity
     /// </summary>
     public List<GuardRule> Rules { get; set; } = [];
 
+    /// <summary>
+    /// The latest result of each rule. A rule that was not checked since the rules were last saved has none.
+    /// </summary>
+    public List<RuleResult> RuleResults { get; set; } = [];
+
     public FlagMetricMapping()
     {
     }
@@ -34,6 +39,7 @@ public class FlagMetricMapping : AuditedEntity
     public void UpdateRules(List<GuardRule> rules)
     {
         SetRules(rules);
+        RuleResults = [];
         UpdatedAt = DateTime.UtcNow;
     }
 

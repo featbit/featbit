@@ -14,6 +14,8 @@ public class MetricCollectorTests
     private readonly MetricSource _source;
     private readonly List<MetricSourceBinding> _bindings = [];
     private readonly MetricMonitor _monitor;
+    private readonly FlagMetricMapping _guard;
+    private readonly Mock<IFlagMetricMappingService> _mappings = new();
     private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IMetricSourceBindingService> _bindingService = new();
     private readonly Mock<IMetricSourceService> _sources = new();
@@ -40,8 +42,14 @@ public class MetricCollectorTests
         _monitor = new MetricMonitor(_envId, _metric.Id);
         _monitor.Resume();
 
-        var mappings = new Mock<IFlagMetricMappingService>();
-        mappings.Setup(x => x.GetMetricsInUseAsync()).ReturnsAsync([(_envId, _metric.Id)]);
+        var rule = new GuardRule
+        {
+            Operator = RuleOperators.GreaterThan, Threshold = 10, Reducer = RuleReducers.Latest, LookbackMinutes = 5
+        };
+        _guard = new FlagMetricMapping(_envId, Guid.NewGuid(), _metric.Id, [rule]);
+        _mappings.Setup(x => x.GetMetricsInUseAsync()).ReturnsAsync([(_envId, _metric.Id)]);
+        _mappings.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<FlagMetricMapping, bool>>>()))
+            .ReturnsAsync([_guard]);
         var monitors = new Mock<IMetricMonitorService>();
         monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync([_monitor]);
         _metrics.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Metric, bool>>>())).ReturnsAsync([_metric]);
@@ -50,6 +58,8 @@ public class MetricCollectorTests
             .ReturnsAsync(true);
         _sources.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<MetricSource, bool>>>())).ReturnsAsync(_source);
         _snapshots.Setup(x => x.AddOneAsync(It.IsAny<MetricSnapshot>())).Callback<MetricSnapshot>(x => _saved = x);
+        _snapshots.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricSnapshot, bool>>>()))
+            .ReturnsAsync(() => [_saved]);
         _tester.Setup(x => x.ProviderType).Returns(MetricSourceProviderTypes.PrometheusCompatible);
         _tester.Setup(x => x.PreviewAsync(
                 _source.Settings, null, It.IsAny<QueryConfiguration>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(),
@@ -57,8 +67,9 @@ public class MetricCollectorTests
             .ReturnsAsync(() => { _queryCount++; return _result; });
 
         _collector = new MetricCollector(
-            mappings.Object, monitors.Object, _metrics.Object, _bindingService.Object, _sources.Object,
-            _snapshots.Object, _protector.Object, [_tester.Object]);
+            _mappings.Object, monitors.Object, _metrics.Object, _bindingService.Object, _sources.Object,
+            _snapshots.Object, _protector.Object, [_tester.Object],
+            new RuleChecker(_mappings.Object, _snapshots.Object));
     }
 
     private static MetricResultContract Contract(double maximum) => new()
@@ -185,6 +196,18 @@ public class MetricCollectorTests
         Assert.Equal(0, _queryCount);
     }
 
+    [Fact]
+    public async Task Rules_AreCheckedWithTheResultOfTheQuery()
+    {
+        _result = PreviewResult.Ok([new MetricPoint(DateTime.UtcNow, 12.5)]);
+        await CollectAsync();
+
+        var result = Assert.Single(_guard.RuleResults);
+        Assert.Equal(12.5, result.Value);
+        Assert.True(result.IsBreached);
+        _mappings.Verify(x => x.SaveResultsAsync(_guard), Times.Once);
+    }
+
     private async Task VerifyFailedAsync(string reason)
     {
         var binding = await CollectAsync();
@@ -208,6 +231,7 @@ public class MetricCollectorTests
         await CollectAsync();
 
         _bindingService.VerifyNoOtherCalls();
+        _mappings.VerifyNoOtherCalls();
         Assert.Null(_saved);
         Assert.Equal(0, _queryCount);
     }

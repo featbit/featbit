@@ -60,13 +60,14 @@ CREATE INDEX IF NOT EXISTS ix_release_health_metric_source_bindings_history
 
 CREATE TABLE IF NOT EXISTS release_health_flag_metric_mappings
 (
-    id         uuid                     PRIMARY KEY,
-    env_id     uuid                     NOT NULL,
-    flag_id    uuid                     NOT NULL,
-    metric_id  uuid                     NOT NULL,
-    rules      jsonb                    NOT NULL,
-    created_at timestamp with time zone NOT NULL,
-    updated_at timestamp with time zone NOT NULL
+    id           uuid                     PRIMARY KEY,
+    env_id       uuid                     NOT NULL,
+    flag_id      uuid                     NOT NULL,
+    metric_id    uuid                     NOT NULL,
+    rules        jsonb                    NOT NULL,
+    rule_results jsonb                    NOT NULL,
+    created_at   timestamp with time zone NOT NULL,
+    updated_at   timestamp with time zone NOT NULL
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS ix_release_health_flag_metric_mappings_flag_metric
