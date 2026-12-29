@@ -34,6 +34,7 @@ export const enAuditLogs = {
     actions: "Actions",
   },
   iamActions: {
+    ResetMemberPassword: "Reset member password",
     UpdateProfile: "Updated profile",
     CreateGroup: "Created group",
     UpdateGroup: "Updated group",
@@ -164,6 +165,7 @@ export const zhAuditLogs: typeof enAuditLogs = {
     actions: "操作",
   },
   iamActions: {
+    ResetMemberPassword: "重置成员密码",
     UpdateProfile: "更新个人资料",
     CreateGroup: "创建成员组",
     UpdateGroup: "修改成员组",

@@ -87,6 +87,7 @@ public class MemberService(AppDbContext dbContext) : IMemberService
             {
                 Id = user.Id,
                 Email = user.Email,
+                Origin = user.Origin,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
                 InvitorId = organizationUser.InvitorId
@@ -118,6 +119,7 @@ public class MemberService(AppDbContext dbContext) : IMemberService
             {
                 Id = user.Id,
                 Email = user.Email,
+                Origin = user.Origin,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
                 InvitorId = organizationUser.InvitorId
@@ -173,6 +175,7 @@ public class MemberService(AppDbContext dbContext) : IMemberService
             {
                 Id = user.Id,
                 Email = user.Email,
+                Origin = user.Origin,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
                 InvitorId = organizationUser.InvitorId
