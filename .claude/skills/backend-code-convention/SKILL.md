@@ -101,6 +101,9 @@ Model: `src/Application/FeatureFlags/CreateFeatureFlag.cs`, `GetFeatureFlagList.
   `IPublisher` for notifications. Before adding a method to a service interface, check whether
   `IService<TEntity>` (`GetAsync`, `FindOneAsync`, `FindManyAsync`, `AnyAsync`, `AddOneAsync`,
   `UpdateAsync`, `DeleteOneAsync`…) already covers it.
+- Logic around a service that several handlers share is a method on its `I*Service`, implemented in both the MongoDB
+  and the EF Core service, even when both bodies are the same (`IWebhookService.EnsureExistAsync`). Don't put it in an
+  extension class or helper such as `WebhookServiceExtensions`.
 - **Validation:** FluentValidation `AbstractValidator<TRequest>` in the same file. Validators are
   auto-registered and run by `ValidationBehaviour`. Use `.WithErrorCode(ErrorCodes.Required("field"))` /
   `ErrorCodes.Invalid("field")`. Don't validate in controllers or handlers when a validator can do it.
