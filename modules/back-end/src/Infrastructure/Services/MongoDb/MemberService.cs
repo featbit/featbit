@@ -87,8 +87,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
                 Email = user.Email,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
-                InvitorId = organizationUser.InvitorId,
-                InitialPassword = user.InitialPassword
+                InvitorId = organizationUser.InvitorId
             };
 
         var member = await query.FirstOrDefaultAsync();
@@ -119,8 +118,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
                 Email = user.Email,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
-                InvitorId = organizationUser.InvitorId,
-                InitialPassword = user.InitialPassword
+                InvitorId = organizationUser.InvitorId
             };
 
         return await query.ToListAsync();
@@ -172,8 +170,7 @@ public class MemberService(MongoDbClient mongoDb) : IMemberService
                 Email = user.Email,
                 Name = user.Name,
                 CreatedAt = user.CreatedAt,
-                InvitorId = organizationUser.InvitorId,
-                InitialPassword = user.InitialPassword
+                InvitorId = organizationUser.InvitorId
             };
 
         // email/name filter

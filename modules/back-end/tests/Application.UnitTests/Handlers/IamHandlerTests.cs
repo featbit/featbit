@@ -3,6 +3,7 @@ using Application.AuditLogs;
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Groups;
+using Application.Identity;
 using Application.Members;
 using Application.Policies;
 using Application.Services;
@@ -100,8 +101,9 @@ public class IamHandlerTests
         var add = new AddMemberHandler(Mock.Of<IWorkspaceService>(), _organizations.Object, Guard,
             users.Object, Mock.Of<IIdentityService>(), _actor, _members.Object, _publisher);
 
+        var payload = new AddMemberPayload { PolicyIds = [_id, policies[1].Id] };
         await Assert.ThrowsAsync<ForbiddenException>(async () =>
-            await add.Handle(new AddMember { OrganizationId = _orgId, PolicyIds = [_id, policies[1].Id] }, Token));
+            await add.Handle(new AddMember(Guid.NewGuid(), _orgId, payload), Token));
         users.VerifyNoOtherCalls();
     }
 
@@ -120,12 +122,32 @@ public class IamHandlerTests
         sender.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task AddMember_NewAccount_ReturnsPasswordUsedForRegistration()
+    {
+        var user = new User(_id, "new@example.org", "hashed-password");
+        var identity = new Mock<IIdentityService>();
+        identity.Setup(x => x.RegisterByEmailAsync(user.Email, It.IsAny<string>(), UserOrigin.Local))
+            .ReturnsAsync(RegisterResult.Ok(user));
+        _policies.Setup(x => x.CountAsync(It.IsAny<Expression<Func<Policy, bool>>>())).ReturnsAsync(1L);
+        _organizations.Setup(x => x.AddUserAsync(It.IsAny<OrganizationUser>(),
+            It.IsAny<ICollection<Guid>>(), It.IsAny<ICollection<Guid>>())).ReturnsAsync(true);
+        var handler = new AddMemberHandler(Mock.Of<IWorkspaceService>(), _organizations.Object, Guard,
+            Mock.Of<IUserService>(), identity.Object, _actor, _members.Object, Mock.Of<IPublisher>());
+        var payload = new AddMemberPayload { Email = user.Email, PolicyIds = [Guid.NewGuid()] };
+
+        var result = await handler.Handle(new AddMember(Guid.NewGuid(), _orgId, payload), Token);
+
+        Assert.False(string.IsNullOrWhiteSpace(result.InitialPassword));
+        identity.Verify(x => x.RegisterByEmailAsync(user.Email, result.InitialPassword, UserOrigin.Local), Times.Once);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task AddMember_RecordsCreationOnlyForNewMembership(bool added)
     {
-        var user = new User(_id, "member@example.org", "password");
+        var user = new User(_id, "member@example.org", "password") { InitialPassword = "legacy-password" };
         var users = new Mock<IUserService>();
         users.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<User, bool>>>())).ReturnsAsync(user);
         _policies.Setup(x => x.CountAsync(It.IsAny<Expression<Func<Policy, bool>>>())).ReturnsAsync(1L);
@@ -138,13 +160,10 @@ public class IamHandlerTests
         var handler = new AddMemberHandler(Mock.Of<IWorkspaceService>(), _organizations.Object, Guard,
             users.Object, Mock.Of<IIdentityService>(), _actor, _members.Object, publisher.Object);
 
-        await handler.Handle(new AddMember
-        {
-            OrganizationId = _orgId,
-            Email = user.Email,
-            PolicyIds = [Guid.NewGuid()]
-        }, Token);
+        var payload = new AddMemberPayload { Email = user.Email, PolicyIds = [Guid.NewGuid()] };
+        var result = await handler.Handle(new AddMember(Guid.NewGuid(), _orgId, payload), Token);
 
+        Assert.Null(result.InitialPassword);
         publisher.Verify(x => x.Publish(It.Is<OnIamResourceChanged>(n =>
             n.Resource == snapshot && n.Change.IsCreation() == added && (n.GetAuditLog() != null) == added),
             It.IsAny<CancellationToken>()), Times.Once);

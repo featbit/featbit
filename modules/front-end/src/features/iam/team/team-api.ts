@@ -19,7 +19,6 @@ export type TeamMember = {
   id: string
   email: string
   invitorId?: string
-  initialPassword?: string
   groups: MemberGroup[]
   name: string
 }
@@ -41,6 +40,10 @@ export type AddMemberPayload = {
   email: string
   policyIds: string[]
   groupIds: string[]
+}
+
+export type AddMemberResult = {
+  initialPassword: string | null
 }
 
 export type MemberDetailGroup = {
@@ -149,7 +152,7 @@ export function teamMembersQueryOptions(
 }
 
 export function addTeamMember(payload: AddMemberPayload) {
-  return fetchApi<boolean>("/api/v1/members/add", {
+  return fetchApi<AddMemberResult>("/api/v1/members/add", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

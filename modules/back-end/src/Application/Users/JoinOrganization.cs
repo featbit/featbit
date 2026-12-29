@@ -27,16 +27,10 @@ public class JoinOrganizationHandler(
 
         var user = await userService.GetAsync(currentUser.Id);
 
-        var addMember = new AddMember
-        {
-            WorkspaceId = request.WorkspaceId,
-            OrganizationId = request.OrganizationId,
-            Email = user.Email,
-            PolicyIds = [],
-            GroupIds = []
-        };
+        var payload = new AddMemberPayload { Email = user.Email };
+        var addMember = new AddMember(request.WorkspaceId, request.OrganizationId, payload);
+        await mediator.Send(addMember, cancellationToken);
 
-        var success = await mediator.Send(addMember, cancellationToken);
-        return success;
+        return true;
     }
 }

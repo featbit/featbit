@@ -25,7 +25,7 @@ export function AddMemberSheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onAdded: () => void
+  onAdded: (email: string, initialPassword: string | null) => void
 }) {
   const { t } = useTranslation()
   const [email, setEmail] = useState("")
@@ -37,7 +37,8 @@ export function AddMemberSheet({
   const sheetContentRef = useRef<HTMLDivElement | null>(null)
 
   async function submit() {
-    const hasValidEmail = /^\S+@\S+\.\S+$/.test(email.trim())
+    const memberEmail = email.trim()
+    const hasValidEmail = /^\S+@\S+\.\S+$/.test(memberEmail)
     const hasPermissions = policies.length > 0 || groups.length > 0
     setEmailError(hasValidEmail ? null : t("iam.team.add.emailInvalid"))
     setPermissionsError(
@@ -47,13 +48,12 @@ export function AddMemberSheet({
 
     setSaving(true)
     try {
-      await addTeamMember({
-        email: email.trim(),
+      const result = await addTeamMember({
+        email: memberEmail,
         policyIds: policies.map((policy) => policy.id),
         groupIds: groups.map((group) => group.id),
       })
-      toast.success(t("iam.team.operationSucceeded"))
-      onAdded()
+      onAdded(memberEmail, result.initialPassword)
     } catch {
       toast.error(t("iam.team.operationFailed"))
     } finally {
@@ -62,9 +62,10 @@ export function AddMemberSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={saving ? undefined : onOpenChange}>
       <SheetContent
         ref={sheetContentRef}
+        showCloseButton={!saving}
         className="gap-0 p-0 data-[side=right]:w-[min(100vw,500px)] data-[side=right]:sm:max-w-[500px]"
       >
         <SheetHeader className="border-b px-6 py-5 pr-12">
@@ -75,6 +76,7 @@ export function AddMemberSheet({
             <Label htmlFor="team-member-email">{t("iam.team.add.email")}</Label>
             <Input
               id="team-member-email"
+              disabled={saving}
               value={email}
               placeholder={t("iam.team.add.emailPlaceholder")}
               aria-invalid={Boolean(emailError)}
