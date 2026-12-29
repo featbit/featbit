@@ -6,6 +6,8 @@ namespace Application.Services;
 
 public interface IWebhookService : IService<Webhook>
 {
+    Task<Webhook> GetAsync(Guid orgId, Guid id);
+
     Task AddDeliveryAsync(WebhookDelivery delivery);
 
     Task<PagedResult<Webhook>> GetListAsync(Guid orgId, WebhookFilter filter);
@@ -19,7 +21,7 @@ public interface IWebhookService : IService<Webhook>
     /// </summary>
     Task EnsureExistAsync(Guid orgId, Guid[] ids);
 
-    Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(Guid webhookId, WebhookDeliveryFilter filter);
+    Task<PagedResult<WebhookDelivery>> GetDeliveriesAsync(Guid orgId, Guid webhookId, WebhookDeliveryFilter filter);
 
-    Task DeleteAsync(Guid id);
+    Task DeleteAsync(Guid orgId, Guid id);
 }

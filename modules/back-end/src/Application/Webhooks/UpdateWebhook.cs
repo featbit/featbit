@@ -2,9 +2,32 @@ using Application.Users;
 
 namespace Application.Webhooks;
 
-public class UpdateWebhook : WebhookBase, IRequest<WebhookVm>
+public class UpdateWebhookPayload : WebhookBase
 {
-    public Guid Id { get; set; }
+}
+
+public class UpdateWebhook : UpdateWebhookPayload, IRequest<WebhookVm>
+{
+    public Guid OrgId { get; }
+
+    public Guid Id { get; }
+
+    public UpdateWebhook(Guid orgId, Guid id, UpdateWebhookPayload payload)
+    {
+        OrgId = orgId;
+        Id = id;
+
+        Name = payload.Name;
+        Scopes = payload.Scopes;
+        Url = payload.Url;
+        Events = payload.Events;
+        Headers = payload.Headers;
+        PayloadTemplateType = payload.PayloadTemplateType;
+        PayloadTemplate = payload.PayloadTemplate;
+        Secret = payload.Secret;
+        IsActive = payload.IsActive;
+        PreventEmptyPayloads = payload.PreventEmptyPayloads;
+    }
 }
 
 public class UpdateWebhookValidator : AbstractValidator<UpdateWebhook>
@@ -28,7 +51,7 @@ public class UpdateWebhookHandler : IRequestHandler<UpdateWebhook, WebhookVm>
 
     public async ValueTask<WebhookVm> Handle(UpdateWebhook request, CancellationToken cancellationToken)
     {
-        var webhook = await _service.GetAsync(request.Id);
+        var webhook = await _service.GetAsync(request.OrgId, request.Id);
         webhook.Update(
             request.Name,
             request.Scopes,
