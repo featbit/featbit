@@ -87,6 +87,10 @@ public class ResetMemberPasswordHandler(
         });
 
         // Make the reset visible in each affected organization's audit log.
+        var member = string.IsNullOrWhiteSpace(user.Name) || user.Name == user.Email
+            ? user.Email
+            : $"{user.Name} ({user.Email})";
+        var comment = $"Reset the password for {member}.";
         foreach (var organization in organizations)
         {
             var notification = new OnIamResourceChanged(
@@ -96,7 +100,8 @@ public class ResetMemberPasswordHandler(
                 Operations.ResetMemberPassword,
                 profile,
                 change,
-                currentUser.Id
+                currentUser.Id,
+                comment
             );
 
             await publisher.Publish(notification, cancellationToken);

@@ -125,6 +125,7 @@ public class ResetMemberPasswordTests
     [Fact]
     public async Task OwnerCanResetAdministratorAndRecordsSafeAuditInEachOrganization()
     {
+        _target.Name = "Charlie Park";
         var other = new Organization { Id = Guid.NewGuid(), WorkspaceId = _org.WorkspaceId };
         _organizations.Setup(x => x.GetUserOrganizationsAsync(_org.WorkspaceId, _target.Id)).ReturnsAsync([_org, other]);
         _organizations.Setup(x => x.ContainsUserAsync(other.Id, _actor)).ReturnsAsync(true);
@@ -143,6 +144,7 @@ public class ResetMemberPasswordTests
             _publisher.Verify(x => x.Publish(It.Is<OnIamResourceChanged>(n =>
                 n.OrganizationId == org.Id && n.OperatorId == _actor && n.Resource!.Id == _target.Id &&
                 n.Operation == Operations.ResetMemberPassword && n.GetAuditLog() != null &&
+                n.Comment == "Reset the password for Charlie Park (member@example.org)." &&
                 !n.Change.Current.Contains(result.Password) && !n.Change.Previous.Contains(result.Password) &&
                 !n.Change.Current.Contains(_target.Password) && !n.Change.Previous.Contains(_target.Password)),
                 It.IsAny<CancellationToken>()), Times.Once);
