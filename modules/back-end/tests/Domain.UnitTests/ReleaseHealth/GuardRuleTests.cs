@@ -4,7 +4,7 @@ namespace Domain.UnitTests.ReleaseHealth;
 
 public class GuardRuleTests
 {
-    private static GuardRule Rule(Action<GuardRule> change = null)
+    private static GuardRule Rule(Action<GuardRule>? change = null)
     {
         var rule = new GuardRule
         {
