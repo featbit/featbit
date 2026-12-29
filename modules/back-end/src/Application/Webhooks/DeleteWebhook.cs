@@ -2,6 +2,8 @@ namespace Application.Webhooks;
 
 public class DeleteWebhook : IRequest<bool>
 {
+    public Guid OrgId { get; set; }
+
     public Guid Id { get; set; }
 }
 
@@ -16,7 +18,7 @@ public class DeleteWebhookHandler : IRequestHandler<DeleteWebhook, bool>
 
     public async ValueTask<bool> Handle(DeleteWebhook request, CancellationToken cancellationToken)
     {
-        await _service.DeleteAsync(request.Id);
+        await _service.DeleteAsync(request.OrgId, request.Id);
         return true;
     }
 }
