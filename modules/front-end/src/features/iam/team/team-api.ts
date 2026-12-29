@@ -16,6 +16,7 @@ export type MemberGroup = {
 }
 
 export type TeamMember = {
+  origin: string
   id: string
   email: string
   invitorId?: string
@@ -157,6 +158,13 @@ export function addTeamMember(payload: AddMemberPayload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   })
+}
+
+export function resetMemberPassword(memberId: string) {
+  return fetchApi<{ password: string }>(
+    `/api/v1/members/${encodeURIComponent(memberId)}/reset-password`,
+    { method: "POST" }
+  )
 }
 
 export function removeMemberFromOrganization(memberId: string) {

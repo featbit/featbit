@@ -29,6 +29,7 @@ public class Operations
     public const string RemoveMemberPolicy = nameof(RemoveMemberPolicy);
     public const string RemoveFromOrganization = nameof(RemoveFromOrganization);
     public const string RemoveFromWorkspace = nameof(RemoveFromWorkspace);
+    public const string ResetMemberPassword = nameof(ResetMemberPassword);
     public const string UpdateProfile = nameof(UpdateProfile);
 
     public static readonly string[] All =
@@ -59,6 +60,7 @@ public class Operations
         RemoveMemberPolicy,
         RemoveFromOrganization,
         RemoveFromWorkspace,
+        ResetMemberPassword,
         UpdateProfile
     ];
 

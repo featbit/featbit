@@ -26,6 +26,7 @@ export const enIam = {
       actions: "Actions",
     },
     noName: "No name",
+    you: "You",
     viewDetails: "Details",
     copyResourceName: "Copy RN",
     created: {
@@ -39,6 +40,15 @@ export const enIam = {
       hint: "Ask the member to change their password after signing in.",
       done: "Done",
     },
+    reset: {
+      action: "Reset password",
+      title: "Reset password?",
+      description:
+        "This changes the password for {{email}} across all organizations. The member will need to sign in again with the new password.",
+      success: "Password reset",
+      password: "New password",
+      denied: "You don’t have permission to reset this member’s password.",
+    },
     empty: "No team members yet",
     noSearchResults: "No members match this email",
     clearSearch: "Clear search",
@@ -48,7 +58,6 @@ export const enIam = {
     },
     manage: {
       button: "Manage",
-      cannotRemoveSelf: "You cannot remove yourself.",
       heading: "Remove access from",
       organization: "This organization",
       workspace: "Entire workspace",
@@ -556,6 +565,7 @@ export const zhIam = {
       actions: "操作",
     },
     noName: "未设置名称",
+    you: "你",
     viewDetails: "详情",
     copyResourceName: "复制资源名称",
     created: {
@@ -566,8 +576,17 @@ export const zhIam = {
       copy: "复制密码",
       copyFailed: "复制失败，请选中密码并手动复制。",
       saved: "我已保存密码",
-      hint: "请提醒成员在首次登录后修改密码。",
+      hint: "请提醒成员在登录后修改密码。",
       done: "完成",
+    },
+    reset: {
+      action: "重置密码",
+      title: "重置密码？",
+      description:
+        "此操作会更改 {{email}} 在所有机构中的登录密码。该成员需要使用新密码重新登录。",
+      success: "密码已重置",
+      password: "新密码",
+      denied: "你没有权限重置该成员的密码。",
     },
     empty: "暂无团队成员",
     noSearchResults: "没有匹配该邮箱的成员",
@@ -578,7 +597,6 @@ export const zhIam = {
     },
     manage: {
       button: "管理",
-      cannotRemoveSelf: "不能移除自己。",
       heading: "移除访问权限",
       organization: "当前机构",
       workspace: "整个 Workspace",

@@ -6,6 +6,8 @@ public class Member
 
     public string Email { get; set; }
 
+    public string Origin { get; set; }
+
     public string Name { get; set; }
 
     public DateTime CreatedAt { get; set; }
