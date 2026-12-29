@@ -7,7 +7,6 @@ using Application.Services.ReleaseHealth;
 using Domain.Environments;
 using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
-using Domain.Webhooks;
 
 namespace Application.UnitTests.ReleaseHealth;
 
@@ -26,16 +25,14 @@ public class MetricMappingHandlerTests
     private readonly FeatureFlag _flag;
     private readonly Metric _metric;
     private readonly FlagMetricMapping _mapping;
-    private readonly Webhook _webhook;
-    private readonly Webhook _otherOrgWebhook;
+    private readonly Guid _webhookId = Guid.NewGuid();
+    private readonly Guid _missingWebhookId = Guid.NewGuid();
 
     public MetricMappingHandlerTests()
     {
         _flag = new FeatureFlag { Id = Guid.NewGuid(), EnvId = _envId, Key = FlagKey };
         _metric = Metric(_projectId);
         _mapping = new FlagMetricMapping(_envId, _flag.Id, _metric.Id, []) { Id = Guid.NewGuid() };
-        _webhook = Webhook(_orgId);
-        _otherOrgWebhook = Webhook(Guid.NewGuid());
 
         _flags.Setup(x => x.GetAsync(_envId, FlagKey)).ReturnsAsync(_flag);
         _environments.Setup(x => x.GetResourceDescriptorAsync(_envId))
@@ -45,19 +42,12 @@ public class MetricMappingHandlerTests
                 Project = new IdNameKeyProps { Id = _projectId }
             });
         _metrics.Setup(x => x.GetAsync(_metric.Id)).ReturnsAsync(_metric);
-        _webhooks.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Webhook, bool>>>()))
-            .ReturnsAsync((Expression<Func<Webhook, bool>> predicate) =>
-                new[] { _webhook, _otherOrgWebhook }.Where(predicate.Compile()).ToList());
+        _webhooks.Setup(x => x.EnsureExistAsync(_orgId, It.Is<Guid[]>(ids => ids.Contains(_missingWebhookId))))
+            .ThrowsAsync(new EntityNotFoundException("Webhook", _missingWebhookId.ToString()));
         _mappings.Setup(x => x.GetAsync(_mapping.Id)).ReturnsAsync(_mapping);
     }
 
-    private static Webhook Webhook(Guid orgId) =>
-        new(orgId, "Alerts", [], "https://example.com", [], [], null, null, null, true, false, Guid.NewGuid())
-        {
-            Id = Guid.NewGuid()
-        };
-
-    private static GuardRule Rule(Webhook webhook) => new() { Name = "Error rate too high", WebhookId = webhook.Id };
+    private static GuardRule Rule(Guid webhookId) => new() { Name = "Error rate too high", WebhookId = webhookId };
 
     private static Metric Metric(Guid projectId)
     {
@@ -130,7 +120,7 @@ public class MetricMappingHandlerTests
     [Fact]
     public async Task Create_WithRules_SavesThemWithTheMapping()
     {
-        var result = await CreateAsync(_metric.Id, Rule(_webhook), Rule(_webhook));
+        var result = await CreateAsync(_metric.Id, Rule(_webhookId), Rule(_webhookId));
 
         Assert.Equal(2, result.Rules.Count);
         _mappings.Verify(x => x.AddOneAsync(It.Is<FlagMetricMapping>(m => m.Rules.Count == 2)), Times.Once);
@@ -139,9 +129,9 @@ public class MetricMappingHandlerTests
     [Fact]
     public async Task UpdateRules_ReplacesEveryRule()
     {
-        _mapping.UpdateRules([Rule(_webhook), Rule(_webhook)]);
+        _mapping.UpdateRules([Rule(_webhookId), Rule(_webhookId)]);
 
-        var result = await UpdateRulesAsync(Rule(_webhook));
+        var result = await UpdateRulesAsync(Rule(_webhookId));
 
         Assert.Single(result.Rules);
         _mappings.Verify(x => x.UpdateAsync(It.Is<FlagMetricMapping>(m => m.Rules.Count == 1)), Times.Once);
@@ -151,9 +141,9 @@ public class MetricMappingHandlerTests
     }
 
     [Fact]
-    public async Task WebhookOfAnotherOrganization_IsNotFound_AndNothingIsSaved()
+    public async Task MissingWebhook_IsNotFound_AndNothingIsSaved()
     {
-        GuardRule[] rules = [Rule(_webhook), Rule(_otherOrgWebhook)];
+        GuardRule[] rules = [Rule(_webhookId), Rule(_missingWebhookId)];
 
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await CreateAsync(_metric.Id, rules));
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await UpdateRulesAsync(rules));
@@ -174,7 +164,7 @@ public class MetricMappingHandlerTests
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await delete.Handle(
             new DeleteMetricMapping { EnvId = _envId, Key = FlagKey, Id = _mapping.Id }, CancellationToken.None));
 
-        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await UpdateRulesAsync(Rule(_webhook)));
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () => await UpdateRulesAsync(Rule(_webhookId)));
 
         _mappings.Verify(x => x.DeleteOneAsync(It.IsAny<Guid>()), Times.Never);
         _mappings.Verify(x => x.UpdateAsync(It.IsAny<FlagMetricMapping>()), Times.Never);

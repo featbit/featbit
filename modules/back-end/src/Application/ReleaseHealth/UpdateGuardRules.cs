@@ -59,7 +59,7 @@ public class UpdateGuardRulesHandler(
         }
 
         var env = await environments.GetResourceDescriptorAsync(flag.EnvId);
-        await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules);
+        await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules.Select(x => x.WebhookId).ToArray());
 
         mapping.UpdateRules(request.Rules);
         await mappings.UpdateAsync(mapping);

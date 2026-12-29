@@ -69,7 +69,7 @@ public class CreateMetricMappingHandler(
             throw new BusinessException(ErrorCodes.MetricHasBeenMapped);
         }
 
-        await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules);
+        await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules.Select(x => x.WebhookId).ToArray());
 
         var mapping = new FlagMetricMapping(flag.EnvId, flag.Id, metric.Id, request.Rules);
         await mappings.AddOneAsync(mapping);
