@@ -20,6 +20,11 @@ public class FlagMetricMapping : AuditedEntity
     /// </summary>
     public List<RuleResult> RuleResults { get; set; } = [];
 
+    /// <summary>
+    /// When the metric query started that the rule results come from. Results of an earlier query are outdated.
+    /// </summary>
+    public DateTime? QueriedAt { get; set; }
+
     public FlagMetricMapping()
     {
     }

@@ -5,6 +5,8 @@ namespace Domain.ReleaseHealth;
 /// </summary>
 public class RuleResult
 {
+    public const string Healthy = "healthy";
+
     public Guid RuleId { get; set; }
 
     public DateTime CheckedAt { get; set; }
@@ -25,6 +27,11 @@ public class RuleResult
     /// </summary>
     public bool? IsBreached { get; set; }
 
+    /// <summary>
+    /// The severity of the rule while it has an open alert, otherwise "healthy". Null when the rule could not be checked.
+    /// </summary>
+    public string HealthStatus { get; set; }
+
     public DateTime? WindowStart { get; set; }
 
     /// <summary>
@@ -41,7 +48,8 @@ public class RuleResult
     public RuleResult(Guid ruleId, string reason)
     {
         RuleId = ruleId;
-        CheckedAt = DateTime.UtcNow;
+        // MongoDB keeps milliseconds. The trigger and the recovery of an alert must send the same trigger time.
+        CheckedAt = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
         Reason = reason;
     }
 }

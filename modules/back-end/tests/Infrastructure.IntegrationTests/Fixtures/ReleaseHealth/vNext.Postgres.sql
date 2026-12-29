@@ -1,5 +1,5 @@
--- Draft/reference schema for release health metric sources, metrics, bindings, flag metric mappings, metric monitors
--- and metric snapshots.
+-- Draft/reference schema for release health metric sources, metrics, bindings, flag metric mappings, metric monitors,
+-- metric snapshots and alerts.
 -- Not loaded by deployment initialization or integration fixtures.
 -- Promote into a versioned infra script after the schema is finalized.
 
@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS release_health_flag_metric_mappings
     metric_id    uuid                     NOT NULL,
     rules        jsonb                    NOT NULL,
     rule_results jsonb                    NOT NULL,
+    queried_at   timestamp with time zone,
     created_at   timestamp with time zone NOT NULL,
     updated_at   timestamp with time zone NOT NULL
 );
@@ -102,3 +103,23 @@ CREATE INDEX IF NOT EXISTS ix_release_health_metric_snapshots_binding
 
 CREATE INDEX IF NOT EXISTS ix_release_health_metric_snapshots_queried_at
     ON release_health_metric_snapshots (queried_at);
+
+CREATE TABLE IF NOT EXISTS release_health_alerts
+(
+    id           uuid                     PRIMARY KEY,
+    env_id       uuid                     NOT NULL,
+    flag_id      uuid                     NOT NULL,
+    metric_id    uuid                     NOT NULL,
+    rule_id      uuid                     NOT NULL,
+    triggered_at timestamp with time zone NOT NULL,
+    recovered_at timestamp with time zone,
+    trigger      jsonb                    NOT NULL,
+    recovery     jsonb
+);
+
+-- a rule has at most one open alert
+CREATE UNIQUE INDEX IF NOT EXISTS ix_release_health_alerts_open
+    ON release_health_alerts (rule_id) WHERE recovered_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS ix_release_health_alerts_flag
+    ON release_health_alerts (env_id, flag_id, triggered_at DESC);

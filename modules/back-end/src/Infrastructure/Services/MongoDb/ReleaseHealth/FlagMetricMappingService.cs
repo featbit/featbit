@@ -27,11 +27,16 @@ public class FlagMetricMappingService(MongoDbClient mongoDb)
         return metrics.Select(x => (x.EnvId, x.MetricId)).ToList();
     }
 
-    public async Task SaveResultsAsync(FlagMetricMapping mapping)
+    public async Task<bool> TrySaveResultsAsync(FlagMetricMapping mapping, DateTime queriedAt)
     {
-        await Collection.UpdateOneAsync(
-            x => x.Id == mapping.Id && x.UpdatedAt == mapping.UpdatedAt,
-            Builders<FlagMetricMapping>.Update.Set(x => x.RuleResults, mapping.RuleResults)
+        var result = await Collection.UpdateOneAsync(
+            x => x.Id == mapping.Id && x.UpdatedAt == mapping.UpdatedAt &&
+                 (x.QueriedAt == null || x.QueriedAt < queriedAt),
+            Builders<FlagMetricMapping>.Update
+                .Set(x => x.RuleResults, mapping.RuleResults)
+                .Set(x => x.QueriedAt, queriedAt)
         );
+
+        return result.ModifiedCount > 0;
     }
 }

@@ -111,4 +111,50 @@ public class GuardRuleCheckTests
         Assert.Null(Check(Rule(threshold: 5), maximum: 5).Reason);
         AssertNotChecked(CheckReasons.ThresholdOutOfRange, Check(Rule(threshold: 5.1), maximum: 5));
     }
+
+    // sustain 3, recovery 2 and breached above 2, with one value a minute until 10:10 and null for a missing point
+    private bool HasLasted(double?[] values, string reducer = RuleReducers.Latest, int lookback = 5, string? resumedAt = null)
+    {
+        _points.Clear();
+        _points.AddRange(values.Reverse().Index().Where(x => x.Item != null).Reverse()
+            .Select(x => new MetricPoint(At("10:10:00").AddMinutes(-x.Index), x.Item!.Value)));
+        var rule = Rule(reducer, threshold: 2);
+        rule.LookbackMinutes = lookback;
+        rule.SustainMinutes = 3;
+        rule.RecoveryMinutes = 2;
+        var resumed = resumedAt == null ? LongAgo : At(resumedAt);
+
+        return rule.HasLasted(Check(rule, resumedAt: resumed), _points, resumed);
+    }
+
+    [Fact]
+    public void Result_LastsAfterTheSustainOrRecoveryTime()
+    {
+        Assert.False(HasLasted([1, 3, 3, 3]));
+        Assert.True(HasLasted([1, 3, 3, 3, 3]));
+        Assert.False(HasLasted([3, 3, 1, 3]));
+
+        Assert.False(HasLasted([3, 1, 1]));
+        Assert.True(HasLasted([3, 1, 1, 1]));
+    }
+
+    [Fact]
+    public void Result_IsComparedForTheWindowOfEveryPoint()
+    {
+        // the averages of 2 points are 1, 1, 3, 5, 3, 3 and 4, so the single low point doesn't end the breach
+        Assert.True(HasLasted([1, 1, 5, 5, 1, 5, 3], RuleReducers.Average, lookback: 1));
+    }
+
+    [Fact]
+    public void MissingDataAndTimeBeforeTheResume_DontCount()
+    {
+        // 9 minutes passed, but the points after the gap only cover 2
+        Assert.False(HasLasted([3, null, null, null, null, null, null, 3, 3, 3]));
+        // a gap of one lookback is allowed
+        Assert.True(HasLasted([3, null, null, null, null, 3]));
+
+        // the first of the 4 windows starts at 10:02
+        Assert.True(HasLasted([3, 3, 3, 3], resumedAt: "10:02:00"));
+        Assert.False(HasLasted([3, 3, 3, 3], resumedAt: "10:02:01"));
+    }
 }

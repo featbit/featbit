@@ -168,9 +168,8 @@ public class AlertWebhookTests
             }.Normalize());
         var condition = new AlertCondition(
             ">", Threshold: 2, "average", LookbackMinutes: 5, SustainMinutes: 5, RecoveryMinutes: 3,
-            EvaluationIntervalMinutes: 1, WarmupMinutes: 0, DataDelayMinutes: 1);
+            DataDelayMinutes: 1);
         var evaluation = new AlertEvaluation(
-            new Guid(recovered ? "6b05a38a-cbeb-4d38-8545-a8910ebc439a" : "8393c051-0d36-4f26-a478-9dcf878b7a01"),
             checkedAt,
             WindowStart: checkedAt.AddMinutes(-6),
             WindowEnd: checkedAt.AddMinutes(-1),
@@ -187,8 +186,7 @@ public class AlertWebhookTests
             metric,
             new AlertSourceBinding(
                 new Guid("01a2accb-7226-7e53-ab99-31fa586340d6"), 2, new Guid("d99c2e36-eb5d-47d7-9c74-7bb0905b64e4")),
-            new AlertRule(new Guid("5d73be39-3264-447d-a621-9156907e5c65"), "Checkout above 2%", 3, "warning",
-                condition),
+            new AlertRule(new Guid("5d73be39-3264-447d-a621-9156907e5c65"), "Checkout above 2%", "warning", condition),
             evaluation, EvidenceUrl: null);
     }
 
@@ -230,10 +228,9 @@ public class AlertWebhookTests
         "constraints": {"minimum": null, "maximum": null, "allowNaN": false, "allowInfinity": false}}},
         "sourceBinding": {"id": "01a2accb-7226-7e53-ab99-31fa586340d6", "revision": 2,
         "metricSourceId": "d99c2e36-eb5d-47d7-9c74-7bb0905b64e4"},
-        "rule": {"id": "5d73be39-3264-447d-a621-9156907e5c65", "name": "Checkout above 2%", "revision": 3,
+        "rule": {"id": "5d73be39-3264-447d-a621-9156907e5c65", "name": "Checkout above 2%",
         "severity": "warning", "condition": {"operator": ">", "threshold": 2, "reducer": "average",
-        "lookbackMinutes": 5, "sustainMinutes": 5, "recoveryMinutes": 3, "evaluationIntervalMinutes": 1,
-        "warmupMinutes": 0, "dataDelayMinutes": 1}}, "evaluation": {"id": "8393c051-0d36-4f26-a478-9dcf878b7a01",
+        "lookbackMinutes": 5, "sustainMinutes": 5, "recoveryMinutes": 3, "dataDelayMinutes": 1}}, "evaluation": {
         "checkedAt": "2026-12-25T10:15:00Z", "windowStart": "2026-12-25T10:09:00Z",
         "windowEnd": "2026-12-25T10:14:00Z", "pointCount": 6, "latestPointAt": "2026-12-25T10:14:00Z", "value": 2.604,
         "dataStatus": "ready", "healthStatus": "warning"}, "evidenceUrl": null}}}
@@ -259,10 +256,9 @@ public class AlertWebhookTests
         "constraints": {"minimum": null, "maximum": null, "allowNaN": false, "allowInfinity": false}}},
         "sourceBinding": {"id": "01a2accb-7226-7e53-ab99-31fa586340d6", "revision": 2,
         "metricSourceId": "d99c2e36-eb5d-47d7-9c74-7bb0905b64e4"},
-        "rule": {"id": "5d73be39-3264-447d-a621-9156907e5c65", "name": "Checkout above 2%", "revision": 3,
+        "rule": {"id": "5d73be39-3264-447d-a621-9156907e5c65", "name": "Checkout above 2%",
         "severity": "warning", "condition": {"operator": ">", "threshold": 2, "reducer": "average",
-        "lookbackMinutes": 5, "sustainMinutes": 5, "recoveryMinutes": 3, "evaluationIntervalMinutes": 1,
-        "warmupMinutes": 0, "dataDelayMinutes": 1}}, "evaluation": {"id": "6b05a38a-cbeb-4d38-8545-a8910ebc439a",
+        "lookbackMinutes": 5, "sustainMinutes": 5, "recoveryMinutes": 3, "dataDelayMinutes": 1}}, "evaluation": {
         "checkedAt": "2026-12-25T10:25:00Z", "windowStart": "2026-12-25T10:19:00Z",
         "windowEnd": "2026-12-25T10:24:00Z", "pointCount": 6, "latestPointAt": "2026-12-25T10:24:00Z", "value": 0.8,
         "dataStatus": "ready", "healthStatus": "healthy"}, "evidenceUrl": null}}}

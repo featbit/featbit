@@ -1,5 +1,5 @@
-// Draft/reference schema for release health metric sources, metrics, bindings, flag metric mappings, metric monitors
-// and metric snapshots.
+// Draft/reference schema for release health metric sources, metrics, bindings, flag metric mappings, metric monitors,
+// metric snapshots and alerts.
 // Not loaded by deployment initialization or integration fixtures.
 // Promote into a versioned infra script after the schema is finalized.
 
@@ -16,3 +16,9 @@ db.ReleaseHealthFlagMetricMappings.createIndex({ envId: 1, flagId: 1, metricId: 
 db.ReleaseHealthMetricMonitors.createIndex({ envId: 1, metricId: 1 }, { unique: true });
 db.ReleaseHealthMetricSnapshots.createIndex({ bindingId: 1, queriedAt: -1 });
 db.ReleaseHealthMetricSnapshots.createIndex({ queriedAt: 1 });
+// a rule has at most one open alert
+db.ReleaseHealthAlerts.createIndex(
+    { ruleId: 1 },
+    { unique: true, partialFilterExpression: { recoveredAt: null } }
+);
+db.ReleaseHealthAlerts.createIndex({ envId: 1, flagId: 1, triggeredAt: -1 });
