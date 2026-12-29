@@ -20,11 +20,8 @@ public class GetAlertsValidator : AbstractValidator<GetAlerts>
     {
         RuleFor(x => x.Filter).SetValidator(new PagedRequestValidator());
 
-        RuleFor(x => x.Filter.From)
-            .InclusiveBetween(0, MaxTime).WithErrorCode(ErrorCodes.Invalid("from"));
-
-        RuleFor(x => x.Filter.To)
-            .InclusiveBetween(0, MaxTime).WithErrorCode(ErrorCodes.Invalid("to"));
+        RuleFor(x => x.Filter.From).InclusiveBetween(0, MaxTime).WithErrorCode(ErrorCodes.Invalid("from"));
+        RuleFor(x => x.Filter.To).InclusiveBetween(0, MaxTime).WithErrorCode(ErrorCodes.Invalid("to"));
     }
 }
 

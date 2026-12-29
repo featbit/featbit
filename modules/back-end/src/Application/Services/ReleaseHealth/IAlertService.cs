@@ -6,9 +6,6 @@ namespace Application.Services.ReleaseHealth;
 
 public interface IAlertService : IService<Alert>
 {
-    /// <summary>
-    /// Returns one page of a flag's alerts, newest first.
-    /// </summary>
     Task<PagedResult<Alert>> GetListAsync(Guid envId, Guid flagId, AlertFilter filter);
 
     /// <summary>

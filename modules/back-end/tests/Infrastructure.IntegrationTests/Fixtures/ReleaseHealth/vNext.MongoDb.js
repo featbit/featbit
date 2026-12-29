@@ -17,8 +17,5 @@ db.ReleaseHealthMetricMonitors.createIndex({ envId: 1, metricId: 1 }, { unique: 
 db.ReleaseHealthMetricSnapshots.createIndex({ bindingId: 1, queriedAt: -1 });
 db.ReleaseHealthMetricSnapshots.createIndex({ queriedAt: 1 });
 // a rule has at most one open alert
-db.ReleaseHealthAlerts.createIndex(
-    { ruleId: 1 },
-    { unique: true, partialFilterExpression: { recoveredAt: null } }
-);
+db.ReleaseHealthAlerts.createIndex({ ruleId: 1 }, { unique: true, partialFilterExpression: { recoveredAt: null } });
 db.ReleaseHealthAlerts.createIndex({ envId: 1, flagId: 1, triggeredAt: -1 });

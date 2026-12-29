@@ -90,12 +90,16 @@ public class RuleChecker(
     private async Task<bool> IsCurrentAsync(DueMetric due)
     {
         var binding = due.Binding;
+        // Bindings of older metric versions are not in use, even if one was saved later. So don't compare times here.
+        var olderVersions = due.Metric.Versions.TakeWhile(x => x.Id != due.Version.Id).Select(x => x.Id).ToArray();
 
         return await monitors.AnyAsync(x =>
                    x.EnvId == binding.EnvId && x.MetricId == binding.MetricId &&
                    !x.IsPaused && x.UpdatedAt == due.ResumedAt) &&
                !await bindings.AnyAsync(x =>
-                   x.EnvId == binding.EnvId && x.MetricId == binding.MetricId && x.CreatedAt > binding.CreatedAt);
+                   x.EnvId == binding.EnvId && x.MetricId == binding.MetricId &&
+                   !olderVersions.Contains(x.MetricVersionId) &&
+                   (x.MetricVersionId != binding.MetricVersionId || x.Revision > binding.Revision));
     }
 
     private async Task ChangeAlertsAsync(DueMetric due, FlagMetricMapping mapping, Dictionary<Guid, Alert> openAlerts)
@@ -133,7 +137,6 @@ public class RuleChecker(
             {
                 alert = new Alert(mapping, rule.Id, result.CheckedAt);
                 alert.Trigger = WebhookAlertFactory.Create(alert, due, mapping, flag, rule, result);
-
                 // A unique index allows only one open alert per rule, so this fails if the rule already has one.
                 await alerts.AddOneAsync(alert);
             }

@@ -21,7 +21,7 @@ public class RuleCheckerTests
         }, Guid.Empty) { Id = Guid.NewGuid() };
     private readonly MetricSourceBinding _binding = new()
     {
-        Id = Guid.NewGuid(), EnvId = Guid.NewGuid(), CreatedAt = DateTime.UtcNow
+        Id = Guid.NewGuid(), EnvId = Guid.NewGuid(), Revision = 1
     };
     private readonly MetricMonitor _monitor;
     private readonly List<FlagMetricMapping> _allMappings = [];
@@ -37,8 +37,12 @@ public class RuleCheckerTests
 
     public RuleCheckerTests()
     {
+        _metric.Update("Errors", null, null, 2, "New meaning", _metric.GetCurrentVersion().ResultContract, Guid.Empty);
         _binding.MetricId = _metric.Id;
+        _binding.MetricVersionId = _metric.CurrentVersionId;
         _allBindings.Add(_binding);
+        // a binding of the previous metric version, saved late: it is not in use, so it must not stop any check
+        AddBinding(_metric.Versions[0].Id, revision: 2);
         _monitor = new MetricMonitor(_binding.EnvId, _metric.Id) { IsPaused = false, UpdatedAt = LongAgo };
 
         _mappings = Serve<IFlagMetricMappingService, FlagMetricMapping>(_allMappings);
@@ -69,6 +73,12 @@ public class RuleCheckerTests
 
         return service;
     }
+
+    private void AddBinding(Guid versionId, int revision) => _allBindings.Add(new MetricSourceBinding
+    {
+        EnvId = _binding.EnvId, MetricId = _metric.Id, MetricVersionId = versionId, Revision = revision,
+        CreatedAt = DateTime.UtcNow
+    });
 
     private FlagMetricMapping Map(Guid envId, params GuardRule[] rules)
     {
@@ -233,6 +243,7 @@ public class RuleCheckerTests
 
     [Theory]
     [InlineData("replaced query")]
+    [InlineData("new metric version")]
     [InlineData("paused")]
     [InlineData("resumed again")]
     [InlineData("results of a later query")]
@@ -243,18 +254,12 @@ public class RuleCheckerTests
         AddSnapshot(0, 3);
         switch (reason)
         {
-            case "replaced query":
-                _allBindings.Add(new MetricSourceBinding
-                {
-                    EnvId = _binding.EnvId, MetricId = _binding.MetricId, CreatedAt = _binding.CreatedAt.AddSeconds(1)
-                });
-                break;
+            case "replaced query": AddBinding(_binding.MetricVersionId, revision: 2); break;
+            case "new metric version": AddBinding(Guid.NewGuid(), revision: 1); break;
             case "paused": _monitor.Pause(); break;
             case "resumed again": _monitor.UpdatedAt = QueriedAt; break;
             case "deleted flag": _allFlags.Clear(); break;
-            default:
-                _mappings.Setup(x => x.TrySaveResultsAsync(_allMappings[0], QueriedAt)).ReturnsAsync(false);
-                break;
+            default: _mappings.Setup(x => x.TrySaveResultsAsync(_allMappings[0], QueriedAt)).ReturnsAsync(false); break;
         }
 
         await CheckAsync();
