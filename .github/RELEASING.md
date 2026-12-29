@@ -1,14 +1,56 @@
 # Docker image releases
 
-## Prepare and build
+## Prepare a stable release
 
-1. Merge the release preparation PR, including the matching `.env` version (if used),
-   README installation tag, and any deployment or database changes.
-2. Create the numeric Git tag, e.g. `6.0.0`, at that commit. Do not move published tags.
-3. Dispatch **Publish Docker Images** from that tag:
+For both release modes, first open a version update PR **against `main`**.
+Update `FEATBIT_VERSION` in `.env` and the installation tag in `README.md`.
+The examples below use `6.1.5` as the previous stable tag and `6.1.6` as the
+new version.
+
+### Full release
+
+Use this when everything on `main` is ready to ship.
+
+1. If the previous release was selective, verify that `main` includes all
+   previously shipped fixes. Compare file contents because cherry-picked
+   commits have different SHAs.
+2. Once the version PR has merged, run `git fetch origin main`. Create the
+   release branch at the version PR's commit on `main` with
+   `git switch -c v6.1.6 <version-commit-sha>`.
+
+### Selective release
+
+Use this when some changes on `main` must stay out of the release.
+
+1. Create the release branch `v6.1.6` from the previous stable tag `6.1.5`
+   with `git switch -c v6.1.6 refs/tags/6.1.5`.
+2. Apply each selected commit from `main` in dependency order with
+   `git cherry-pick -x <commit-sha>`. Include any required deployment or
+   database changes.
+3. Once the version PR has merged, run `git fetch origin main` and apply its
+   commit on `main` last with `git cherry-pick -x <version-commit-sha>`.
+
+Use `-x` for every cherry-pick so the commit message records the original SHA
+from `main`. After resolving a conflict, verify that the message includes
+`(cherry picked from commit <original-sha>)` and add it if missing.
+
+### Verify and tag either release
+
+1. Review `git diff 6.1.5..HEAD` against the intended release scope and run
+   the relevant builds and tests. If a fix is needed, merge it into `main`
+   first. For a full release, check any intervening changes before
+   fast-forwarding to the fix on `main`.
+   For a selective release, use `git cherry-pick -x <fix-sha>`. Repeat the checks.
+2. Push the release branch, then create and push the numeric Git tag `6.1.6`
+   at the tested tip of `v6.1.6`.
+   The tag must match `FEATBIT_VERSION`. Do not move published tags.
+
+## Build versioned images
+
+1. Dispatch **Publish Docker Images** from the release tag:
 
    ```sh
-   gh workflow run publish-docker-images.yml --ref 6.0.0 -f version=6.0.0
+   gh workflow run publish-docker-images.yml --ref 6.1.6 -f version=6.1.6
    ```
 
    The workflow checks the source commit and `.env` (when present), rejects existing version
@@ -16,9 +58,9 @@
    `latest`. Authentication/network errors are failures, not evidence that a tag
    is available. Avoid other publishers writing the same tags concurrently;
    workflow checks are not a registry-level immutable-tag policy.
-4. Keep the successful run ID and its four `release-image-*` artifacts. Each
+2. Keep the successful run ID and its four `release-image-*` artifacts. Each
    records the version, source commit, run ID, and multi-platform image digest.
-5. Validate a fresh installation and an upgrade with retained data, using these
+3. Validate a fresh installation and an upgrade with retained data, using these
    exact images and the release tag's deployment files. Check tag digests against
    the artifacts. Build success alone does not establish installation/upgrade success.
 
@@ -27,8 +69,8 @@
 After validation, dispatch **Promote Docker Images to Latest** from the same tag:
 
 ```sh
-gh workflow run promote-docker-images.yml --ref 6.0.0 \
-  -f version=6.0.0 -f build-run-id=123456789
+gh workflow run promote-docker-images.yml --ref 6.1.6 \
+  -f version=6.1.6 -f build-run-id=123456789
 ```
 
 This is the maintainer's explicit confirmation that the selected run was tested.
@@ -39,9 +81,12 @@ digests and both platforms before any write, then copies each recorded digest
 to `latest` without building. Promotions are serialized. Each updated digest is
 verified, and `promotion.json` records previous digests and per-image results.
 
-After successful promotion, publish the GitHub Release and update main's README
-installation tag. Preview releases use only the build workflow and are published
-as GitHub Pre-releases; they do not update `latest`.
+After successful promotion, publish the GitHub Release for the same tag.
+The version update is already on `main`. Do not merge the release branch back
+into `main`.
+
+Preview releases use only the build workflow and are published as GitHub
+Pre-releases. They do not update `latest`.
 
 ## Failure recovery and workflow availability
 
