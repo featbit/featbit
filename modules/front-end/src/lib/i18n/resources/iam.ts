@@ -26,6 +26,7 @@ export const enIam = {
       actions: "Actions",
     },
     noName: "No name",
+    you: "You",
     viewDetails: "Details",
     copyResourceName: "Copy RN",
     created: {
@@ -57,7 +58,6 @@ export const enIam = {
     },
     manage: {
       button: "Manage",
-      cannotRemoveSelf: "You cannot remove yourself.",
       heading: "Remove access from",
       organization: "This organization",
       workspace: "Entire workspace",
@@ -565,6 +565,7 @@ export const zhIam = {
       actions: "操作",
     },
     noName: "未设置名称",
+    you: "你",
     viewDetails: "详情",
     copyResourceName: "复制资源名称",
     created: {
@@ -596,7 +597,6 @@ export const zhIam = {
     },
     manage: {
       button: "管理",
-      cannotRemoveSelf: "不能移除自己。",
       heading: "移除访问权限",
       organization: "当前机构",
       workspace: "整个 Workspace",

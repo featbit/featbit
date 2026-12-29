@@ -152,11 +152,22 @@ for (const [mode, lang] of [
     const reset = { name: /^(Reset password|重置密码)$/ }
     const action = page.getByRole("menuitem", reset)
     for (const user of items) {
-      await page
-        .getByRole("row")
-        .filter({ hasText: user.email })
-        .getByRole("button", { name: /^(Manage|管理)$/ })
-        .click()
+      const row = page.getByRole("row").filter({ hasText: user.email })
+      const manage = row.getByRole("button", { name: /^(Manage|管理)$/ })
+      const you = row.getByText(lang === "zh" ? "你" : "You", { exact: true })
+      if (user.id === "self") {
+        await expect(you).toBeVisible()
+        await expect(
+          row.getByRole("link", { name: /^(Details|详情)$/ })
+        ).toHaveAttribute(
+          "href",
+          new RegExp(`^/${lang}/iam/team/self/permissions(?:[?]|$)`)
+        )
+        await expect(manage).toHaveCount(0)
+        continue
+      }
+      await expect(you).toHaveCount(0)
+      await manage.click()
       await expect(page.getByRole("menu")).toBeVisible()
       if (mode === "saas" || user.id !== "member") {
         await expect(action).toHaveCount(0)

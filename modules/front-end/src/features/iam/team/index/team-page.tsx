@@ -11,6 +11,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -179,18 +180,23 @@ export function TeamPage() {
         accessorKey: "name",
         header: t("iam.team.columns.name"),
         cell: ({ row }) => (
-          <Link
-            to={localizedPath(
-              lang,
-              `/iam/team/${encodeURIComponent(row.original.id)}/permissions`
+          <div className="flex items-center gap-2">
+            <Link
+              to={localizedPath(
+                lang,
+                `/iam/team/${encodeURIComponent(row.original.id)}/permissions`
+              )}
+              className={cn(
+                "font-semibold text-foreground hover:underline",
+                !row.original.name && "text-muted-foreground"
+              )}
+            >
+              {row.original.name || t("iam.team.noName")}
+            </Link>
+            {profile.email === row.original.email && (
+              <Badge variant="secondary">{t("iam.team.you")}</Badge>
             )}
-            className={cn(
-              "font-semibold text-foreground hover:underline",
-              !row.original.name && "text-muted-foreground"
-            )}
-          >
-            {row.original.name || t("iam.team.noName")}
-          </Link>
+          </div>
         ),
       },
       {
@@ -215,20 +221,24 @@ export function TeamPage() {
             >
               {t("iam.team.viewDetails")}
             </Link>
-            <RowActions
-              disabled={profile.email === row.original.email}
-              onResetPassword={
-                selfHosted && row.original.origin === "Local"
-                  ? () => setResetTarget(row.original)
-                  : undefined
-              }
-              onRemoveFromOrg={() =>
-                setRemoveTarget({ member: row.original, scope: "organization" })
-              }
-              onRemoveFromWorkspace={() =>
-                setRemoveTarget({ member: row.original, scope: "workspace" })
-              }
-            />
+            {profile.email !== row.original.email && (
+              <RowActions
+                onResetPassword={
+                  selfHosted && row.original.origin === "Local"
+                    ? () => setResetTarget(row.original)
+                    : undefined
+                }
+                onRemoveFromOrg={() =>
+                  setRemoveTarget({
+                    member: row.original,
+                    scope: "organization",
+                  })
+                }
+                onRemoveFromWorkspace={() =>
+                  setRemoveTarget({ member: row.original, scope: "workspace" })
+                }
+              />
+            )}
           </div>
         ),
       },
