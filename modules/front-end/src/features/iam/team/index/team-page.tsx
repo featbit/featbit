@@ -1,7 +1,7 @@
 import { useListQuery, useListSearch } from "@/lib/use-list-query"
 import { Plus, Search } from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
 import { ListDetailLink as Link } from "@/components/list-detail-link"
@@ -11,7 +11,19 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { ApiRequestError } from "@/lib/api/authenticated-api"
+import { getRuntimeEnv } from "@/lib/env/runtime-env"
 import { Input } from "@/components/ui/input"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { getStoredUserProfile } from "@/features/auth/auth-api"
@@ -22,7 +34,7 @@ import {
 } from "@/features/layout/layout-context"
 import { cn } from "@/lib/utils"
 import { AddMemberSheet } from "./components/add-member-sheet"
-import { InitialPasswordDialog } from "./components/initial-password-dialog"
+import { MemberPasswordDialog } from "./components/member-password-dialog"
 import {
   RemoveMemberDialog,
   type RemoveTarget,
@@ -38,6 +50,7 @@ import {
   memberResourceName,
   removeMemberFromOrganization,
   removeMemberFromWorkspace,
+  resetMemberPassword,
   teamMembersQueryOptions,
   teamQueryKeys,
   type PagedResult,
@@ -64,9 +77,12 @@ export function TeamPage() {
     updateParams
   )
   const [addOpen, setAddOpen] = useState(false)
-  const [newAccount, setNewAccount] = useState<{
+  const selfHosted = getRuntimeEnv().hostingMode === "self-hosted"
+  const [resetTarget, setResetTarget] = useState<TeamMember | null>(null)
+  const [credentials, setCredentials] = useState<{
     email: string
-    initialPassword: string
+    password: string
+    reset: boolean
   } | null>(null)
   const [removeTarget, setRemoveTarget] = useState<RemoveTarget>(null)
   const [isRemoving, setIsRemoving] = useState(false)
@@ -92,6 +108,22 @@ export function TeamPage() {
     },
     [t]
   )
+
+  const reset = useMutation({
+    mutationFn: async (member: TeamMember) => {
+      // Keep the password out of the mutation cache.
+      const { password } = await resetMemberPassword(member.id)
+      setResetTarget(null)
+      setCredentials({ email: member.email, password, reset: true })
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof ApiRequestError && error.status === 403
+          ? t("iam.team.reset.denied")
+          : t("iam.team.operationFailed")
+      )
+    },
+  })
 
   async function confirmRemove() {
     if (!removeTarget) return
@@ -148,18 +180,23 @@ export function TeamPage() {
         accessorKey: "name",
         header: t("iam.team.columns.name"),
         cell: ({ row }) => (
-          <Link
-            to={localizedPath(
-              lang,
-              `/iam/team/${encodeURIComponent(row.original.id)}/permissions`
+          <div className="flex items-center gap-2">
+            <Link
+              to={localizedPath(
+                lang,
+                `/iam/team/${encodeURIComponent(row.original.id)}/permissions`
+              )}
+              className={cn(
+                "font-semibold text-foreground hover:underline",
+                !row.original.name && "text-muted-foreground"
+              )}
+            >
+              {row.original.name || t("iam.team.noName")}
+            </Link>
+            {profile.email === row.original.email && (
+              <Badge variant="secondary">{t("iam.team.you")}</Badge>
             )}
-            className={cn(
-              "font-semibold text-foreground hover:underline",
-              !row.original.name && "text-muted-foreground"
-            )}
-          >
-            {row.original.name || t("iam.team.noName")}
-          </Link>
+          </div>
         ),
       },
       {
@@ -184,20 +221,29 @@ export function TeamPage() {
             >
               {t("iam.team.viewDetails")}
             </Link>
-            <RowActions
-              disabled={profile.email === row.original.email}
-              onRemoveFromOrg={() =>
-                setRemoveTarget({ member: row.original, scope: "organization" })
-              }
-              onRemoveFromWorkspace={() =>
-                setRemoveTarget({ member: row.original, scope: "workspace" })
-              }
-            />
+            {profile.email !== row.original.email && (
+              <RowActions
+                onResetPassword={
+                  selfHosted && row.original.origin === "Local"
+                    ? () => setResetTarget(row.original)
+                    : undefined
+                }
+                onRemoveFromOrg={() =>
+                  setRemoveTarget({
+                    member: row.original,
+                    scope: "organization",
+                  })
+                }
+                onRemoveFromWorkspace={() =>
+                  setRemoveTarget({ member: row.original, scope: "workspace" })
+                }
+              />
+            )}
           </div>
         ),
       },
     ],
-    [copyText, lang, profile.email, t]
+    [copyText, lang, profile.email, selfHosted, t]
   )
 
   const table = useReactTable({
@@ -276,7 +322,11 @@ export function TeamPage() {
             onAdded={(email, initialPassword) => {
               setAddOpen(false)
               if (initialPassword) {
-                setNewAccount({ email, initialPassword })
+                setCredentials({
+                  email,
+                  password: initialPassword,
+                  reset: false,
+                })
               } else {
                 toast.success(t("iam.team.operationSucceeded"))
               }
@@ -287,10 +337,45 @@ export function TeamPage() {
           />
         ) : null}
 
-        {newAccount && (
-          <InitialPasswordDialog
-            {...newAccount}
-            onDone={() => setNewAccount(null)}
+        {resetTarget && (
+          <AlertDialog
+            open
+            onOpenChange={(open) => {
+              if (!open && !reset.isPending) setResetTarget(null)
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("iam.team.reset.title")}</AlertDialogTitle>
+                <AlertDialogDescription className="wrap-anywhere">
+                  {t("iam.team.reset.description", {
+                    email: resetTarget.email,
+                  })}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="border-t-0 bg-transparent">
+                <AlertDialogCancel
+                  render={<Button type="button" variant="outline" />}
+                  disabled={reset.isPending}
+                >
+                  {t("iam.team.remove.cancel")}
+                </AlertDialogCancel>
+                <Button
+                  variant="destructive"
+                  disabled={reset.isPending}
+                  onClick={() => reset.mutate(resetTarget)}
+                >
+                  {t("iam.team.reset.action")}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+
+        {credentials && (
+          <MemberPasswordDialog
+            {...credentials}
+            onDone={() => setCredentials(null)}
           />
         )}
 

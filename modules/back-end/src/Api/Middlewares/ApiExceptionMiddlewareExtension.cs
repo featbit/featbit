@@ -82,6 +82,17 @@ public static class ApiExceptionMiddlewareExtension
             return;
         }
 
+        // FeatureNotImplemented exception
+        if (ex is FeatureNotImplementedException)
+        {
+            httpResponse.StatusCode = StatusCodes.Status501NotImplemented;
+
+            var featureError = ApiResponse<object>.Error(ErrorCodes.FeatureNotImplemented);
+            await httpResponse.WriteAsJsonAsync(featureError);
+
+            return;
+        }
+
         // other exception
         httpResponse.StatusCode = StatusCodes.Status500InternalServerError;
         var error = ApiResponse<object>.Error(ErrorCodes.InternalServerError);
