@@ -8,18 +8,8 @@ using Domain.Users;
 
 namespace Application.Members;
 
-public class AddMember : IRequest<bool>
+public class AddMemberPayload
 {
-    /// <summary>
-    /// The ID of the workspace to which the user belongs. Retrieved from the request header.
-    /// </summary>
-    public Guid WorkspaceId { get; set; }
-
-    /// <summary>
-    /// The ID of the organization to which the user will be added. Retrieved from the request header.
-    /// </summary>
-    public Guid OrganizationId { get; set; }
-
     /// <summary>
     /// The email of the user to be added to the organization.
     /// </summary>
@@ -34,6 +24,22 @@ public class AddMember : IRequest<bool>
     /// The IDs of the initial groups to assign to the user.
     /// </summary>
     public ICollection<Guid> GroupIds { get; set; } = [];
+}
+
+public class AddMember : AddMemberPayload, IRequest<AddMemberResult>
+{
+    public Guid WorkspaceId { get; set; }
+
+    public Guid OrganizationId { get; set; }
+
+    public AddMember(Guid workspaceId, Guid organizationId, AddMemberPayload payload)
+    {
+        WorkspaceId = workspaceId;
+        OrganizationId = organizationId;
+        Email = payload.Email;
+        PolicyIds = payload.PolicyIds;
+        GroupIds = payload.GroupIds;
+    }
 }
 
 public class AddMemberValidator : AbstractValidator<AddMember>
@@ -52,10 +58,12 @@ public class AddMemberHandler(
     IamPermissionGuard guard,
     IUserService userService,
     IIdentityService identityService,
-    ICurrentUser currentUser, IMemberService memberService, IPublisher publisher)
-    : IRequestHandler<AddMember, bool>
+    ICurrentUser currentUser,
+    IMemberService memberService,
+    IPublisher publisher)
+    : IRequestHandler<AddMember, AddMemberResult>
 {
-    public async ValueTask<bool> Handle(AddMember request, CancellationToken cancellationToken)
+    public async ValueTask<AddMemberResult> Handle(AddMember request, CancellationToken cancellationToken)
     {
         // if no policies or groups are specified, use the organization's default permissions
         if (request.PolicyIds.Count == 0 && request.GroupIds.Count == 0)
@@ -69,24 +77,17 @@ public class AddMemberHandler(
         await guard.EnsureAssignmentsAllowedAsync(request.OrganizationId, request.PolicyIds, request.GroupIds);
 
         var email = request.Email;
-
-        Guid userId;
+        string initialPassword = null;
 
         var user = await userService.FindOneAsync(x => x.Email == email);
-        // automatically register users if they do not exist
         if (user == null)
         {
-            var initialPwd = PasswordGenerator.New(email);
-            var registerResult =
-                await identityService.RegisterByEmailAsync(email, initialPwd, UserOrigin.Local, initialPwd);
-            userId = registerResult.User.Id;
-        }
-        else
-        {
-            userId = user.Id;
+            initialPassword = PasswordGenerator.New(email);
+            var result = await identityService.RegisterByEmailAsync(email, initialPassword, UserOrigin.Local);
+            user = result.User;
         }
 
-        // ensure user is in workspace
+        var userId = user.Id;
         await workspaceService.AddUserIfNotExistsAsync(request.WorkspaceId, userId);
 
         var organizationUser = new OrganizationUser(request.OrganizationId, userId, currentUser.Id);
@@ -108,6 +109,6 @@ public class AddMemberHandler(
             currentUser.Id
         );
         await publisher.Publish(notification, cancellationToken);
-        return true;
+        return new AddMemberResult { InitialPassword = initialPassword };
     }
 }

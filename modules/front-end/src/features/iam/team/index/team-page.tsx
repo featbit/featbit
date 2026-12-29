@@ -22,12 +22,12 @@ import {
 } from "@/features/layout/layout-context"
 import { cn } from "@/lib/utils"
 import { AddMemberSheet } from "./components/add-member-sheet"
+import { InitialPasswordDialog } from "./components/initial-password-dialog"
 import {
   RemoveMemberDialog,
   type RemoveTarget,
 } from "./components/remove-member-dialog"
 import {
-  CopyCell,
   EmailResourceCell,
   GroupsCell,
   RowActions,
@@ -64,6 +64,10 @@ export function TeamPage() {
     updateParams
   )
   const [addOpen, setAddOpen] = useState(false)
+  const [newAccount, setNewAccount] = useState<{
+    email: string
+    initialPassword: string
+  } | null>(null)
   const [removeTarget, setRemoveTarget] = useState<RemoveTarget>(null)
   const [isRemoving, setIsRemoving] = useState(false)
 
@@ -162,20 +166,6 @@ export function TeamPage() {
         id: "groups",
         header: t("iam.team.columns.groups"),
         cell: ({ row }) => <GroupsCell groups={row.original.groups ?? []} />,
-      },
-      {
-        accessorKey: "initialPassword",
-        header: t("iam.team.columns.initialPassword"),
-        cell: ({ row }) =>
-          row.original.initialPassword ? (
-            <CopyCell
-              value={row.original.initialPassword}
-              label={t("iam.team.copyPassword")}
-              onCopy={() => copyText(row.original.initialPassword!)}
-            />
-          ) : (
-            <span className="text-muted-foreground">******</span>
-          ),
       },
       {
         id: "actions",
@@ -283,14 +273,26 @@ export function TeamPage() {
           <AddMemberSheet
             open={addOpen}
             onOpenChange={setAddOpen}
-            onAdded={() => {
+            onAdded={(email, initialPassword) => {
               setAddOpen(false)
+              if (initialPassword) {
+                setNewAccount({ email, initialPassword })
+              } else {
+                toast.success(t("iam.team.operationSucceeded"))
+              }
               void queryClient.invalidateQueries({
                 queryKey: teamQueryKeys.memberLists(organizationId),
               })
             }}
           />
         ) : null}
+
+        {newAccount && (
+          <InitialPasswordDialog
+            {...newAccount}
+            onDone={() => setNewAccount(null)}
+          />
+        )}
 
         <RemoveMemberDialog
           target={removeTarget}
