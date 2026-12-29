@@ -1,5 +1,4 @@
 using Application.Services.ReleaseHealth;
-using Domain.Environments;
 using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
 
@@ -55,7 +54,6 @@ public class RuleChecker(
 
         foreach (var mapping in guards)
         {
-            var changed = new List<(GuardRule Rule, RuleResult Result)>();
             mapping.RuleResults = [];
             foreach (var rule in mapping.Rules)
             {
@@ -73,16 +71,15 @@ public class RuleChecker(
                 if (isBreached != isOpen && rule.HasLasted(result, points, due.ResumedAt))
                 {
                     isOpen = isBreached;
-                    changed.Add((rule, result));
                 }
 
                 result.HealthStatus = isOpen ? rule.Severity : RuleResult.Healthy;
             }
 
             // Saving fails if a newer query was already checked or the rules were edited. Then don't change any alert.
-            if (await mappings.TrySaveResultsAsync(mapping, latest.QueriedAt) && changed.Count > 0)
+            if (await mappings.TrySaveResultsAsync(mapping, latest.QueriedAt))
             {
-                await ChangeAlertsAsync(due, mapping, changed, openAlerts);
+                await ChangeAlertsAsync(due, mapping, openAlerts);
             }
         }
     }
@@ -101,25 +98,32 @@ public class RuleChecker(
                    x.EnvId == binding.EnvId && x.MetricId == binding.MetricId && x.CreatedAt > binding.CreatedAt);
     }
 
-    private async Task ChangeAlertsAsync(
-        DueMetric due,
-        FlagMetricMapping mapping,
-        List<(GuardRule Rule, RuleResult Result)> changed,
-        Dictionary<Guid, Alert> openAlerts)
+    private async Task ChangeAlertsAsync(DueMetric due, FlagMetricMapping mapping, Dictionary<Guid, Alert> openAlerts)
     {
-        var flag = await flags.FindOneAsync(x => x.Id == mapping.FlagId);
-        if (flag == null)
+        FeatureFlag flag = null;
+        foreach (var result in mapping.RuleResults)
         {
-            // The flag was deleted but its mapping still exists. Don't open or close alerts for it.
-            return;
-        }
+            // The status is null if the rule could not be checked. Then its alert stays as it is.
+            var alert = openAlerts.GetValueOrDefault(result.RuleId);
+            var shouldOpen = alert == null && result.HealthStatus is not (null or RuleResult.Healthy);
+            var shouldClose = alert != null && result.HealthStatus == RuleResult.Healthy;
+            if (!shouldOpen && !shouldClose)
+            {
+                continue;
+            }
 
-        foreach (var (rule, result) in changed)
-        {
-            if (openAlerts.TryGetValue(rule.Id, out var alert))
+            flag ??= await flags.FindOneAsync(x => x.Id == mapping.FlagId);
+            if (flag == null)
+            {
+                // The flag was deleted but its mapping still exists. Don't open or close alerts for it.
+                return;
+            }
+
+            var rule = mapping.Rules.First(x => x.Id == result.RuleId);
+            if (shouldClose)
             {
                 alert.RecoveredAt = result.CheckedAt;
-                alert.Recovery = Describe(alert, due, mapping, flag, rule, result);
+                alert.Recovery = WebhookAlertFactory.Create(alert, due, mapping, flag, rule, result);
                 if (!await alerts.TryRecoverAsync(alert))
                 {
                     continue;
@@ -128,7 +132,7 @@ public class RuleChecker(
             else
             {
                 alert = new Alert(mapping, rule.Id, result.CheckedAt);
-                alert.Trigger = Describe(alert, due, mapping, flag, rule, result);
+                alert.Trigger = WebhookAlertFactory.Create(alert, due, mapping, flag, rule, result);
 
                 // A unique index allows only one open alert per rule, so this fails if the rule already has one.
                 await alerts.AddOneAsync(alert);
@@ -137,31 +141,5 @@ public class RuleChecker(
             // Don't wait for the webhook to respond, so a slow webhook can't delay the other alerts.
             _ = webhookHandler.HandleAsync(alert.EnvId, alert.Recovery ?? alert.Trigger, rule.WebhookId);
         }
-    }
-
-    private static WebhookAlert Describe(
-        Alert alert, DueMetric due, FlagMetricMapping mapping, FeatureFlag flag, GuardRule rule, RuleResult result)
-    {
-        var (binding, metric, version, _) = due;
-
-        return new WebhookAlert(
-            alert.Id,
-            alert.TriggeredAt,
-            alert.RecoveredAt,
-            mapping.Id,
-            new IdNameKeyProps { Id = flag.Id, Name = flag.Name, Key = flag.Key },
-            new AlertMetric(
-                metric.Id, metric.Key, metric.Name, version.Id, version.Version, version.ResultSemantics,
-                metric.FractionDigits, version.ResultContract),
-            new AlertSourceBinding(binding.Id, binding.Revision, binding.MetricSourceId),
-            new AlertRule(
-                rule.Id, rule.Name, rule.Severity,
-                new AlertCondition(
-                    rule.Operator, rule.Threshold!.Value, rule.Reducer, rule.LookbackMinutes, rule.SustainMinutes,
-                    rule.RecoveryMinutes, rule.DataDelayMinutes)),
-            new AlertEvaluation(
-                result.CheckedAt, result.WindowStart!.Value, result.WindowEnd!.Value, result.PointCount!.Value,
-                result.WindowEnd.Value, result.Value!.Value, result.HealthStatus),
-            EvidenceUrl: null);
     }
 }

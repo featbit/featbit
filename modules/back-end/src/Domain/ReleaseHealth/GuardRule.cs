@@ -125,10 +125,8 @@ public class GuardRule
     /// Returns true if the result stayed the same long enough to open or close an alert. That is the sustain time if
     /// the rule is breached, or the recovery time if it is not. The time ends at the newest data point, so time without
     /// new data does not count. If there is a gap longer than the lookback, only the time after the gap counts.
+    /// Call <see cref="Check"/> first with the same points, and only use a result that has a value.
     /// </summary>
-    /// <param name="result">A result of <see cref="Check"/> for the same points. It must have a value.</param>
-    /// <param name="points">The points of the current binding, oldest first.</param>
-    /// <param name="resumedAt">When the metric was last resumed. Earlier data does not count.</param>
     public bool HasLasted(RuleResult result, List<MetricPoint> points, DateTime resumedAt)
     {
         var since = result.WindowEnd!.Value;

@@ -30,7 +30,6 @@ public class AlertService(AppDbContext dbContext) : EntityFrameworkCoreService<A
         }
 
         var totalCount = await queryable.CountAsync();
-
         var items = await queryable
             .OrderByDescending(x => x.TriggeredAt)
             .ThenBy(x => x.Id)

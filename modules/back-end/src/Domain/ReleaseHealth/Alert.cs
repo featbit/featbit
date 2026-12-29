@@ -7,13 +7,9 @@ namespace Domain.ReleaseHealth;
 public class Alert : Entity
 {
     public Guid EnvId { get; set; }
-
     public Guid FlagId { get; set; }
-
     public Guid MetricId { get; set; }
-
     public Guid RuleId { get; set; }
-
     public DateTime TriggeredAt { get; set; }
 
     /// <summary>

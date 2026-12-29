@@ -31,7 +31,6 @@ public class AlertService(MongoDbClient mongoDb) : MongoDbService<Alert>(mongoDb
         }
 
         var totalCount = await queryable.CountAsync();
-
         var items = await queryable
             .OrderByDescending(x => x.TriggeredAt)
             .ThenBy(x => x.Id)

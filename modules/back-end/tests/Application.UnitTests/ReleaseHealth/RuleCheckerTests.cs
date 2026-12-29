@@ -186,8 +186,7 @@ public class RuleCheckerTests
         Assert.Equal(alert.TriggeredAt, alert.Trigger.Evaluation.CheckedAt);
         Assert.Equal(3, alert.Trigger.Evaluation.Value);
         Assert.Equal(RuleSeverities.Critical, alert.Trigger.Evaluation.HealthStatus);
-        Assert.Equal(
-            [RuleSeverities.Critical, RuleResult.Healthy], mapping.RuleResults.Select(x => x.HealthStatus));
+        Assert.Equal([RuleSeverities.Critical, RuleResult.Healthy], mapping.RuleResults.Select(x => x.HealthStatus));
 
         // edit the rule while its alert is open: the recovery uses the new threshold and webhook
         rule.Threshold = 10;
@@ -254,8 +253,7 @@ public class RuleCheckerTests
             case "resumed again": _monitor.UpdatedAt = QueriedAt; break;
             case "deleted flag": _allFlags.Clear(); break;
             default:
-                _mappings.Setup(x => x.TrySaveResultsAsync(It.IsAny<FlagMetricMapping>(), QueriedAt))
-                    .ReturnsAsync(false);
+                _mappings.Setup(x => x.TrySaveResultsAsync(_allMappings[0], QueriedAt)).ReturnsAsync(false);
                 break;
         }
 
