@@ -34,16 +34,16 @@ public class MetricMappingValidatorTests
     [Fact]
     public void MissingRules_IsOnlyValidOnCreate()
     {
-        var update = new UpdateGuardRulesValidator().Validate(Update(null));
+        var update = new UpdateGuardRulesValidator().Validate(Update(null!));
 
-        Assert.True(new CreateMetricMappingValidator().Validate(Create(null)).IsValid);
+        Assert.True(new CreateMetricMappingValidator().Validate(Create(null!)).IsValid);
         Assert.Equal(ErrorCodes.Required("rules"), Assert.Single(update.Errors).ErrorCode);
     }
 
     [Fact]
     public void OneInvalidOrNullRule_HasInvalidError()
     {
-        foreach (var rules in new List<GuardRule>[] { [Rule(), Rule("info")], [Rule(), null] })
+        foreach (var rules in new List<GuardRule>[] { [Rule(), Rule("info")], [Rule(), null!] })
         {
             var create = new CreateMetricMappingValidator().Validate(Create(rules));
             var update = new UpdateGuardRulesValidator().Validate(Update(rules));
