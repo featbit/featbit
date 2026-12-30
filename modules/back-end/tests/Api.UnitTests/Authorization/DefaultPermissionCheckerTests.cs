@@ -378,4 +378,59 @@ public class DefaultPermissionCheckerTests
         targetResolver.Verify(x => x.ResolveSegmentAsync(It.IsAny<Guid>(), It.IsAny<Guid>()), Times.Never);
         perms.Verify(x => x.GetAsync(It.IsAny<HttpContext>()), Times.Never);
     }
+
+    [Fact]
+    public async Task IsGranted_ManageReleaseMetrics_OnlyInAllowedProject()
+    {
+        var (projectA, projectB) = (Guid.NewGuid(), Guid.NewGuid());
+        var (sut, targetResolver, perms) = BuildSut();
+        targetResolver.Setup(x => x.ResolveProjectAsync(projectA)).ReturnsAsync(new PermissionTarget("project/a", OrganizationId));
+        targetResolver.Setup(x => x.ResolveProjectAsync(projectB)).ReturnsAsync(new PermissionTarget("project/b", OrganizationId));
+        perms.Setup(x => x.GetAsync(It.IsAny<HttpContext>()))
+            .ReturnsAsync(AllowStatement(Permissions.ManageReleaseMetrics, "project/a"));
+
+        var req = new PermissionRequirement(Permissions.ManageReleaseMetrics);
+
+        // the metric's own id is also in the route
+        Assert.True(await sut.IsGrantedAsync(BuildHttpContext(("projectId", projectA), ("id", Guid.NewGuid())), req));
+        Assert.False(await sut.IsGrantedAsync(BuildHttpContext(("projectId", projectB), ("id", Guid.NewGuid())), req));
+    }
+
+    [Theory]
+    [InlineData(Permissions.ManageReleaseMetricSources, "id")]
+    [InlineData(Permissions.ManageReleaseMetricSources, "metricId")]
+    [InlineData(Permissions.ManageReleaseMetricMonitors, "metricId")]
+    public async Task IsGranted_ReleaseMetricEnvPermission_OnlyInAllowedEnv(string permission, string idRouteKey)
+    {
+        var (dev, prod) = (Guid.NewGuid(), Guid.NewGuid());
+        var (sut, targetResolver, perms) = BuildSut();
+        targetResolver.Setup(x => x.ResolveEnvironmentAsync(dev)).ReturnsAsync(new PermissionTarget("project/p:env/dev", OrganizationId));
+        targetResolver.Setup(x => x.ResolveEnvironmentAsync(prod)).ReturnsAsync(new PermissionTarget("project/p:env/prod", OrganizationId));
+        perms.Setup(x => x.GetAsync(It.IsAny<HttpContext>()))
+            .ReturnsAsync(AllowStatement(permission, "project/p:env/dev"));
+
+        var req = new PermissionRequirement(permission);
+
+        Assert.True(await sut.IsGrantedAsync(BuildHttpContext(("envId", dev), (idRouteKey, Guid.NewGuid())), req));
+        Assert.False(await sut.IsGrantedAsync(BuildHttpContext(("envId", prod), (idRouteKey, Guid.NewGuid())), req));
+    }
+
+    [Fact]
+    public async Task IsGranted_UpdateFlagReleaseMetrics_DenyBlocksOnlyThatFlag()
+    {
+        var envId = Guid.NewGuid();
+        var (sut, targetResolver, perms) = BuildSut();
+        targetResolver.Setup(x => x.ResolveFlagAsync(envId, It.IsAny<string>()))
+            .ReturnsAsync((Guid _, string key) => new PermissionTarget($"project/p:env/prod:flag/{key}", OrganizationId));
+        var deny = AllowStatement(Permissions.UpdateFlagReleaseMetrics, "project/p:env/prod:flag/checkout")[0];
+        deny.Effect = EffectType.Deny;
+        perms.Setup(x => x.GetAsync(It.IsAny<HttpContext>()))
+            .ReturnsAsync([.. AllowStatement(Permissions.UpdateFlagReleaseMetrics, "project/p:env/prod:flag/*"), deny]);
+
+        var req = new PermissionRequirement(Permissions.UpdateFlagReleaseMetrics);
+
+        // the mapping's own id is also in the route
+        Assert.True(await sut.IsGrantedAsync(BuildHttpContext(("envId", envId), ("key", "search"), ("id", Guid.NewGuid())), req));
+        Assert.False(await sut.IsGrantedAsync(BuildHttpContext(("envId", envId), ("key", "checkout"), ("id", Guid.NewGuid())), req));
+    }
 }
