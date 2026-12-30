@@ -1,5 +1,5 @@
 -- Draft/reference schema for release health metric sources, metrics, bindings, flag metric mappings, metric monitors,
--- metric snapshots and alerts.
+-- metric snapshots and alerts, and the new permissions of the built-in Administrator policy.
 -- Not loaded by deployment initialization or integration fixtures.
 -- Promote into a versioned infra script after the schema is finalized.
 
@@ -123,3 +123,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS ix_release_health_alerts_open
 
 CREATE INDEX IF NOT EXISTS ix_release_health_alerts_flag
     ON release_health_alerts (env_id, flag_id, triggered_at DESC);
+
+-- add release health permissions to the built-in 'Administrator' policy
+UPDATE policies
+SET statements = (
+    SELECT jsonb_agg(
+        CASE stmt ->> 'resourceType'
+            WHEN 'project' THEN
+                jsonb_set(stmt, '{actions}', stmt -> 'actions' || '["ManageReleaseMetrics"]'::jsonb)
+            WHEN 'env' THEN
+                jsonb_set(stmt, '{actions}', stmt -> 'actions' ||
+                    '["ManageReleaseMetricSources", "ManageReleaseMetricMonitors"]'::jsonb)
+            ELSE stmt
+        END
+        ORDER BY position
+    )
+    FROM jsonb_array_elements(statements) WITH ORDINALITY AS statement(stmt, position)
+)
+WHERE id = '3e961f0f-6fd4-4cf4-910f-52d356f8cc08'
+  AND NOT statements @> '[{"actions": ["ManageReleaseMetrics"]}]';

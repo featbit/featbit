@@ -32,6 +32,7 @@ public static class Permissions
     public const string CreateProject = nameof(CreateProject);
     public const string DeleteProject = nameof(DeleteProject);
     public const string UpdateProjectSettings = nameof(UpdateProjectSettings);
+    public const string ManageReleaseMetrics = nameof(ManageReleaseMetrics);
 
     // Environments
     public const string CanAccessEnv = nameof(CanAccessEnv);
@@ -42,6 +43,8 @@ public static class Permissions
     public const string CreateEnvSecret = nameof(CreateEnvSecret);
     public const string UpdateEnvSecret = nameof(UpdateEnvSecret);
     public const string ViewEnvSecret = nameof(ViewEnvSecret);
+    public const string ManageReleaseMetricSources = nameof(ManageReleaseMetricSources);
+    public const string ManageReleaseMetricMonitors = nameof(ManageReleaseMetricMonitors);
 
     // Flags
     public const string CreateFlag = nameof(CreateFlag);
@@ -59,6 +62,7 @@ public static class Permissions
     public const string UpdateFlagDefaultRule = nameof(UpdateFlagDefaultRule);
     public const string UpdateFlagIndividualTargeting = nameof(UpdateFlagIndividualTargeting);
     public const string UpdateFlagTargetingRules = nameof(UpdateFlagTargetingRules);
+    public const string UpdateFlagReleaseMetrics = nameof(UpdateFlagReleaseMetrics);
 
     // Segments
     public const string CreateSegment = nameof(CreateSegment);
@@ -101,6 +105,7 @@ public static class Permissions
         { CreateProject, ResourceTypes.Project },
         { DeleteProject, ResourceTypes.Project },
         { UpdateProjectSettings, ResourceTypes.Project },
+        { ManageReleaseMetrics, ResourceTypes.Project },
         { CreateEnv, ResourceTypes.Project },
 
         // Environments
@@ -111,6 +116,8 @@ public static class Permissions
         { CreateEnvSecret, ResourceTypes.Env },
         { UpdateEnvSecret, ResourceTypes.Env },
         { ViewEnvSecret, ResourceTypes.Env },
+        { ManageReleaseMetricSources, ResourceTypes.Env },
+        { ManageReleaseMetricMonitors, ResourceTypes.Env },
 
         // Flags
         { CreateFlag, ResourceTypes.FeatureFlag },
@@ -128,6 +135,7 @@ public static class Permissions
         { UpdateFlagDefaultRule, ResourceTypes.FeatureFlag },
         { UpdateFlagIndividualTargeting, ResourceTypes.FeatureFlag },
         { UpdateFlagTargetingRules, ResourceTypes.FeatureFlag },
+        { UpdateFlagReleaseMetrics, ResourceTypes.FeatureFlag },
 
         // Segments
         { CreateSegment, ResourceTypes.Segment },
