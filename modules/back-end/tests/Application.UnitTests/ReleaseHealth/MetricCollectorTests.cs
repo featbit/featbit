@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
+using Application.Services;
 using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
 
@@ -52,6 +53,9 @@ public class MetricCollectorTests
             .ReturnsAsync([_guard]);
         var monitors = new Mock<IMetricMonitorService>();
         monitors.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync([_monitor]);
+        monitors.Setup(x => x.AnyAsync(It.IsAny<Expression<Func<MetricMonitor, bool>>>())).ReturnsAsync(true);
+        var alerts = new Mock<IAlertService>();
+        alerts.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Alert, bool>>>())).ReturnsAsync([]);
         _metrics.Setup(x => x.FindManyAsync(It.IsAny<Expression<Func<Metric, bool>>>())).ReturnsAsync([_metric]);
         _bindingService.Setup(x => x.GetCurrentListAsync(It.IsAny<Guid[]>())).ReturnsAsync(_bindings);
         _bindingService.Setup(x => x.TryStartQueryAsync(It.IsAny<MetricSourceBinding>(), It.IsAny<DateTime>()))
@@ -69,7 +73,9 @@ public class MetricCollectorTests
         _collector = new MetricCollector(
             _mappings.Object, monitors.Object, _metrics.Object, _bindingService.Object, _sources.Object,
             _snapshots.Object, _protector.Object, [_tester.Object],
-            new RuleChecker(_mappings.Object, _snapshots.Object));
+            new RuleChecker(
+                _mappings.Object, _snapshots.Object, monitors.Object, _bindingService.Object, alerts.Object,
+                Mock.Of<IFeatureFlagService>(), Mock.Of<IWebhookHandler>()));
     }
 
     private static MetricResultContract Contract(double maximum) => new()
@@ -97,7 +103,7 @@ public class MetricCollectorTests
     {
         var version = _metric.GetCurrentVersion();
         var binding = Bind(version.Id);
-        await _collector.CollectAsync(new DueMetric(binding, version.ResultContract, resumedAt), CancellationToken.None);
+        await _collector.CollectAsync(new DueMetric(binding, _metric, version, resumedAt), CancellationToken.None);
         return binding;
     }
 
@@ -116,7 +122,8 @@ public class MetricCollectorTests
         var due = Assert.Single(await _collector.GetDueAsync(DateTime.UtcNow));
 
         Assert.Same(expected, due.Binding);
-        Assert.Same(second.ResultContract, due.ResultContract);
+        Assert.Same(_metric, due.Metric);
+        Assert.Same(second, due.Version);
     }
 
     [Fact]
@@ -205,7 +212,7 @@ public class MetricCollectorTests
         var result = Assert.Single(_guard.RuleResults);
         Assert.Equal(12.5, result.Value);
         Assert.True(result.IsBreached);
-        _mappings.Verify(x => x.SaveResultsAsync(_guard), Times.Once);
+        _mappings.Verify(x => x.TrySaveResultsAsync(_guard, _saved.QueriedAt), Times.Once);
     }
 
     private async Task VerifyFailedAsync(string reason)

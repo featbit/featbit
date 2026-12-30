@@ -15,8 +15,9 @@ public interface IFlagMetricMappingService : IService<FlagMetricMapping>
     Task<ICollection<(Guid EnvId, Guid MetricId)>> GetMetricsInUseAsync();
 
     /// <summary>
-    /// Saves the latest rule results, without changing any other field. Does nothing if the rules were saved after the
-    /// mapping was read.
+    /// Saves the latest result of each rule. Saves nothing and returns false if the rules were edited after the mapping
+    /// was read, or if results from the same query or a newer one are already saved. <paramref name="queriedAt"/> is
+    /// when the query started.
     /// </summary>
-    Task SaveResultsAsync(FlagMetricMapping mapping);
+    Task<bool> TrySaveResultsAsync(FlagMetricMapping mapping, DateTime queriedAt);
 }

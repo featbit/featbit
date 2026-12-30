@@ -108,10 +108,7 @@ public class GuardRule
             return new RuleResult(Id, CheckReasons.NoData);
         }
 
-        var values = points
-            .Where(x => x.Timestamp >= windowStart && x.Timestamp <= windowEnd)
-            .Select(x => x.Value)
-            .ToList();
+        var values = GetWindow(points, windowEnd);
         var value = Reduce(values);
 
         return new RuleResult(Id, null)
@@ -122,6 +119,39 @@ public class GuardRule
             WindowEnd = windowEnd,
             PointCount = values.Count
         };
+    }
+
+    /// <summary>
+    /// Returns true if the result stayed the same long enough to open or close an alert. That is the sustain time if
+    /// the rule is breached, or the recovery time if it is not. The time ends at the newest data point, so time without
+    /// new data does not count. If there is a gap longer than the lookback, only the time after the gap counts.
+    /// Call <see cref="Check"/> first with the same points, and only use a result that has a value.
+    /// </summary>
+    public bool HasLasted(RuleResult result, List<MetricPoint> points, DateTime resumedAt)
+    {
+        var since = result.WindowEnd!.Value;
+        var target = since.AddMinutes(result.IsBreached!.Value ? -SustainMinutes : -RecoveryMinutes);
+
+        foreach (var end in points.Select(x => x.Timestamp).Where(x => x < result.WindowEnd).Reverse())
+        {
+            if (since <= target ||
+                since > end.AddMinutes(LookbackMinutes) ||
+                end.AddMinutes(-LookbackMinutes) < resumedAt ||
+                IsBreachedBy(Reduce(GetWindow(points, end))) != result.IsBreached)
+            {
+                break;
+            }
+
+            since = end;
+        }
+
+        return since <= target;
+    }
+
+    private List<double> GetWindow(List<MetricPoint> points, DateTime end)
+    {
+        var start = end.AddMinutes(-LookbackMinutes);
+        return points.Where(x => x.Timestamp >= start && x.Timestamp <= end).Select(x => x.Value).ToList();
     }
 
     private double Reduce(List<double> values) => Reducer switch

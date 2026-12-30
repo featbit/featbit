@@ -35,15 +35,15 @@ public record AlertMetric(
 
 public record AlertSourceBinding(Guid Id, int Revision, Guid MetricSourceId);
 
-public record AlertRule(Guid Id, string Name, int Revision, string Severity, AlertCondition Condition);
+public record AlertRule(Guid Id, string Name, string Severity, AlertCondition Condition);
 
 public record AlertCondition(
     string Operator, double Threshold, string Reducer, int LookbackMinutes, int SustainMinutes, int RecoveryMinutes,
-    int EvaluationIntervalMinutes, int WarmupMinutes, int DataDelayMinutes);
+    int DataDelayMinutes);
 
 public record AlertEvaluation(
-    Guid Id, DateTime CheckedAt, DateTime WindowStart, DateTime WindowEnd, int PointCount, DateTime LatestPointAt,
-    double Value, string HealthStatus)
+    DateTime CheckedAt, DateTime WindowStart, DateTime WindowEnd, int PointCount, DateTime LatestPointAt, double Value,
+    string HealthStatus)
 {
     public string DataStatus => "ready";
 }

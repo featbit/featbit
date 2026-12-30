@@ -9,13 +9,14 @@ namespace Application.ReleaseHealth;
 /// A metric to collect in an environment, shared by every flag that uses it there.
 /// </summary>
 /// <param name="Binding">The current binding of the metric version the environment uses.</param>
-/// <param name="ResultContract">The contract of that version, which every value must fit.</param>
+/// <param name="Metric">The metric.</param>
+/// <param name="Version">The metric version the environment uses. Every value must fit its result contract.</param>
 /// <param name="ResumedAt">When the metric was last resumed. Earlier points are not kept.</param>
-public record DueMetric(MetricSourceBinding Binding, MetricResultContract ResultContract, DateTime ResumedAt);
+public record DueMetric(MetricSourceBinding Binding, Metric Metric, MetricVersion Version, DateTime ResumedAt);
 
 /// <summary>
-/// Finds the metrics to query, saves the result of each query as a <see cref="MetricSnapshot"/> and has the alert rules
-/// of the metric checked.
+/// Finds the metrics that are due and queries them. Saves the result of each query as a <see cref="MetricSnapshot"/>,
+/// then checks the alert rules that use the metric.
 /// </summary>
 public class MetricCollector(
     IFlagMetricMappingService mappings,
@@ -59,7 +60,7 @@ public class MetricCollector(
             var version = metric.GetVersionInUse(candidates.Keys);
             if (version != null && candidates[version.Id].IsDue(now))
             {
-                due.Add(new DueMetric(candidates[version.Id], version.ResultContract, monitor.UpdatedAt));
+                due.Add(new DueMetric(candidates[version.Id], metric, version, monitor.UpdatedAt));
             }
         }
 
@@ -94,7 +95,7 @@ public class MetricCollector(
             var points = result.Points
                 .Where(x => !double.IsNaN(x.Value) && x.Timestamp >= due.ResumedAt)
                 .ToList();
-            result = PreviewResult.Ok(points).CheckAgainst(due.ResultContract);
+            result = PreviewResult.Ok(points).CheckAgainst(due.Version.ResultContract);
         }
 
         var snapshot = new MetricSnapshot(binding.Id, now, result.Reason, result.Points);

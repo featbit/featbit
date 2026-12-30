@@ -5,6 +5,8 @@ namespace Domain.ReleaseHealth;
 /// </summary>
 public class RuleResult
 {
+    public const string Healthy = "healthy";
+
     public Guid RuleId { get; set; }
 
     public DateTime CheckedAt { get; set; }
@@ -25,6 +27,11 @@ public class RuleResult
     /// </summary>
     public bool? IsBreached { get; set; }
 
+    /// <summary>
+    /// "warning" or "critical" while the rule has an open alert, otherwise "healthy". Null if it could not be checked.
+    /// </summary>
+    public string HealthStatus { get; set; }
+
     public DateTime? WindowStart { get; set; }
 
     /// <summary>
@@ -41,7 +48,8 @@ public class RuleResult
     public RuleResult(Guid ruleId, string reason)
     {
         RuleId = ruleId;
-        CheckedAt = DateTime.UtcNow;
+        // MongoDB only stores milliseconds. Round down, so both webhooks of an alert show the same trigger time.
+        CheckedAt = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
         Reason = reason;
     }
 }
