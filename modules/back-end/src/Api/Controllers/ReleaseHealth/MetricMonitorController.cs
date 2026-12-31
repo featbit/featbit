@@ -1,7 +1,9 @@
 using Application.ReleaseHealth;
+using Domain.Policies;
 
 namespace Api.Controllers.ReleaseHealth;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/release-health/metrics/{metricId:guid}/monitor")]
 public class MetricMonitorController : ApiControllerBase
 {
@@ -30,6 +32,7 @@ public class MetricMonitorController : ApiControllerBase
     }
 
     [HttpPut("pause")]
+    [Authorize(Permissions.ManageReleaseMetricMonitors)]
     public async Task<ApiResponse<bool>> PauseAsync(Guid envId, Guid metricId)
     {
         var request = new PauseMetric { EnvId = envId, MetricId = metricId };
@@ -39,6 +42,7 @@ public class MetricMonitorController : ApiControllerBase
     }
 
     [HttpPut("resume")]
+    [Authorize(Permissions.ManageReleaseMetricMonitors)]
     public async Task<ApiResponse<bool>> ResumeAsync(Guid envId, Guid metricId)
     {
         var request = new ResumeMetric { EnvId = envId, MetricId = metricId };

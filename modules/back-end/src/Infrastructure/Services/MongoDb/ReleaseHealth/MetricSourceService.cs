@@ -1,3 +1,4 @@
+using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
 using MongoDB.Driver;
@@ -7,6 +8,13 @@ namespace Infrastructure.Services.MongoDb.ReleaseHealth;
 public class MetricSourceService(MongoDbClient mongoDb)
     : MongoDbService<MetricSource>(mongoDb), IMetricSourceService
 {
+    public async Task<MetricSource> GetAsync(Guid envId, Guid id)
+    {
+        var metricSource = await FindOneAsync(x => x.EnvId == envId && x.Id == id);
+
+        return metricSource ?? throw new EntityNotFoundException(nameof(MetricSource), id.ToString());
+    }
+
     public async Task<ICollection<MetricSource>> GetListAsync(Guid envId)
     {
         return await Collection

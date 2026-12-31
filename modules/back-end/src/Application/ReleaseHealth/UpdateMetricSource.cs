@@ -6,10 +6,12 @@ namespace Application.ReleaseHealth;
 
 public class UpdateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 {
+    public Guid EnvId { get; set; }
     public Guid Id { get; set; }
 
-    public UpdateMetricSource(Guid id, MetricSourcePayload payload)
+    public UpdateMetricSource(Guid envId, Guid id, MetricSourcePayload payload)
     {
+        EnvId = envId;
         Id = id;
 
         Name = payload.Name;
@@ -34,7 +36,7 @@ public class UpdateMetricSourceHandler(IMetricSourceService service, ICredential
         UpdateMetricSource request,
         CancellationToken cancellationToken)
     {
-        var metricSource = await service.GetAsync(request.Id);
+        var metricSource = await service.GetAsync(request.EnvId, request.Id);
         var credential = request.Credential == null
             ? null
             : protector.Protect(metricSource.EnvId, request.Credential);

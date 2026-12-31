@@ -23,7 +23,7 @@ public class MetricValidatorTests
     public void ValidRequest_IsValid()
     {
         var create = new CreateMetricValidator().Validate(Request());
-        var update = new UpdateMetricValidator().Validate(new UpdateMetric(Guid.NewGuid(), Request()));
+        var update = new UpdateMetricValidator().Validate(new UpdateMetric(Guid.NewGuid(), Guid.NewGuid(), Request()));
 
         Assert.True(create.IsValid);
         Assert.True(update.IsValid);

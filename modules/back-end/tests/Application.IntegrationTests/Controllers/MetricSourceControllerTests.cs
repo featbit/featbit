@@ -76,7 +76,7 @@ public class MetricSourceControllerTests
             }
         };
         var id = Guid.NewGuid();
-        service.Setup(x => x.GetAsync(id)).ReturnsAsync(new MetricSource(
+        service.Setup(x => x.GetAsync(TestWorkspace.Id, id)).ReturnsAsync(new MetricSource(
             TestWorkspace.Id, "Prometheus", MetricSourceProviderTypes.PrometheusCompatible, settings, credential));
 
         var response = await client.PostAsync($"{BasePath}/{id}/test", null);

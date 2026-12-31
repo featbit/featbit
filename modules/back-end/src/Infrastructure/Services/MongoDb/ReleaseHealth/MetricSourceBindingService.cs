@@ -5,16 +5,22 @@ using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
+using Environment = Domain.Environments.Environment;
 
 namespace Infrastructure.Services.MongoDb.ReleaseHealth;
 
 public class MetricSourceBindingService(MongoDbClient mongoDb)
     : MongoDbService<MetricSourceBinding>(mongoDb), IMetricSourceBindingService
 {
-    public async Task<Guid> GetCurrentMetricVersionIdAsync(Guid metricId)
+    public async Task<Guid> GetCurrentMetricVersionIdAsync(Guid envId, Guid metricId)
     {
+        var projectId = await MongoDb.QueryableOf<Environment>()
+            .Where(x => x.Id == envId)
+            .Select(x => x.ProjectId)
+            .FirstOrDefaultAsync();
+
         return await MongoDb.CollectionOf<Metric>()
-            .Find(x => x.Id == metricId)
+            .Find(x => x.Id == metricId && x.ProjectId == projectId)
             .Project(x => (Guid?)x.CurrentVersionId)
             .FirstOrDefaultAsync()
             ?? throw new EntityNotFoundException(nameof(Metric), metricId.ToString());

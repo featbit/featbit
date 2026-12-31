@@ -8,7 +8,10 @@ namespace Application.Services.ReleaseHealth;
 
 public interface IMetricSourceBindingService : IService<MetricSourceBinding>
 {
-    Task<Guid> GetCurrentMetricVersionIdAsync(Guid metricId);
+    /// <summary>
+    /// Returns the current version of a metric. The metric must belong to the project of the environment.
+    /// </summary>
+    Task<Guid> GetCurrentMetricVersionIdAsync(Guid envId, Guid metricId);
 
     Task<MetricSourceBinding?> GetCurrentAsync(Guid envId, Guid metricVersionId);
 

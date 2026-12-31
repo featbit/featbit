@@ -6,10 +6,12 @@ namespace Application.ReleaseHealth;
 
 public class UpdateMetric : MetricPayload, IRequest<MetricVm>
 {
+    public Guid ProjectId { get; set; }
     public Guid Id { get; set; }
 
-    public UpdateMetric(Guid id, MetricPayload payload)
+    public UpdateMetric(Guid projectId, Guid id, MetricPayload payload)
     {
+        ProjectId = projectId;
         Id = id;
 
         Name = payload.Name;
@@ -34,7 +36,7 @@ public class UpdateMetricHandler(IMetricService service, ICurrentUser currentUse
 {
     public async ValueTask<MetricVm> Handle(UpdateMetric request, CancellationToken cancellationToken)
     {
-        var metric = await service.GetAsync(request.Id);
+        var metric = await service.GetAsync(request.ProjectId, request.Id);
 
         metric.Update(
             request.Name,

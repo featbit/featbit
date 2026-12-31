@@ -1,12 +1,15 @@
 using Application.Bases.Models;
 using Application.ReleaseHealth;
+using Domain.Policies;
 
 namespace Api.Controllers.ReleaseHealth;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/release-health/metrics/{metricId:guid}/source-binding")]
 public class MetricSourceBindingController : ApiControllerBase
 {
     [HttpPut]
+    [Authorize(Permissions.ManageReleaseMetricSources)]
     public async Task<ApiResponse<SourceBindingVm>> UpsertAsync(
         Guid envId, Guid metricId, SourceBindingPayload payload)
     {
@@ -26,6 +29,7 @@ public class MetricSourceBindingController : ApiControllerBase
     }
 
     [HttpPost("preview")]
+    [Authorize(Permissions.ManageReleaseMetricSources)]
     public async Task<ApiResponse<PreviewResult>> PreviewAsync(
         Guid envId, Guid metricId, SourceBindingPayload payload)
     {

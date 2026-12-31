@@ -4,18 +4,22 @@ using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
 using Domain.ReleaseHealth;
 using Microsoft.EntityFrameworkCore;
+using Environment = Domain.Environments.Environment;
 
 namespace Infrastructure.Services.EntityFrameworkCore.ReleaseHealth;
 
 public class MetricSourceBindingService(AppDbContext dbContext)
     : EntityFrameworkCoreService<MetricSourceBinding>(dbContext), IMetricSourceBindingService
 {
-    public async Task<Guid> GetCurrentMetricVersionIdAsync(Guid metricId)
+    public async Task<Guid> GetCurrentMetricVersionIdAsync(Guid envId, Guid metricId)
     {
-        return await QueryableOf<Metric>()
-            .Where(x => x.Id == metricId)
-            .Select(x => (Guid?)x.CurrentVersionId)
-            .FirstOrDefaultAsync()
+        var query =
+            from metric in QueryableOf<Metric>()
+            join env in QueryableOf<Environment>() on metric.ProjectId equals env.ProjectId
+            where metric.Id == metricId && env.Id == envId
+            select (Guid?)metric.CurrentVersionId;
+
+        return await query.FirstOrDefaultAsync()
             ?? throw new EntityNotFoundException(nameof(Metric), metricId.ToString());
     }
 

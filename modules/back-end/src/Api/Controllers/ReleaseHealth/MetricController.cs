@@ -1,8 +1,10 @@
 using Application.Bases.Models;
 using Application.ReleaseHealth;
+using Domain.Policies;
 
 namespace Api.Controllers.ReleaseHealth;
 
+[Authorize(Permissions.CanAccessProject)]
 [Route("api/v{version:apiVersion}/projects/{projectId:guid}/release-health/metrics")]
 public class MetricController : ApiControllerBase
 {
@@ -20,10 +22,11 @@ public class MetricController : ApiControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ApiResponse<MetricVm>> GetAsync(Guid id)
+    public async Task<ApiResponse<MetricVm>> GetAsync(Guid projectId, Guid id)
     {
         var request = new GetMetric
         {
+            ProjectId = projectId,
             Id = id
         };
 
@@ -32,6 +35,7 @@ public class MetricController : ApiControllerBase
     }
 
     [HttpPost]
+    [Authorize(Permissions.ManageReleaseMetrics)]
     public async Task<ApiResponse<MetricVm>> CreateAsync(Guid projectId, CreateMetricPayload payload)
     {
         var request = new CreateMetric(projectId, payload);
@@ -41,19 +45,22 @@ public class MetricController : ApiControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ApiResponse<MetricVm>> UpdateAsync(Guid id, MetricPayload payload)
+    [Authorize(Permissions.ManageReleaseMetrics)]
+    public async Task<ApiResponse<MetricVm>> UpdateAsync(Guid projectId, Guid id, MetricPayload payload)
     {
-        var request = new UpdateMetric(id, payload);
+        var request = new UpdateMetric(projectId, id, payload);
 
         var metric = await Mediator.Send(request);
         return Ok(metric);
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid id)
+    [Authorize(Permissions.ManageReleaseMetrics)]
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid projectId, Guid id)
     {
         var request = new DeleteMetric
         {
+            ProjectId = projectId,
             Id = id
         };
 
