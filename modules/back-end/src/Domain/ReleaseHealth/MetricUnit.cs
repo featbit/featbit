@@ -10,7 +10,7 @@ public class MetricUnit
     public static readonly string[] RatePeriods = ["second", "minute", "hour"];
 
     /// <summary>
-    /// One of <see cref="MetricUnitKinds"/>.
+    /// "count", "percent", "ratio", "duration", "data" or "rate".
     /// </summary>
     public string Kind { get; set; }
 
@@ -25,7 +25,7 @@ public class MetricUnit
     public string Base { get; set; }
 
     /// <summary>
-    /// What a rate counts, e.g. "requests". Only for rate.
+    /// What a rate counts: "events", "requests", "errors", "operations", "items" or "bytes". Only for rate.
     /// </summary>
     public string Numerator { get; set; }
 

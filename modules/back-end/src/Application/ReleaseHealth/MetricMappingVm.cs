@@ -10,7 +10,7 @@ public class MetricMappingVm
     public Guid MetricId { get; set; }
 
     /// <summary>
-    /// The alert rules. Empty for a Trend mapping.
+    /// The alert rules. Empty if the flag only shows the metric.
     /// </summary>
     public List<GuardRule> Rules { get; set; }
 

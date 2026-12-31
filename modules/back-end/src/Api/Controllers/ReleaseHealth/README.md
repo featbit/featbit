@@ -33,7 +33,6 @@ returns 422 `CredentialKeyMissingOrInvalid` when the key is missing or malformed
 | Deleting a feature flag or a metric leaves the flag metric mappings that reference it, so a deleted flag still counts in a metric monitor's `flagCount` and its metrics are still collected | PR 15 |
 | Deleting a metric or an environment leaves its metric monitors, and its collected snapshots, which can still be read until they are 7 days old | PR 15 |
 | Deleting a feature flag, a metric or an environment does not delete its alerts | PR 15 |
-| `[OpenApi]` attributes, so access tokens can't call the endpoints and they are not in the public API docs | PR 13 |
 | Rotation of the credential encryption key. Changing the key makes stored credentials unreadable, so they have to be entered again | Before the module is served |
 | Prometheus endpoints can use `http`, so the connection test, the binding preview and metric collection can send a password or token unencrypted. Self-hosted deployments often use `http` on an internal network; requiring `https` on SaaS is still to be decided | Not scheduled |
 | The connection test, the binding preview and metric collection can reach private addresses on self-hosted deployments, where Prometheus often runs. SaaS allows public addresses only | By design |

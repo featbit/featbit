@@ -16,8 +16,8 @@ public class PreviewResult
     public bool Success { get; set; }
 
     /// <summary>
-    /// Why the preview failed, one of <see cref="ConnectionTestReasons"/> or <see cref="PreviewReasons"/>. Null when it
-    /// succeeded.
+    /// Why the preview failed: one of the reasons of a failed connection test, "QueryInvalid", "NotSingleSeries",
+    /// "NonNumericValue", "NonFiniteValue" or "ValueOutOfRange". Null when it succeeded.
     /// </summary>
     public string Reason { get; set; }
 

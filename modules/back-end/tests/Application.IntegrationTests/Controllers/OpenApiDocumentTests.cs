@@ -37,6 +37,27 @@ public class OpenApiDocumentTests
     }
 
     [Fact]
+    public async Task GetPublicDocument_ReleaseHealth_DescribesEveryApi()
+    {
+        var response = await _app.GetAsync("/openapi/OpenApi.json", authenticated: false);
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        using var document = await JsonDocument.ParseAsync(stream);
+
+        var apis = document.RootElement.GetProperty("paths").EnumerateObject()
+            .Where(path => path.Name.Contains("/release-health/"))
+            .SelectMany(path => path.Value.EnumerateObject())
+            .Select(api => api.Value)
+            .ToList();
+
+        Assert.Equal(25, apis.Count);
+        Assert.All(apis, api =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(api.GetProperty("summary").GetString()));
+            Assert.False(string.IsNullOrWhiteSpace(api.GetProperty("description").GetString()));
+        });
+    }
+
+    [Fact]
     public async Task GetApiReference_Anonymous_ReturnsScalarPage()
     {
         var response = await _app.GetAsync("/docs", authenticated: false);

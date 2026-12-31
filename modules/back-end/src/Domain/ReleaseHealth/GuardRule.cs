@@ -1,7 +1,7 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// An alert rule of a <see cref="FlagMetricMapping"/>, stored inside the mapping. Each rule is checked on its own and has
+/// An alert rule of a metric mapping, stored inside the mapping. Each rule is checked on its own and has
 /// its own alerts.
 /// </summary>
 public class GuardRule

@@ -1,9 +1,10 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// The metric source settings, stored as one JSON document. Each provider has its own settings class with its own
-/// fields; only the one matching the metric source's provider type is set. Add a property here for a new provider.
+/// The settings of a metric source. Set only the ones that match its provider type.
 /// </summary>
+// Stored as one JSON document. Each provider has its own settings class with its own fields. Add a property here for a
+// new provider.
 public class MetricSourceSettings
 {
     /// <summary>

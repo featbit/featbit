@@ -4,6 +4,9 @@ namespace Application.ReleaseHealth;
 
 public class AlertFilter : PagedRequest
 {
+    /// <summary>
+    /// Only return alerts of this release metric.
+    /// </summary>
     public Guid? MetricId { get; set; }
 
     /// <summary>

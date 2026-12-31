@@ -5,7 +5,9 @@ public class ConnectionTestResult
     public bool Success { get; set; }
 
     /// <summary>
-    /// Why the test failed, one of <see cref="ConnectionTestReasons"/>. Null when it succeeded.
+    /// Why the test failed: "CredentialMissing", "AuthenticationModeNotSupported", "EndpointNotAllowed",
+    /// "AuthenticationFailed", "AccessDenied", "Timeout", "Unreachable" or "UnexpectedResponse". Null when it
+    /// succeeded.
     /// </summary>
     public string Reason { get; set; }
 

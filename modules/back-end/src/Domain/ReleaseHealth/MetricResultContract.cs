@@ -40,12 +40,19 @@ public class MetricResultContract
     public string Cardinality { get; set; }
 
     /// <summary>
-    /// One of <see cref="MeasurementKinds"/>.
+    /// "gauge", "count", "ratio" or "rate".
     /// </summary>
     public string MeasurementKind { get; set; }
 
+    /// <summary>
+    /// The unit of the values. A count is in "count", a ratio in "percent" or "ratio", a rate in "rate", and a gauge in
+    /// any unit except "rate".
+    /// </summary>
     public MetricUnit Unit { get; set; }
 
+    /// <summary>
+    /// The lowest and highest valid value. Optional.
+    /// </summary>
     public MetricConstraints Constraints { get; set; }
 
     /// <summary>
