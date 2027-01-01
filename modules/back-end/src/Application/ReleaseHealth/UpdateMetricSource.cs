@@ -1,16 +1,22 @@
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
 
 public class UpdateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid EnvId { get; set; }
     public Guid Id { get; set; }
 
-    public UpdateMetricSource(Guid envId, Guid id, MetricSourcePayload payload)
+    public UpdateMetricSource(Guid workspaceId, Guid orgId, Guid envId, Guid id, MetricSourcePayload payload)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         EnvId = envId;
         Id = id;
 
@@ -29,7 +35,8 @@ public class UpdateMetricSourceValidator : AbstractValidator<UpdateMetricSource>
     }
 }
 
-public class UpdateMetricSourceHandler(IMetricSourceService service, ICredentialProtector protector)
+public class UpdateMetricSourceHandler(
+    IMetricSourceService service, ICredentialProtector protector, ICurrentUser currentUser, IPublisher publisher)
     : IRequestHandler<UpdateMetricSource, MetricSourceVm>
 {
     public async ValueTask<MetricSourceVm> Handle(
@@ -40,6 +47,9 @@ public class UpdateMetricSourceHandler(IMetricSourceService service, ICredential
         var credential = request.Credential == null
             ? null
             : protector.Protect(metricSource.EnvId, request.Credential);
+
+        var previousCredential = metricSource.Credential;
+        var change = new DataChange(new SourceAuditSnapshot(metricSource));
 
         var credentialChanged = metricSource.Update(
             request.Name,
@@ -62,6 +72,14 @@ public class UpdateMetricSourceHandler(IMetricSourceService service, ICredential
                 throw new ConflictException(nameof(MetricSource), metricSource.Id);
             }
         }
+
+        // A new endpoint or provider also counts as a credential change above, even without a credential to clear.
+        DateTime? credentialChangedAt = metricSource.Credential == previousCredential ? null : metricSource.UpdatedAt;
+        var current = new SourceAuditSnapshot(metricSource, credentialChangedAt);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.EnvId, AuditLogRefTypes.ReleaseMetricSource, Operations.Update,
+            current, change.To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return new MetricSourceVm(metricSource);
     }

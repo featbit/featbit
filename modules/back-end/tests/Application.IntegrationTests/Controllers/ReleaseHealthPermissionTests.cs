@@ -82,6 +82,34 @@ public class ReleaseHealthPermissionTests(ReleaseHealthPermissionTests.App app)
         }
     }
 
+    /// <summary>
+    /// The APIs that record their change in the audit logs.
+    /// </summary>
+    public static TheoryData<string, string> Changes => new()
+    {
+        { "POST", Metrics },
+        { "PUT", $"{Metrics}/{Id}" },
+        { "DELETE", $"{Metrics}/{Id}" },
+
+        { "POST", Sources },
+        { "PUT", $"{Sources}/{Id}" },
+        { "DELETE", $"{Sources}/{Id}" }
+    };
+
+    [Theory]
+    [MemberData(nameof(Changes))]
+    public async Task Change_PassesTheWorkspaceAndOrganizationToItsCommand(string method, string url)
+    {
+        // All tests of this class share the sender, so remove the commands of earlier requests.
+        app.Sender.Invocations.Clear();
+
+        Assert.Equal(HttpStatusCode.OK, await SendAsync(method, url, AllPermissions));
+
+        dynamic command = Assert.Single(app.Sender.Invocations).Arguments[0]!;
+        Assert.Equal(TestWorkspace.Id, (Guid)command.WorkspaceId);
+        Assert.Equal(TestWorkspace.OrganizationId, (Guid)command.OrgId);
+    }
+
     private async Task<HttpStatusCode> SendAsync(string method, string url, IEnumerable<string> permissions)
     {
         app.Statement.Actions = permissions.ToArray();
@@ -98,6 +126,8 @@ public class ReleaseHealthPermissionTests(ReleaseHealthPermissionTests.App app)
 
     public sealed class App : PermissionCheckTestApp
     {
+        public new Mock<ISender> Sender { get; } = new();
+
         public PolicyStatement Statement { get; } =
             new() { ResourceType = ResourceTypes.Env, Effect = EffectType.Allow, Actions = [], Resources = ["*"] };
 
@@ -120,7 +150,7 @@ public class ReleaseHealthPermissionTests(ReleaseHealthPermissionTests.App app)
                 services.Replace(ServiceDescriptor.Singleton(members.Object));
                 services.Replace(ServiceDescriptor.Scoped<IPermissionChecker, DefaultPermissionChecker>());
                 // an allowed request returns an empty result
-                services.Replace(ServiceDescriptor.Singleton(Mock.Of<ISender>()));
+                services.Replace(ServiceDescriptor.Singleton(Sender.Object));
             });
         }
     }

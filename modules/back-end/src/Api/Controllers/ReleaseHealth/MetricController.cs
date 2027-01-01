@@ -61,7 +61,7 @@ public class MetricController : ApiControllerBase
     [Authorize(Permissions.ManageReleaseMetrics)]
     public async Task<ApiResponse<MetricVm>> CreateAsync(Guid projectId, CreateMetricPayload payload)
     {
-        var request = new CreateMetric(projectId, payload);
+        var request = new CreateMetric(WorkspaceId, OrgId, projectId, payload);
 
         var metric = await Mediator.Send(request);
         return Ok(metric);
@@ -79,7 +79,7 @@ public class MetricController : ApiControllerBase
     [Authorize(Permissions.ManageReleaseMetrics)]
     public async Task<ApiResponse<MetricVm>> UpdateAsync(Guid projectId, Guid id, MetricPayload payload)
     {
-        var request = new UpdateMetric(projectId, id, payload);
+        var request = new UpdateMetric(WorkspaceId, OrgId, projectId, id, payload);
 
         var metric = await Mediator.Send(request);
         return Ok(metric);
@@ -99,6 +99,8 @@ public class MetricController : ApiControllerBase
     {
         var request = new DeleteMetric
         {
+            WorkspaceId = WorkspaceId,
+            OrgId = OrgId,
             ProjectId = projectId,
             Id = id
         };

@@ -62,7 +62,7 @@ public class MetricSourceController : ApiControllerBase
         Guid envId,
         MetricSourcePayload payload)
     {
-        var request = new CreateMetricSource(envId, payload);
+        var request = new CreateMetricSource(WorkspaceId, OrgId, envId, payload);
 
         var metricSource = await Mediator.Send(request);
         return Ok(metricSource);
@@ -80,7 +80,7 @@ public class MetricSourceController : ApiControllerBase
     [Authorize(Permissions.ManageReleaseMetricSources)]
     public async Task<ApiResponse<MetricSourceVm>> UpdateAsync(Guid envId, Guid id, MetricSourcePayload payload)
     {
-        var request = new UpdateMetricSource(envId, id, payload);
+        var request = new UpdateMetricSource(WorkspaceId, OrgId, envId, id, payload);
 
         var metricSource = await Mediator.Send(request);
         return Ok(metricSource);
@@ -122,6 +122,8 @@ public class MetricSourceController : ApiControllerBase
     {
         var request = new DeleteMetricSource
         {
+            WorkspaceId = WorkspaceId,
+            OrgId = OrgId,
             EnvId = envId,
             Id = id
         };

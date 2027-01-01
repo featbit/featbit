@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Application.Services;
 using Application.Services.ReleaseHealth;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -18,6 +20,7 @@ public class MetricSourceControllerTests
 {
     private static readonly string BasePath = $"/api/v1/envs/{TestWorkspace.Id}/release-health/metric-sources";
     private readonly TestApp _app;
+    private readonly Mock<IAuditLogService> _auditLogs = new();
 
     public MetricSourceControllerTests(TestApp app)
     {
@@ -56,6 +59,10 @@ public class MetricSourceControllerTests
             !c.Credential.Contains("S3cr3t-Value") &&
             DecryptPassword(factory, c) == "S3cr3t-Value")), Times.Once);
         Assert.DoesNotContain("S3cr3t-Value", await response.Content.ReadAsStringAsync());
+        _auditLogs.Verify(x => x.AddOneAsync(It.Is<AuditLog>(log =>
+            log.CreatorId == TestUser.Id &&
+            log.Keyword == "Production Prometheus" &&
+            !log.DataChange.Current.Contains("S3cr3t-Value"))), Times.Once);
     }
 
     [Fact]
@@ -90,7 +97,11 @@ public class MetricSourceControllerTests
         _app.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ReleaseHealth:CredentialKey", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
-            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Scoped(_ => service)));
+            builder.ConfigureTestServices(services =>
+            {
+                services.Replace(ServiceDescriptor.Scoped(_ => service));
+                services.Replace(ServiceDescriptor.Scoped(_ => _auditLogs.Object));
+            });
         });
 
     private static string DecryptPassword(

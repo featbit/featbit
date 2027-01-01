@@ -1,14 +1,20 @@
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
 
 public class CreateMetricSource : MetricSourcePayload, IRequest<MetricSourceVm>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid EnvId { get; set; }
 
-    public CreateMetricSource(Guid envId, MetricSourcePayload payload)
+    public CreateMetricSource(Guid workspaceId, Guid orgId, Guid envId, MetricSourcePayload payload)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         EnvId = envId;
 
         Name = payload.Name;
@@ -31,7 +37,8 @@ public class CreateMetricSourceValidator : AbstractValidator<CreateMetricSource>
     }
 }
 
-public class CreateMetricSourceHandler(IMetricSourceService service, ICredentialProtector protector)
+public class CreateMetricSourceHandler(
+    IMetricSourceService service, ICredentialProtector protector, ICurrentUser currentUser, IPublisher publisher)
     : IRequestHandler<CreateMetricSource, MetricSourceVm>
 {
     public async ValueTask<MetricSourceVm> Handle(
@@ -44,6 +51,12 @@ public class CreateMetricSourceHandler(IMetricSourceService service, ICredential
 
         var metricSource = request.AsMetricSource(credential);
         await service.AddOneAsync(metricSource);
+
+        var current = new SourceAuditSnapshot(metricSource);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.EnvId, AuditLogRefTypes.ReleaseMetricSource, Operations.Create,
+            current, new DataChange(null).To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return new MetricSourceVm(metricSource);
     }

@@ -4,11 +4,14 @@ using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
 using Application.Users;
 using Domain.ReleaseHealth;
+using Mediator;
 
 namespace Application.UnitTests.ReleaseHealth;
 
 public class MetricHandlerTests
 {
+    private static readonly Guid WorkspaceId = Guid.NewGuid();
+    private static readonly Guid OrgId = Guid.NewGuid();
     private static readonly ICurrentUser CurrentUser = Mock.Of<ICurrentUser>(x => x.Id == Guid.NewGuid());
 
     private static MetricResultContract Contract() => new()
@@ -43,10 +46,11 @@ public class MetricHandlerTests
         var service = new Mock<IMetricService>();
         service.Setup(x => x.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Metric, bool>>>()))
             .ReturnsAsync(true);
-        var handler = new CreateMetricHandler(service.Object, CurrentUser);
+        var handler = new CreateMetricHandler(service.Object, CurrentUser, Mock.Of<IPublisher>());
+        var request = new CreateMetric(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
 
         var ex = await Assert.ThrowsAsync<BusinessException>(async () =>
-            await handler.Handle(new CreateMetric(Guid.NewGuid(), Payload()), CancellationToken.None));
+            await handler.Handle(request, CancellationToken.None));
 
         Assert.Equal(ErrorCodes.KeyHasBeenUsed, ex.Message);
         service.Verify(x => x.AddOneAsync(It.IsAny<Metric>()), Times.Never);
@@ -56,11 +60,12 @@ public class MetricHandlerTests
     public async Task Update_WithTheSameResult_KeepsTheVersion()
     {
         var (metric, service) = Stored();
-        var handler = new UpdateMetricHandler(service.Object, CurrentUser);
+        var handler = new UpdateMetricHandler(service.Object, CurrentUser, Mock.Of<IPublisher>());
         var payload = Payload();
         payload.Name = "Renamed";
+        var request = new UpdateMetric(WorkspaceId, OrgId, metric.ProjectId, metric.Id, payload);
 
-        var vm = await handler.Handle(new UpdateMetric(metric.ProjectId, metric.Id, payload), CancellationToken.None);
+        var vm = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal("Renamed", vm.Name);
         Assert.Equal(1, vm.CurrentVersion.Version);
@@ -72,10 +77,11 @@ public class MetricHandlerTests
     public async Task Update_WithANewResult_AddsTheNextVersion()
     {
         var (metric, service) = Stored();
-        var handler = new UpdateMetricHandler(service.Object, CurrentUser);
+        var handler = new UpdateMetricHandler(service.Object, CurrentUser, Mock.Of<IPublisher>());
+        var payload = Payload("Error percentage in 1 minute");
+        var request = new UpdateMetric(WorkspaceId, OrgId, metric.ProjectId, metric.Id, payload);
 
-        var vm = await handler.Handle(
-            new UpdateMetric(metric.ProjectId, metric.Id, Payload("Error percentage in 1 minute")), CancellationToken.None);
+        var vm = await handler.Handle(request, CancellationToken.None);
 
         Assert.Equal(2, vm.CurrentVersion.Version);
         Assert.Equal(2, vm.Versions.Count);

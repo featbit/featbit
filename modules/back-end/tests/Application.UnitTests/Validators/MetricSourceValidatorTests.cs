@@ -6,6 +6,9 @@ namespace Application.UnitTests.Validators;
 
 public class MetricSourceValidatorTests
 {
+    private static readonly Guid WorkspaceId = Guid.NewGuid();
+    private static readonly Guid OrgId = Guid.NewGuid();
+
     private static MetricSourcePayload Payload() => new()
     {
         Name = "Production Prometheus",
@@ -23,7 +26,9 @@ public class MetricSourceValidatorTests
     [Fact]
     public void Create_ValidPayload_IsValid()
     {
-        var result = new CreateMetricSourceValidator().Validate(new CreateMetricSource(Guid.NewGuid(), Payload()));
+        var request = new CreateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
+
+        var result = new CreateMetricSourceValidator().Validate(request);
 
         Assert.True(result.IsValid);
     }
@@ -31,7 +36,9 @@ public class MetricSourceValidatorTests
     [Fact]
     public void Update_ValidPayload_IsValid()
     {
-        var result = new UpdateMetricSourceValidator().Validate(new UpdateMetricSource(Guid.NewGuid(), Guid.NewGuid(), Payload()));
+        var request = new UpdateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Guid.NewGuid(), Payload());
+
+        var result = new UpdateMetricSourceValidator().Validate(request);
 
         Assert.True(result.IsValid);
     }
@@ -39,7 +46,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void EmptyName_HasRequiredError()
     {
-        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        var request = new CreateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
         request.Name = "";
 
         var result = new CreateMetricSourceValidator().Validate(request);
@@ -50,7 +57,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void UnknownProviderType_HasInvalidError()
     {
-        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        var request = new CreateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
         request.ProviderType = "datadog";
 
         var result = new CreateMetricSourceValidator().Validate(request);
@@ -61,7 +68,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void MissingSettings_HasRequiredError()
     {
-        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        var request = new CreateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
         request.Settings = null;
 
         var result = new CreateMetricSourceValidator().Validate(request);
@@ -72,7 +79,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void SettingsAndCredentialOfAnotherProvider_HaveInvalidErrors()
     {
-        var request = new CreateMetricSource(Guid.NewGuid(), Payload());
+        var request = new CreateMetricSource(WorkspaceId, OrgId, Guid.NewGuid(), Payload());
         request.ProviderType = MetricSourceProviderTypes.AzureMonitor;
         request.Credential = new MetricSourceCredential { Prometheus = new PrometheusCredential { Token = "token-1" } };
 
