@@ -1,6 +1,8 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
@@ -20,11 +22,15 @@ public class CreateMetricMappingPayload
 
 public class CreateMetricMapping : CreateMetricMappingPayload, IRequest<MetricMappingVm>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid EnvId { get; set; }
     public string Key { get; set; }
 
-    public CreateMetricMapping(Guid envId, string key, CreateMetricMappingPayload payload)
+    public CreateMetricMapping(Guid workspaceId, Guid orgId, Guid envId, string key, CreateMetricMappingPayload payload)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         EnvId = envId;
         Key = key;
         MetricId = payload.MetricId;
@@ -50,7 +56,9 @@ public class CreateMetricMappingHandler(
     IEnvironmentService environments,
     IMetricService metrics,
     IWebhookService webhooks,
-    IFlagMetricMappingService mappings) : IRequestHandler<CreateMetricMapping, MetricMappingVm>
+    IFlagMetricMappingService mappings,
+    ICurrentUser currentUser,
+    IPublisher publisher) : IRequestHandler<CreateMetricMapping, MetricMappingVm>
 {
     public async ValueTask<MetricMappingVm> Handle(CreateMetricMapping request, CancellationToken cancellationToken)
     {
@@ -73,6 +81,12 @@ public class CreateMetricMappingHandler(
 
         var mapping = new FlagMetricMapping(flag.EnvId, flag.Id, metric.Id, request.Rules);
         await mappings.AddOneAsync(mapping);
+
+        var current = await mappings.GetAuditSnapshotAsync(mapping, flag);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.EnvId, AuditLogRefTypes.FlagReleaseMetric, Operations.Create,
+            current, new DataChange(null).To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return new MetricMappingVm(mapping);
     }

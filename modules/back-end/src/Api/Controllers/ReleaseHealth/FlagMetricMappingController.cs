@@ -54,7 +54,7 @@ public class FlagMetricMappingController : ApiControllerBase
     public async Task<ApiResponse<MetricMappingVm>> CreateAsync(
         Guid envId, string key, CreateMetricMappingPayload payload)
     {
-        var request = new CreateMetricMapping(envId, key, payload);
+        var request = new CreateMetricMapping(WorkspaceId, OrgId, envId, key, payload);
         var mapping = await Mediator.Send(request);
 
         return Ok(mapping);
@@ -72,7 +72,7 @@ public class FlagMetricMappingController : ApiControllerBase
     public async Task<ApiResponse<MetricMappingVm>> UpdateRulesAsync(
         Guid envId, string key, Guid id, UpdateGuardRulesPayload payload)
     {
-        var request = new UpdateGuardRules(envId, key, id, payload);
+        var request = new UpdateGuardRules(WorkspaceId, OrgId, envId, key, id, payload);
         var mapping = await Mediator.Send(request);
 
         return Ok(mapping);
@@ -89,7 +89,10 @@ public class FlagMetricMappingController : ApiControllerBase
     [Authorize(Permissions.UpdateFlagReleaseMetrics)]
     public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, string key, Guid id)
     {
-        var request = new DeleteMetricMapping { EnvId = envId, Key = key, Id = id };
+        var request = new DeleteMetricMapping
+        {
+            WorkspaceId = WorkspaceId, OrgId = OrgId, EnvId = envId, Key = key, Id = id
+        };
         var success = await Mediator.Send(request);
 
         return Ok(success);

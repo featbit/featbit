@@ -1,5 +1,7 @@
 using Application.Services.ReleaseHealth;
+using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
+using Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Services.EntityFrameworkCore.ReleaseHealth;
@@ -38,5 +40,14 @@ public class FlagMetricMappingService(AppDbContext dbContext)
             );
 
         return updated > 0;
+    }
+
+    public async Task<MappingAuditSnapshot> GetAuditSnapshotAsync(FlagMetricMapping mapping, FeatureFlag flag)
+    {
+        var metric = await QueryableOf<Metric>().FirstOrDefaultAsync(x => x.Id == mapping.MetricId);
+        var webhookIds = mapping.Rules.Select(x => x.WebhookId).ToArray();
+        var webhooks = await QueryableOf<Webhook>().Where(x => webhookIds.Contains(x.Id)).ToListAsync();
+
+        return new MappingAuditSnapshot(mapping, flag, metric, webhooks);
     }
 }

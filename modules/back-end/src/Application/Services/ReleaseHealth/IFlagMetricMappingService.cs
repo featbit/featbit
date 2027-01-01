@@ -1,3 +1,4 @@
+using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
 
 namespace Application.Services.ReleaseHealth;
@@ -20,4 +21,9 @@ public interface IFlagMetricMappingService : IService<FlagMetricMapping>
     /// when the query started.
     /// </summary>
     Task<bool> TrySaveResultsAsync(FlagMetricMapping mapping, DateTime queriedAt);
+
+    /// <summary>
+    /// Returns what an audit log keeps of a mapping. Its metric and webhooks may no longer exist.
+    /// </summary>
+    Task<MappingAuditSnapshot> GetAuditSnapshotAsync(FlagMetricMapping mapping, FeatureFlag flag);
 }

@@ -4,7 +4,9 @@ using Application.Bases.Exceptions;
 using Application.Bases.Models;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
+using Application.Users;
 using Domain.ReleaseHealth;
+using Mediator;
 
 namespace Application.UnitTests.ReleaseHealth;
 
@@ -13,6 +15,8 @@ public class SourceBindingHandlerTests
     private readonly Mock<IMetricSourceService> _sources = new();
     private readonly Mock<IMetricSourceBindingService> _bindings = new();
     private readonly Mock<IMetricMonitorService> _monitors = new();
+    private readonly Guid _workspaceId = Guid.NewGuid();
+    private readonly Guid _orgId = Guid.NewGuid();
     private readonly Guid _metricId = Guid.NewGuid();
     private readonly Guid _metricVersionId = Guid.NewGuid();
     private readonly Guid _envId = Guid.NewGuid();
@@ -35,11 +39,17 @@ public class SourceBindingHandlerTests
         };
         _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId)).ReturnsAsync(_metricVersionId);
         _bindings.Setup(x => x.GetCurrentAsync(_envId, _metricVersionId)).ReturnsAsync(_current);
-        _handler = new UpsertSourceBindingHandler(_sources.Object, _bindings.Object, _monitors.Object);
+        _handler = new UpsertSourceBindingHandler(
+            Mock.Of<IMetricService>(),
+            _sources.Object,
+            _bindings.Object,
+            _monitors.Object,
+            Mock.Of<ICurrentUser>(),
+            Mock.Of<IPublisher>());
     }
 
     private UpsertSourceBinding Request(string kql = "requests | count") =>
-        new(_envId, _metricId, new SourceBindingPayload
+        new(_workspaceId, _orgId, _envId, _metricId, new SourceBindingPayload
         {
             MetricSourceId = _source.Id,
             QueryConfiguration = new QueryConfiguration

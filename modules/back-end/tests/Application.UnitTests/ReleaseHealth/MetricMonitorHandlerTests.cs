@@ -2,7 +2,9 @@ using System.Linq.Expressions;
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
+using Application.Users;
 using Domain.ReleaseHealth;
+using Mediator;
 
 namespace Application.UnitTests.ReleaseHealth;
 
@@ -37,11 +39,11 @@ public class MetricMonitorHandlerTests
             .Handle(new GetMetricMonitor { EnvId = _envId, MetricId = _metric.Id }, CancellationToken.None);
 
     private ValueTask<bool> PauseAsync() =>
-        new PauseMetricHandler(_monitors.Object)
+        new PauseMetricHandler(_metrics.Object, _monitors.Object, Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>())
             .Handle(new PauseMetric { EnvId = _envId, MetricId = _metric.Id }, CancellationToken.None);
 
     private ValueTask<bool> ResumeAsync() =>
-        new ResumeMetricHandler(_monitors.Object)
+        new ResumeMetricHandler(_metrics.Object, _monitors.Object, Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>())
             .Handle(new ResumeMetric { EnvId = _envId, MetricId = _metric.Id }, CancellationToken.None);
 
     [Fact]

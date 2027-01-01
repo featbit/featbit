@@ -7,6 +7,8 @@ public class Operations
     public const string Archive = nameof(Archive);
     public const string Restore = nameof(Restore);
     public const string Remove = nameof(Remove);
+    public const string Pause = nameof(Pause);
+    public const string Resume = nameof(Resume);
     public const string ApproveFlagChangeRequest = nameof(ApproveFlagChangeRequest);
     public const string DeclineFlagChangeRequest = nameof(DeclineFlagChangeRequest);
     public const string ApplyFlagChangeRequest = nameof(ApplyFlagChangeRequest);
@@ -39,6 +41,8 @@ public class Operations
         Archive,
         Restore,
         Remove,
+        Pause,
+        Resume,
         ApproveFlagChangeRequest,
         DeclineFlagChangeRequest,
         ApplyFlagChangeRequest,

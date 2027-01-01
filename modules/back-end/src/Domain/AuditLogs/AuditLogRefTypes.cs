@@ -16,9 +16,16 @@ public class AuditLogRefTypes
 
     public const string ReleaseMetricSource = nameof(ReleaseMetricSource);
 
+    public const string ReleaseMetricBinding = nameof(ReleaseMetricBinding);
+
+    public const string ReleaseMetricMonitor = nameof(ReleaseMetricMonitor);
+
+    public const string FlagReleaseMetric = nameof(FlagReleaseMetric);
+
     public static readonly string[] All =
     [
-        FeatureFlag, Segment, Member, Group, Policy, ReleaseMetric, ReleaseMetricSource
+        FeatureFlag, Segment, Member, Group, Policy, ReleaseMetric, ReleaseMetricSource, ReleaseMetricBinding,
+        ReleaseMetricMonitor, FlagReleaseMetric
     ];
 
     public static bool IsDefined(string type) => All.Contains(type);

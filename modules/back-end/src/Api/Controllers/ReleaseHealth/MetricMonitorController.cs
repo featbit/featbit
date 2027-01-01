@@ -58,7 +58,7 @@ public class MetricMonitorController : ApiControllerBase
     [Authorize(Permissions.ManageReleaseMetricMonitors)]
     public async Task<ApiResponse<bool>> PauseAsync(Guid envId, Guid metricId)
     {
-        var request = new PauseMetric { EnvId = envId, MetricId = metricId };
+        var request = new PauseMetric { WorkspaceId = WorkspaceId, OrgId = OrgId, EnvId = envId, MetricId = metricId };
         var success = await Mediator.Send(request);
 
         return Ok(success);
@@ -76,7 +76,7 @@ public class MetricMonitorController : ApiControllerBase
     [Authorize(Permissions.ManageReleaseMetricMonitors)]
     public async Task<ApiResponse<bool>> ResumeAsync(Guid envId, Guid metricId)
     {
-        var request = new ResumeMetric { EnvId = envId, MetricId = metricId };
+        var request = new ResumeMetric { WorkspaceId = WorkspaceId, OrgId = OrgId, EnvId = envId, MetricId = metricId };
         var success = await Mediator.Send(request);
 
         return Ok(success);
