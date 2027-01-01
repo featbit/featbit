@@ -31,7 +31,7 @@ public class MetricSourceValidatorTests
     [Fact]
     public void Update_ValidPayload_IsValid()
     {
-        var result = new UpdateMetricSourceValidator().Validate(new UpdateMetricSource(Guid.NewGuid(), Payload()));
+        var result = new UpdateMetricSourceValidator().Validate(new UpdateMetricSource(Guid.NewGuid(), Guid.NewGuid(), Payload()));
 
         Assert.True(result.IsValid);
     }

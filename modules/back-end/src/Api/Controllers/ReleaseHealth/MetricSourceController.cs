@@ -1,7 +1,9 @@
 using Application.ReleaseHealth;
+using Domain.Policies;
 
 namespace Api.Controllers.ReleaseHealth;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/release-health/metric-sources")]
 public class MetricSourceController : ApiControllerBase
 {
@@ -18,10 +20,11 @@ public class MetricSourceController : ApiControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ApiResponse<MetricSourceVm>> GetAsync(Guid id)
+    public async Task<ApiResponse<MetricSourceVm>> GetAsync(Guid envId, Guid id)
     {
         var request = new GetMetricSource
         {
+            EnvId = envId,
             Id = id
         };
 
@@ -30,6 +33,7 @@ public class MetricSourceController : ApiControllerBase
     }
 
     [HttpPost]
+    [Authorize(Permissions.ManageReleaseMetricSources)]
     public async Task<ApiResponse<MetricSourceVm>> CreateAsync(
         Guid envId,
         MetricSourcePayload payload)
@@ -41,19 +45,22 @@ public class MetricSourceController : ApiControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ApiResponse<MetricSourceVm>> UpdateAsync(Guid id, MetricSourcePayload payload)
+    [Authorize(Permissions.ManageReleaseMetricSources)]
+    public async Task<ApiResponse<MetricSourceVm>> UpdateAsync(Guid envId, Guid id, MetricSourcePayload payload)
     {
-        var request = new UpdateMetricSource(id, payload);
+        var request = new UpdateMetricSource(envId, id, payload);
 
         var metricSource = await Mediator.Send(request);
         return Ok(metricSource);
     }
 
     [HttpPost("{id:guid}/test")]
-    public async Task<ApiResponse<ConnectionTestResult>> TestAsync(Guid id)
+    [Authorize(Permissions.ManageReleaseMetricSources)]
+    public async Task<ApiResponse<ConnectionTestResult>> TestAsync(Guid envId, Guid id)
     {
         var request = new TestMetricSource
         {
+            EnvId = envId,
             Id = id
         };
 
@@ -62,10 +69,12 @@ public class MetricSourceController : ApiControllerBase
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ApiResponse<bool>> DeleteAsync(Guid id)
+    [Authorize(Permissions.ManageReleaseMetricSources)]
+    public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, Guid id)
     {
         var request = new DeleteMetricSource
         {
+            EnvId = envId,
             Id = id
         };
 

@@ -1,7 +1,9 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
+using Application.Services;
 using Application.Services.ReleaseHealth;
+using Domain.Environments;
 using Domain.ReleaseHealth;
 
 namespace Application.UnitTests.ReleaseHealth;
@@ -11,6 +13,8 @@ public class PreviewHandlerTests
     private readonly Guid _envId = Guid.NewGuid();
     private readonly Metric _metric;
     private readonly MetricSource _source;
+    private readonly Mock<IMetricService> _metrics = new();
+    private readonly Mock<IMetricSourceService> _sources = new();
     private readonly Mock<IConnectionTester> _tester = new();
     private readonly PreviewSourceBindingHandler _handler;
 
@@ -26,19 +30,20 @@ public class PreviewHandlerTests
         {
             Id = Guid.NewGuid()
         };
-        var metrics = new Mock<IMetricService>();
-        metrics.Setup(x => x.GetAsync(_metric.Id)).ReturnsAsync(_metric);
+        var environments = new Mock<IEnvironmentService>();
+        environments.Setup(x => x.GetResourceDescriptorAsync(_envId))
+            .ReturnsAsync(new ResourceDescriptor { Project = new IdNameKeyProps { Id = _metric.ProjectId } });
+        _metrics.Setup(x => x.GetAsync(_metric.ProjectId, _metric.Id)).ReturnsAsync(_metric);
 
         _source = new MetricSource(_envId, "Logs", MetricSourceProviderTypes.AzureMonitor, null, null)
         {
             Id = Guid.NewGuid()
         };
-        var sources = new Mock<IMetricSourceService>();
-        sources.Setup(x => x.GetAsync(_source.Id)).ReturnsAsync(_source);
+        _sources.Setup(x => x.GetAsync(_envId, _source.Id)).ReturnsAsync(_source);
 
         _tester.Setup(x => x.ProviderType).Returns(MetricSourceProviderTypes.AzureMonitor);
         _handler = new PreviewSourceBindingHandler(
-            metrics.Object, sources.Object, Mock.Of<ICredentialProtector>(), [_tester.Object]);
+            environments.Object, _metrics.Object, _sources.Object, Mock.Of<ICredentialProtector>(), [_tester.Object]);
     }
 
     private PreviewSourceBinding Request() =>
@@ -114,7 +119,18 @@ public class PreviewHandlerTests
     [Fact]
     public async Task SourceInAnotherEnvironment_IsNotFound()
     {
-        _source.EnvId = Guid.NewGuid();
+        _sources.Setup(x => x.GetAsync(_envId, _source.Id))
+            .ThrowsAsync(new EntityNotFoundException(nameof(MetricSource), _source.Id.ToString()));
+
+        await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
+            await _handler.Handle(Request(), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task MetricInAnotherProject_IsNotFound()
+    {
+        _metrics.Setup(x => x.GetAsync(_metric.ProjectId, _metric.Id))
+            .ThrowsAsync(new EntityNotFoundException(nameof(Metric), _metric.Id.ToString()));
 
         await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
             await _handler.Handle(Request(), CancellationToken.None));

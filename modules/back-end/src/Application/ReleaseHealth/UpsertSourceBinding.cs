@@ -34,12 +34,8 @@ public class UpsertSourceBindingHandler(
 {
     public async ValueTask<SourceBindingVm> Handle(UpsertSourceBinding request, CancellationToken cancellationToken)
     {
-        var metricVersionId = await bindings.GetCurrentMetricVersionIdAsync(request.MetricId);
-        var source = await sources.GetAsync(request.MetricSourceId);
-        if (source.EnvId != request.EnvId)
-        {
-            throw new EntityNotFoundException(nameof(MetricSource), request.MetricSourceId.ToString());
-        }
+        var metricVersionId = await bindings.GetCurrentMetricVersionIdAsync(request.EnvId, request.MetricId);
+        var source = await sources.GetAsync(request.EnvId, request.MetricSourceId);
 
         var config = request.QueryConfiguration;
         if (!config.MatchesProvider(source.ProviderType))

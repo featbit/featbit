@@ -1,7 +1,6 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
-using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
 
@@ -28,6 +27,7 @@ public class PreviewSourceBindingValidator : AbstractValidator<PreviewSourceBind
 }
 
 public class PreviewSourceBindingHandler(
+    IEnvironmentService environments,
     IMetricService metrics,
     IMetricSourceService sources,
     ICredentialProtector protector,
@@ -35,12 +35,9 @@ public class PreviewSourceBindingHandler(
 {
     public async ValueTask<PreviewResult> Handle(PreviewSourceBinding request, CancellationToken cancellationToken)
     {
-        var metric = await metrics.GetAsync(request.MetricId);
-        var source = await sources.GetAsync(request.MetricSourceId);
-        if (source.EnvId != request.EnvId)
-        {
-            throw new EntityNotFoundException(nameof(MetricSource), request.MetricSourceId.ToString());
-        }
+        var env = await environments.GetResourceDescriptorAsync(request.EnvId);
+        var metric = await metrics.GetAsync(env.Project.Id, request.MetricId);
+        var source = await sources.GetAsync(request.EnvId, request.MetricSourceId);
 
         var config = request.QueryConfiguration;
         if (!config.MatchesProvider(source.ProviderType))

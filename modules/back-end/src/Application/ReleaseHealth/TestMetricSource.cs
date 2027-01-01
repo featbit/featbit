@@ -4,6 +4,7 @@ namespace Application.ReleaseHealth;
 
 public class TestMetricSource : IRequest<ConnectionTestResult>
 {
+    public Guid EnvId { get; set; }
     public Guid Id { get; set; }
 }
 
@@ -16,7 +17,7 @@ public class TestMetricSourceHandler(
         TestMetricSource request,
         CancellationToken cancellationToken)
     {
-        var metricSource = await service.GetAsync(request.Id);
+        var metricSource = await service.GetAsync(request.EnvId, request.Id);
         var credential = metricSource.Credential == null
             ? null
             : protector.Unprotect(metricSource.EnvId, metricSource.Credential);

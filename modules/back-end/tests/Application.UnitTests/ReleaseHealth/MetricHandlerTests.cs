@@ -32,7 +32,7 @@ public class MetricHandlerTests
             Guid.NewGuid()
         );
         var service = new Mock<IMetricService>();
-        service.Setup(x => x.GetAsync(metric.Id)).ReturnsAsync(metric);
+        service.Setup(x => x.GetAsync(metric.ProjectId, metric.Id)).ReturnsAsync(metric);
 
         return (metric, service);
     }
@@ -60,7 +60,7 @@ public class MetricHandlerTests
         var payload = Payload();
         payload.Name = "Renamed";
 
-        var vm = await handler.Handle(new UpdateMetric(metric.Id, payload), CancellationToken.None);
+        var vm = await handler.Handle(new UpdateMetric(metric.ProjectId, metric.Id, payload), CancellationToken.None);
 
         Assert.Equal("Renamed", vm.Name);
         Assert.Equal(1, vm.CurrentVersion.Version);
@@ -75,7 +75,7 @@ public class MetricHandlerTests
         var handler = new UpdateMetricHandler(service.Object, CurrentUser);
 
         var vm = await handler.Handle(
-            new UpdateMetric(metric.Id, Payload("Error percentage in 1 minute")), CancellationToken.None);
+            new UpdateMetric(metric.ProjectId, metric.Id, Payload("Error percentage in 1 minute")), CancellationToken.None);
 
         Assert.Equal(2, vm.CurrentVersion.Version);
         Assert.Equal(2, vm.Versions.Count);

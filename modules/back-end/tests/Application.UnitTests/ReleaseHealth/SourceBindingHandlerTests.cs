@@ -10,6 +10,7 @@ namespace Application.UnitTests.ReleaseHealth;
 
 public class SourceBindingHandlerTests
 {
+    private readonly Mock<IMetricSourceService> _sources = new();
     private readonly Mock<IMetricSourceBindingService> _bindings = new();
     private readonly Mock<IMetricMonitorService> _monitors = new();
     private readonly Guid _metricId = Guid.NewGuid();
@@ -25,17 +26,16 @@ public class SourceBindingHandlerTests
         {
             Id = Guid.NewGuid()
         };
-        var sources = new Mock<IMetricSourceService>();
-        sources.Setup(x => x.GetAsync(_source.Id)).ReturnsAsync(_source);
+        _sources.Setup(x => x.GetAsync(_envId, _source.Id)).ReturnsAsync(_source);
 
         _current = new MetricSourceBinding(
             _envId, _metricId, _metricVersionId, _source.Id, Request().QueryConfiguration, revision: 3)
         {
             Id = Guid.NewGuid()
         };
-        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_metricId)).ReturnsAsync(_metricVersionId);
+        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId)).ReturnsAsync(_metricVersionId);
         _bindings.Setup(x => x.GetCurrentAsync(_envId, _metricVersionId)).ReturnsAsync(_current);
-        _handler = new UpsertSourceBindingHandler(sources.Object, _bindings.Object, _monitors.Object);
+        _handler = new UpsertSourceBindingHandler(_sources.Object, _bindings.Object, _monitors.Object);
     }
 
     private UpsertSourceBinding Request(string kql = "requests | count") =>
@@ -56,7 +56,7 @@ public class SourceBindingHandlerTests
         Assert.Equal(_current.Id, result.Id);
         Assert.Equal(3, result.Revision);
         Assert.True(result.IsCurrent);
-        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_metricId), Times.Once);
+        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId), Times.Once);
         _bindings.Verify(x => x.GetCurrentAsync(_envId, _metricVersionId), Times.Once);
         _bindings.VerifyNoOtherCalls();
     }
@@ -79,7 +79,7 @@ public class SourceBindingHandlerTests
     public async Task NewMetricVersion_SavesTheSameConfigurationAsANewBinding()
     {
         var newMetricVersionId = Guid.NewGuid();
-        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_metricId)).ReturnsAsync(newMetricVersionId);
+        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId)).ReturnsAsync(newMetricVersionId);
 
         var result = await _handler.Handle(Request(), CancellationToken.None);
 
@@ -113,30 +113,31 @@ public class SourceBindingHandlerTests
             await _handler.Handle(Request(), CancellationToken.None));
 
         Assert.Equal(ErrorCodes.QueryProviderMismatch, ex.Message);
-        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_metricId), Times.Once);
+        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId), Times.Once);
         _bindings.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task MissingMetric_PropagatesNotFound()
     {
-        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_metricId))
+        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId))
             .ThrowsAsync(new EntityNotFoundException(nameof(Metric), _metricId.ToString()));
 
         await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
             await _handler.Handle(Request(), CancellationToken.None));
-        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_metricId), Times.Once);
+        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId), Times.Once);
         _bindings.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task SourceInAnotherEnvironment_IsNotFound()
     {
-        _source.EnvId = Guid.NewGuid();
+        _sources.Setup(x => x.GetAsync(_envId, _source.Id))
+            .ThrowsAsync(new EntityNotFoundException(nameof(MetricSource), _source.Id.ToString()));
 
         await Assert.ThrowsAsync<EntityNotFoundException>(async () =>
             await _handler.Handle(Request(), CancellationToken.None));
-        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_metricId), Times.Once);
+        _bindings.Verify(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId), Times.Once);
         _bindings.VerifyNoOtherCalls();
     }
 
@@ -144,7 +145,7 @@ public class SourceBindingHandlerTests
     public async Task Get_NewVersionWithoutBinding_ReturnsNull()
     {
         var newMetricVersionId = Guid.NewGuid();
-        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_metricId)).ReturnsAsync(newMetricVersionId);
+        _bindings.Setup(x => x.GetCurrentMetricVersionIdAsync(_envId, _metricId)).ReturnsAsync(newMetricVersionId);
         var handler = new GetSourceBindingHandler(_bindings.Object);
         var request = new GetSourceBinding { EnvId = _envId, MetricId = _metricId };
 

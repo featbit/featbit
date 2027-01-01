@@ -4,6 +4,8 @@ namespace Application.Services.ReleaseHealth;
 
 public interface IMetricSourceService : IService<MetricSource>
 {
+    Task<MetricSource> GetAsync(Guid envId, Guid id);
+
     /// <summary>
     /// Returns the metric sources of an environment, ordered by name.
     /// </summary>

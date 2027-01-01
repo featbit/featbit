@@ -13,7 +13,7 @@ public class GetSourceBindingHandler(IMetricSourceBindingService bindings)
 {
     public async ValueTask<SourceBindingVm> Handle(GetSourceBinding request, CancellationToken cancellationToken)
     {
-        var metricVersionId = await bindings.GetCurrentMetricVersionIdAsync(request.MetricId);
+        var metricVersionId = await bindings.GetCurrentMetricVersionIdAsync(request.EnvId, request.MetricId);
 
         var binding = await bindings.GetCurrentAsync(request.EnvId, metricVersionId);
         return binding == null ? null : new SourceBindingVm(binding, isCurrent: true);

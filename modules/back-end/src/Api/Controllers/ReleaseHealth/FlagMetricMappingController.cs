@@ -1,7 +1,9 @@
 using Application.ReleaseHealth;
+using Domain.Policies;
 
 namespace Api.Controllers.ReleaseHealth;
 
+[Authorize(Permissions.CanAccessEnv)]
 [Route("api/v{version:apiVersion}/envs/{envId:guid}/release-health/feature-flags/{key}/metric-mappings")]
 public class FlagMetricMappingController : ApiControllerBase
 {
@@ -24,6 +26,7 @@ public class FlagMetricMappingController : ApiControllerBase
     }
 
     [HttpPost]
+    [Authorize(Permissions.UpdateFlagReleaseMetrics)]
     public async Task<ApiResponse<MetricMappingVm>> CreateAsync(
         Guid envId, string key, CreateMetricMappingPayload payload)
     {
@@ -34,6 +37,7 @@ public class FlagMetricMappingController : ApiControllerBase
     }
 
     [HttpPut("{id:guid}/rules")]
+    [Authorize(Permissions.UpdateFlagReleaseMetrics)]
     public async Task<ApiResponse<MetricMappingVm>> UpdateRulesAsync(
         Guid envId, string key, Guid id, UpdateGuardRulesPayload payload)
     {
@@ -44,6 +48,7 @@ public class FlagMetricMappingController : ApiControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Permissions.UpdateFlagReleaseMetrics)]
     public async Task<ApiResponse<bool>> DeleteAsync(Guid envId, string key, Guid id)
     {
         var request = new DeleteMetricMapping { EnvId = envId, Key = key, Id = id };
