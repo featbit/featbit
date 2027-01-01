@@ -7,7 +7,7 @@ namespace Domain.ReleaseHealth;
 public class MetricVersion
 {
     /// <summary>
-    /// Made here rather than by persistence, because a version isn't a row of its own. Source bindings refer to it.
+    /// The ID that source bindings refer to.
     /// </summary>
     public Guid Id { get; set; }
 
@@ -33,6 +33,7 @@ public class MetricVersion
         MetricResultContract resultContract,
         Guid creatorId)
     {
+        // made here rather than by persistence, because a version isn't a row of its own
         Id = Guid.NewGuid();
         Version = version;
         ResultSemantics = resultSemantics;

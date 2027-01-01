@@ -1,7 +1,7 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// An alert of a <see cref="GuardRule"/>. A rule can have only one open alert at a time. If the rule or its mapping is
+/// An alert that a rule opened. A rule can have only one open alert at a time. If the rule or its mapping is
 /// removed while the alert is open, the alert is kept and stays open.
 /// </summary>
 public class Alert : Entity

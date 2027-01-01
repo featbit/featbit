@@ -13,6 +13,9 @@ public class SourceBindingVm
     public DateTime CreatedAt { get; set; }
     public int Revision { get; set; }
     public bool IsCurrent { get; set; }
+    /// <summary>
+    /// The status of the latest query: "not-queried", "querying", "succeeded" or "failed".
+    /// </summary>
     public string QueryStatus { get; set; }
     public DateTime? LastQueriedAt { get; set; }
 

@@ -1,7 +1,7 @@
 namespace Domain.ReleaseHealth;
 
 /// <summary>
-/// The latest check of a <see cref="GuardRule"/>. When the rule could not be checked, only the reason is set.
+/// The latest check of an alert rule. When the rule could not be checked, only the reason is set.
 /// </summary>
 public class RuleResult
 {
@@ -12,8 +12,8 @@ public class RuleResult
     public DateTime CheckedAt { get; set; }
 
     /// <summary>
-    /// Why the rule could not be checked: one of <see cref="CheckReasons"/>, or the failure reason of the latest query.
-    /// Null when it was checked.
+    /// Why the rule could not be checked: "ThresholdOutOfRange", "Collecting", "NoData", or the failure reason of the
+    /// latest query. Null when it was checked.
     /// </summary>
     public string Reason { get; set; }
 

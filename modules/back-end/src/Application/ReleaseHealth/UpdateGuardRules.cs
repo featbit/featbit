@@ -9,7 +9,7 @@ public class UpdateGuardRulesPayload
 {
     /// <summary>
     /// Every alert rule of the mapping. It replaces the saved rules: a rule that is left out is removed, and an empty
-    /// list makes the mapping a Trend mapping.
+    /// list removes them all.
     /// </summary>
     public List<GuardRule> Rules { get; set; }
 }

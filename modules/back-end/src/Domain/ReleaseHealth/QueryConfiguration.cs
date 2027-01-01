@@ -5,8 +5,19 @@ namespace Domain.ReleaseHealth;
 /// </summary>
 public class QueryConfiguration
 {
+    /// <summary>
+    /// The query of a Prometheus-compatible metric source.
+    /// </summary>
     public PrometheusQuery Prometheus { get; set; }
+
+    /// <summary>
+    /// The query of an Azure Monitor metric source.
+    /// </summary>
     public AzureMonitorQuery AzureMonitor { get; set; }
+
+    /// <summary>
+    /// How often the metric source is queried: "1m" or "5m".
+    /// </summary>
     public string SyncInterval { get; set; }
 
     public bool HasValidQuery()
