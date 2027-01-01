@@ -22,11 +22,14 @@ public class AuditLogRefTypes
 
     public const string FlagReleaseMetric = nameof(FlagReleaseMetric);
 
-    public static readonly string[] All =
+    // Release metrics belong to the project of the environment.
+    public static readonly string[] EnvironmentTypes =
     [
-        FeatureFlag, Segment, Member, Group, Policy, ReleaseMetric, ReleaseMetricSource, ReleaseMetricBinding,
-        ReleaseMetricMonitor, FlagReleaseMetric
+        FeatureFlag, Segment, ReleaseMetric, ReleaseMetricSource, ReleaseMetricBinding, ReleaseMetricMonitor,
+        FlagReleaseMetric
     ];
+
+    public static readonly string[] All = [..EnvironmentTypes, Member, Group, Policy];
 
     public static bool IsDefined(string type) => All.Contains(type);
 }

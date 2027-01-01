@@ -76,14 +76,16 @@ public class MediationTests
         var (scope, auditLogs) = CreateScope();
         using var _ = scope;
         auditLogs
-            .Setup(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>()))
+            .Setup(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>(), It.IsAny<Guid?>()))
             .ReturnsAsync(new PagedResult<AuditLog>(0, []));
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
         var logs = await sender.Send(QueryRequest(AuditLogScopes.Organization), CancellationToken.None);
 
         Assert.Empty(logs.Items);
-        auditLogs.Verify(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>()), Times.Once);
+        auditLogs.Verify(
+            x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>(), It.IsAny<Guid?>()),
+            Times.Once);
     }
 
     [Fact]
@@ -97,7 +99,9 @@ public class MediationTests
             async () => await sender.Send(QueryRequest("NotAScope"), CancellationToken.None));
 
         Assert.Contains(ex.Errors, e => e.PropertyName == "Filter.Scope");
-        auditLogs.Verify(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>()), Times.Never);
+        auditLogs.Verify(
+            x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>(), It.IsAny<Guid?>()),
+            Times.Never);
     }
 
     [Fact]
@@ -107,7 +111,7 @@ public class MediationTests
         using var _ = scope;
         var thrown = new InvalidOperationException("store unavailable");
         auditLogs
-            .Setup(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>()))
+            .Setup(x => x.GetListAsync(It.IsAny<Guid>(), It.IsAny<AuditLogQueryFilter>(), It.IsAny<Guid?>()))
             .ThrowsAsync(thrown);
         var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 

@@ -59,19 +59,19 @@ public class QueryAuditLogsHandler(
 {
     public async ValueTask<PagedResult<AuditLogVm>> Handle(QueryAuditLogs request, CancellationToken cancellationToken)
     {
-        await accessGuard.EnsureQueryAllowedAsync(request);
+        var projectId = await accessGuard.EnsureQueryAllowedAsync(request);
 
         if (request.Filter.RefTypes.Length == 0)
         {
             request.Filter.RefTypes = request.Filter.Scope switch
             {
-                AuditLogScopes.Environment => [AuditLogRefTypes.FeatureFlag, AuditLogRefTypes.Segment],
+                AuditLogScopes.Environment => AuditLogRefTypes.EnvironmentTypes,
                 AuditLogScopes.Organization => [AuditLogRefTypes.Member, AuditLogRefTypes.Group, AuditLogRefTypes.Policy],
                 _ => []
             };
         }
 
-        var result = await auditLogService.GetListAsync(request.WorkspaceId, request.Filter);
+        var result = await auditLogService.GetListAsync(request.WorkspaceId, request.Filter, projectId);
         var logVms = result.Select(log => new AuditLogVm(log));
 
         var creators = await userService.GetListAsync(logVms.Items.Select(x => x.CreatorId));

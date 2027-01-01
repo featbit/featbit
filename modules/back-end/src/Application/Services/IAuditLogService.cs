@@ -10,7 +10,10 @@ public interface IAuditLogService : IService<AuditLog>
 {
     public Task<PagedResult<AuditLog>> GetListAsync(Guid workspaceId, Guid envId, AuditLogFilter filter);
 
-    Task<PagedResult<AuditLog>> GetListAsync(Guid workspaceId, AuditLogQueryFilter filter);
+    /// <summary>
+    /// For an environment, also returns the release metric logs of <paramref name="projectId"/>. Null leaves them out.
+    /// </summary>
+    Task<PagedResult<AuditLog>> GetListAsync(Guid workspaceId, AuditLogQueryFilter filter, Guid? projectId);
 
     Task<LastChange?> GetLastChangeAsync(Guid workspaceId, Guid envId, string refType, string refId);
 
