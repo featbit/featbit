@@ -38,7 +38,7 @@ public class ExperimentLayerMcpTools(
             {
                 Status = status,
                 Key = key,
-                PageIndex = pageIndex,
+                PageIndex = Math.Max(pageIndex - 1, 0),
                 PageSize = pageSize
             }
         });
