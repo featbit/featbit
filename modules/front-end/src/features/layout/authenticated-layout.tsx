@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Loader2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom"
+import { AppErrorBoundary } from "@/components/app-error-boundary"
 import { getStoredUserProfile, signOut } from "@/features/auth/auth-api"
 import {
   authContextQueryKeys,
@@ -386,9 +387,11 @@ export function AuthenticatedLayout() {
                 </p>
               </div>
             ) : (
-              <Suspense fallback={<div className="min-h-32" />}>
-                <Outlet />
-              </Suspense>
+              <AppErrorBoundary>
+                <Suspense fallback={<div className="min-h-32" />}>
+                  <Outlet />
+                </Suspense>
+              </AppErrorBoundary>
             )}
           </main>
         </div>
