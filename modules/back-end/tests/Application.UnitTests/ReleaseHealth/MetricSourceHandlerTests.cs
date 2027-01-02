@@ -1,12 +1,16 @@
 using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
 using Application.Services.ReleaseHealth;
+using Application.Users;
 using Domain.ReleaseHealth;
+using Mediator;
 
 namespace Application.UnitTests.ReleaseHealth;
 
 public class MetricSourceHandlerTests
 {
+    private static readonly Guid WorkspaceId = Guid.NewGuid();
+    private static readonly Guid OrgId = Guid.NewGuid();
     private static readonly Guid EnvId = Guid.NewGuid();
 
     private static MetricSource NewMetricSource() => new(
@@ -24,11 +28,12 @@ public class MetricSourceHandlerTests
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(EnvId, metricSource.Id)).ReturnsAsync(metricSource);
         var protector = new Mock<ICredentialProtector>();
-        var handler = new UpdateMetricSourceHandler(service.Object, protector.Object);
+        var handler = new UpdateMetricSourceHandler(
+            service.Object, protector.Object, Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>());
         var settings = new MetricSourceSettings { AzureMonitor = new AzureMonitorSettings { WorkspaceId = "ws-1" } };
         var credential = new MetricSourceCredential { AzureMonitor = new AzureMonitorCredential { ClientSecret = "secret-1" } };
         protector.Setup(x => x.Protect(EnvId, credential)).Returns("encrypted-1");
-        var request = new UpdateMetricSource(EnvId, metricSource.Id, new MetricSourcePayload
+        var request = new UpdateMetricSource(WorkspaceId, OrgId, EnvId, metricSource.Id, new MetricSourcePayload
         {
             Name = "Azure",
             ProviderType = MetricSourceProviderTypes.AzureMonitor,
@@ -55,8 +60,9 @@ public class MetricSourceHandlerTests
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(EnvId, metricSource.Id)).ReturnsAsync(metricSource);
         service.Setup(x => x.UpdateKeepingCredentialAsync(metricSource)).ReturnsAsync(saved);
-        var handler = new UpdateMetricSourceHandler(service.Object, Mock.Of<ICredentialProtector>());
-        var request = new UpdateMetricSource(EnvId, metricSource.Id, new MetricSourcePayload
+        var handler = new UpdateMetricSourceHandler(
+            service.Object, Mock.Of<ICredentialProtector>(), Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>());
+        var request = new UpdateMetricSource(WorkspaceId, OrgId, EnvId, metricSource.Id, new MetricSourcePayload
         {
             Name = "Renamed",
             ProviderType = MetricSourceProviderTypes.PrometheusCompatible,
@@ -77,7 +83,7 @@ public class MetricSourceHandlerTests
         var metricSource = NewMetricSource();
         var service = new Mock<IMetricSourceService>();
         service.Setup(x => x.GetAsync(EnvId, metricSource.Id)).ReturnsAsync(metricSource);
-        var handler = new DeleteMetricSourceHandler(service.Object);
+        var handler = new DeleteMetricSourceHandler(service.Object, Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>());
 
         var success = await handler.Handle(
             new DeleteMetricSource { EnvId = EnvId, Id = metricSource.Id },

@@ -6,7 +6,10 @@ namespace Application.UnitTests.Validators;
 
 public class MetricValidatorTests
 {
-    private static CreateMetric Request() => new(Guid.NewGuid(), new CreateMetricPayload
+    private static readonly Guid WorkspaceId = Guid.NewGuid();
+    private static readonly Guid OrgId = Guid.NewGuid();
+
+    private static CreateMetric Request() => new(WorkspaceId, OrgId, Guid.NewGuid(), new CreateMetricPayload
     {
         Key = "checkout_error_rate",
         Name = "Checkout error rate",
@@ -22,8 +25,10 @@ public class MetricValidatorTests
     [Fact]
     public void ValidRequest_IsValid()
     {
+        var updateRequest = new UpdateMetric(WorkspaceId, OrgId, Guid.NewGuid(), Guid.NewGuid(), Request());
+
         var create = new CreateMetricValidator().Validate(Request());
-        var update = new UpdateMetricValidator().Validate(new UpdateMetric(Guid.NewGuid(), Guid.NewGuid(), Request()));
+        var update = new UpdateMetricValidator().Validate(updateRequest);
 
         Assert.True(create.IsValid);
         Assert.True(update.IsValid);

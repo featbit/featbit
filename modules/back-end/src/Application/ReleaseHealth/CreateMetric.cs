@@ -3,6 +3,7 @@ using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
 using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
@@ -18,10 +19,14 @@ public class CreateMetricPayload : MetricPayload
 
 public class CreateMetric : CreateMetricPayload, IRequest<MetricVm>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid ProjectId { get; set; }
 
-    public CreateMetric(Guid projectId, CreateMetricPayload payload)
+    public CreateMetric(Guid workspaceId, Guid orgId, Guid projectId, CreateMetricPayload payload)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         ProjectId = projectId;
 
         Key = payload.Key;
@@ -65,7 +70,7 @@ public partial class CreateMetricValidator : AbstractValidator<CreateMetric>
     private static partial Regex KeyRegex();
 }
 
-public class CreateMetricHandler(IMetricService service, ICurrentUser currentUser)
+public class CreateMetricHandler(IMetricService service, ICurrentUser currentUser, IPublisher publisher)
     : IRequestHandler<CreateMetric, MetricVm>
 {
     public async ValueTask<MetricVm> Handle(CreateMetric request, CancellationToken cancellationToken)
@@ -78,6 +83,12 @@ public class CreateMetricHandler(IMetricService service, ICurrentUser currentUse
 
         var metric = request.AsMetric(currentUser.Id);
         await service.AddOneAsync(metric);
+
+        var current = new MetricAuditSnapshot(metric);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.ProjectId, AuditLogRefTypes.ReleaseMetric, Operations.Create,
+            current, new DataChange(null).To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return new MetricVm(metric, includeVersions: true);
     }
