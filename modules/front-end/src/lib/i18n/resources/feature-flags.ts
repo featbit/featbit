@@ -419,6 +419,7 @@ export const enFeatureFlags = {
       status: {
         PendingReview: "Pending review",
         PendingExecution: "Pending execution",
+        Applying: "Applying",
         Approved: "Approved",
         Declined: "Declined",
         Applied: "Applied",
@@ -1160,6 +1161,7 @@ export const zhFeatureFlags: typeof enFeatureFlags = {
       status: {
         PendingReview: "待审核",
         PendingExecution: "待执行",
+        Applying: "应用中",
         Approved: "已批准",
         Declined: "已拒绝",
         Applied: "已应用",

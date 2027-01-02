@@ -18,6 +18,14 @@ public class FlagSchedule : FullAuditedEntity
 
     public Guid? ChangeRequestId { get; set; }
 
+    /// <summary>
+    ///     Token identifying the instance that currently holds the Applying claim.
+    ///     Set atomically by the winning claim; a worker may only release the
+    ///     claim whose token it received, so a stale owner cannot drop a newer
+    ///     worker's claim.
+    /// </summary>
+    public Guid? ClaimToken { get; set; }
+
     // for ef core
     protected FlagSchedule()
     {

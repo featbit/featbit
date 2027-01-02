@@ -163,6 +163,7 @@ export function PendingChangesSheet({
                       "PendingReview",
                       "Approved",
                       "PendingExecution",
+                      "Applying",
                       "Declined",
                       "Applied",
                     ] as PendingStatus[]
