@@ -4,9 +4,11 @@ using Application.Bases.Exceptions;
 using Application.ReleaseHealth;
 using Application.Services;
 using Application.Services.ReleaseHealth;
+using Application.Users;
 using Domain.Environments;
 using Domain.FeatureFlags;
 using Domain.ReleaseHealth;
+using Mediator;
 
 namespace Application.UnitTests.ReleaseHealth;
 
@@ -19,6 +21,7 @@ public class MetricMappingHandlerTests
     private readonly Mock<IMetricService> _metrics = new();
     private readonly Mock<IWebhookService> _webhooks = new();
     private readonly Mock<IFlagMetricMappingService> _mappings = new();
+    private readonly Guid _workspaceId = Guid.NewGuid();
     private readonly Guid _envId = Guid.NewGuid();
     private readonly Guid _projectId = Guid.NewGuid();
     private readonly Guid _orgId = Guid.NewGuid();
@@ -66,9 +69,15 @@ public class MetricMappingHandlerTests
     private ValueTask<MetricMappingVm> CreateAsync(Guid metricId, params GuardRule[] rules)
     {
         var handler = new CreateMetricMappingHandler(
-            _flags.Object, _environments.Object, _metrics.Object, _webhooks.Object, _mappings.Object);
-        var request = new CreateMetricMapping(
-            _envId, FlagKey, new CreateMetricMappingPayload { MetricId = metricId, Rules = [..rules] });
+            _flags.Object,
+            _environments.Object,
+            _metrics.Object,
+            _webhooks.Object,
+            _mappings.Object,
+            Mock.Of<ICurrentUser>(),
+            Mock.Of<IPublisher>());
+        var payload = new CreateMetricMappingPayload { MetricId = metricId, Rules = [..rules] };
+        var request = new CreateMetricMapping(_workspaceId, _orgId, _envId, FlagKey, payload);
 
         return handler.Handle(request, CancellationToken.None);
     }
@@ -76,9 +85,14 @@ public class MetricMappingHandlerTests
     private ValueTask<MetricMappingVm> UpdateRulesAsync(params GuardRule[] rules)
     {
         var handler = new UpdateGuardRulesHandler(
-            _flags.Object, _environments.Object, _webhooks.Object, _mappings.Object);
-        var request = new UpdateGuardRules(
-            _envId, FlagKey, _mapping.Id, new UpdateGuardRulesPayload { Rules = [..rules] });
+            _flags.Object,
+            _environments.Object,
+            _webhooks.Object,
+            _mappings.Object,
+            Mock.Of<ICurrentUser>(),
+            Mock.Of<IPublisher>());
+        var payload = new UpdateGuardRulesPayload { Rules = [..rules] };
+        var request = new UpdateGuardRules(_workspaceId, _orgId, _envId, FlagKey, _mapping.Id, payload);
 
         return handler.Handle(request, CancellationToken.None);
     }
@@ -157,7 +171,8 @@ public class MetricMappingHandlerTests
     {
         _mapping.FlagId = Guid.NewGuid();
         var get = new GetMetricMappingHandler(_flags.Object, _mappings.Object);
-        var delete = new DeleteMetricMappingHandler(_flags.Object, _mappings.Object);
+        var delete = new DeleteMetricMappingHandler(
+            _flags.Object, _mappings.Object, Mock.Of<ICurrentUser>(), Mock.Of<IPublisher>());
 
         await Assert.ThrowsAsync<EntityNotFoundException>(async () => await get.Handle(
             new GetMetricMapping { EnvId = _envId, Key = FlagKey, Id = _mapping.Id }, CancellationToken.None));

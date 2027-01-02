@@ -1,6 +1,8 @@
 using Application.Bases;
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
@@ -16,12 +18,17 @@ public class UpdateGuardRulesPayload
 
 public class UpdateGuardRules : UpdateGuardRulesPayload, IRequest<MetricMappingVm>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid EnvId { get; set; }
     public string Key { get; set; }
     public Guid Id { get; set; }
 
-    public UpdateGuardRules(Guid envId, string key, Guid id, UpdateGuardRulesPayload payload)
+    public UpdateGuardRules(
+        Guid workspaceId, Guid orgId, Guid envId, string key, Guid id, UpdateGuardRulesPayload payload)
     {
+        WorkspaceId = workspaceId;
+        OrgId = orgId;
         EnvId = envId;
         Key = key;
         Id = id;
@@ -47,7 +54,9 @@ public class UpdateGuardRulesHandler(
     IFeatureFlagService flags,
     IEnvironmentService environments,
     IWebhookService webhooks,
-    IFlagMetricMappingService mappings) : IRequestHandler<UpdateGuardRules, MetricMappingVm>
+    IFlagMetricMappingService mappings,
+    ICurrentUser currentUser,
+    IPublisher publisher) : IRequestHandler<UpdateGuardRules, MetricMappingVm>
 {
     public async ValueTask<MetricMappingVm> Handle(UpdateGuardRules request, CancellationToken cancellationToken)
     {
@@ -61,8 +70,16 @@ public class UpdateGuardRulesHandler(
         var env = await environments.GetResourceDescriptorAsync(flag.EnvId);
         await webhooks.EnsureExistAsync(env.Organization.Id, request.Rules.Select(x => x.WebhookId).ToArray());
 
+        var change = new DataChange(await mappings.GetAuditSnapshotAsync(mapping, flag));
+
         mapping.UpdateRules(request.Rules);
         await mappings.UpdateAsync(mapping);
+
+        var current = await mappings.GetAuditSnapshotAsync(mapping, flag);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.EnvId, AuditLogRefTypes.FlagReleaseMetric, Operations.Update,
+            current, change.To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return new MetricMappingVm(mapping);
     }

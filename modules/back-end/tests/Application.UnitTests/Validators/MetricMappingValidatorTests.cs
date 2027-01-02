@@ -6,6 +6,9 @@ namespace Application.UnitTests.Validators;
 
 public class MetricMappingValidatorTests
 {
+    private static readonly Guid WorkspaceId = Guid.NewGuid();
+    private static readonly Guid OrgId = Guid.NewGuid();
+
     private static GuardRule Rule(string severity = RuleSeverities.Warning) => new()
     {
         Name = "Error rate too high",
@@ -18,10 +21,12 @@ public class MetricMappingValidatorTests
     };
 
     private static CreateMetricMapping Create(List<GuardRule> rules) => new(
-        Guid.NewGuid(), "checkout", new CreateMetricMappingPayload { MetricId = Guid.NewGuid(), Rules = rules });
+        WorkspaceId, OrgId, Guid.NewGuid(), "checkout",
+        new CreateMetricMappingPayload { MetricId = Guid.NewGuid(), Rules = rules });
 
     private static UpdateGuardRules Update(List<GuardRule> rules) => new(
-        Guid.NewGuid(), "checkout", Guid.NewGuid(), new UpdateGuardRulesPayload { Rules = rules });
+        WorkspaceId, OrgId, Guid.NewGuid(), "checkout", Guid.NewGuid(),
+        new UpdateGuardRulesPayload { Rules = rules });
 
     [Fact]
     public void ValidOrEmptyRules_IsValid()

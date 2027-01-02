@@ -1,5 +1,7 @@
 using Application.Bases.Exceptions;
 using Application.Services.ReleaseHealth;
+using Application.Users;
+using Domain.AuditLogs;
 using Domain.ReleaseHealth;
 
 namespace Application.ReleaseHealth;
@@ -9,11 +11,15 @@ namespace Application.ReleaseHealth;
 /// </summary>
 public class ResumeMetric : IRequest<bool>
 {
+    public Guid WorkspaceId { get; set; }
+    public Guid OrgId { get; set; }
     public Guid EnvId { get; set; }
     public Guid MetricId { get; set; }
 }
 
-public class ResumeMetricHandler(IMetricMonitorService monitors) : IRequestHandler<ResumeMetric, bool>
+public class ResumeMetricHandler(
+    IMetricService metrics, IMetricMonitorService monitors, ICurrentUser currentUser, IPublisher publisher)
+    : IRequestHandler<ResumeMetric, bool>
 {
     public async ValueTask<bool> Handle(ResumeMetric request, CancellationToken cancellationToken)
     {
@@ -23,8 +29,17 @@ public class ResumeMetricHandler(IMetricMonitorService monitors) : IRequestHandl
             throw new EntityNotFoundException(nameof(MetricMonitor), request.MetricId.ToString());
         }
 
+        var metric = await metrics.FindOneAsync(x => x.Id == request.MetricId);
+        var change = new DataChange(new MonitorAuditSnapshot(monitor, metric));
+
         monitor.Resume();
         await monitors.UpdateAsync(monitor);
+
+        var current = new MonitorAuditSnapshot(monitor, metric);
+        var notification = new OnReleaseHealthChanged(
+            request.WorkspaceId, request.OrgId, request.EnvId, AuditLogRefTypes.ReleaseMetricMonitor, Operations.Resume,
+            current, change.To(current), currentUser.Id);
+        await publisher.Publish(notification, cancellationToken);
 
         return true;
     }

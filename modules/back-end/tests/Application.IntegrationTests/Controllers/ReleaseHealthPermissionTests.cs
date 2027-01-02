@@ -93,7 +93,16 @@ public class ReleaseHealthPermissionTests(ReleaseHealthPermissionTests.App app)
 
         { "POST", Sources },
         { "PUT", $"{Sources}/{Id}" },
-        { "DELETE", $"{Sources}/{Id}" }
+        { "DELETE", $"{Sources}/{Id}" },
+
+        { "PUT", Binding },
+
+        { "PUT", $"{Monitor}/pause" },
+        { "PUT", $"{Monitor}/resume" },
+
+        { "POST", Mappings },
+        { "PUT", $"{Mappings}/{Id}/rules" },
+        { "DELETE", $"{Mappings}/{Id}" }
     };
 
     [Theory]

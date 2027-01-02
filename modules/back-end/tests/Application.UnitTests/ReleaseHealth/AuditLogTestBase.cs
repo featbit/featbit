@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json.Nodes;
 using Application.ReleaseHealth;
 using Application.Services;
@@ -25,12 +26,8 @@ public abstract class AuditLogTestBase
     protected static readonly Guid CreatedId = Guid.NewGuid();
     protected static readonly ICurrentUser User = Mock.Of<ICurrentUser>(x => x.Id == Guid.NewGuid());
 
-    protected readonly Metric Metric = new(
-        ProjectId, "error_rate", "Error rate", "Failed requests", MetricCategories.Reliability, 2, "Errors", Contract(),
-        Guid.NewGuid())
-    {
-        Id = Guid.NewGuid()
-    };
+    protected readonly Metric Metric = NewMetric("error_rate", "Error rate");
+    protected readonly List<Metric> StoredMetrics;
     protected readonly Mock<IMetricService> Metrics = new();
     protected readonly List<AuditLog> Logs = [];
     protected readonly Mock<IPublisher> Publisher = new();
@@ -39,7 +36,11 @@ public abstract class AuditLogTestBase
 
     protected AuditLogTestBase()
     {
+        // The other metric comes first, so a search with a wrong condition does not find the right metric by accident.
+        StoredMetrics = [NewMetric("latency", "Latency"), Metric];
         Metrics.Setup(x => x.GetAsync(ProjectId, Metric.Id)).ReturnsAsync(Metric);
+        Metrics.Setup(x => x.FindOneAsync(It.IsAny<Expression<Func<Metric, bool>>>()))
+            .ReturnsAsync((Expression<Func<Metric, bool>> condition) => StoredMetrics.Find(condition.Compile().Invoke));
 
         var service = new Mock<IAuditLogService>();
         service.Setup(x => x.AddOneAsync(It.IsAny<AuditLog>())).Callback((AuditLog log) => Logs.Add(log));
@@ -52,6 +53,12 @@ public abstract class AuditLogTestBase
     {
         MeasurementKind = MeasurementKinds.Count,
         Unit = new MetricUnit { Kind = MetricUnitKinds.Count }
+    };
+
+    private static Metric NewMetric(string key, string name) => new(
+        ProjectId, key, name, "Failed requests", MetricCategories.Reliability, 2, "Errors", Contract(), Guid.NewGuid())
+    {
+        Id = Guid.NewGuid()
     };
 
     /// <summary>
@@ -76,6 +83,6 @@ public abstract class AuditLogTestBase
     }
 
     // Compares everything except the white space between the fields.
-    private static void AssertJson(string expected, string actual) =>
+    protected static void AssertJson(string expected, string actual) =>
         Assert.Equal(expected == "" ? "" : JsonNode.Parse(expected)!.ToJsonString(), actual);
 }

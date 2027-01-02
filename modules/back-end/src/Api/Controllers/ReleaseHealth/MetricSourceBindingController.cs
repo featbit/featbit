@@ -22,7 +22,7 @@ public class MetricSourceBindingController : ApiControllerBase
     public async Task<ApiResponse<SourceBindingVm>> UpsertAsync(
         Guid envId, Guid metricId, SourceBindingPayload payload)
     {
-        var request = new UpsertSourceBinding(envId, metricId, payload);
+        var request = new UpsertSourceBinding(WorkspaceId, OrgId, envId, metricId, payload);
         var binding = await Mediator.Send(request);
 
         return Ok(binding);
