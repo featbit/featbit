@@ -26,7 +26,11 @@ public class ProjectService(MongoDbClient mongoDb, IEnvironmentService envServic
                 Environments = allEnvs
             };
 
-        return await query.FirstOrDefaultAsync();
+        var projectWithEnvs = await query.FirstOrDefaultAsync();
+        // sort in memory because sorting the joined environments in the query needs $sortArray (MongoDB 5.2+)
+        projectWithEnvs?.SortEnvironments();
+
+        return projectWithEnvs;
     }
 
     public async Task<IEnumerable<ProjectWithEnvs>> GetListAsync(Guid organizationId)
@@ -48,7 +52,10 @@ public class ProjectService(MongoDbClient mongoDb, IEnvironmentService envServic
                 Environments = allEnvs
             };
 
-        return await query.ToListAsync();
+        var projectsWithEnvs = await query.ToListAsync();
+        projectsWithEnvs.ForEach(x => x.SortEnvironments());
+
+        return projectsWithEnvs;
     }
 
     public async Task<ProjectWithEnvs> AddWithEnvsAsync(Project project, IEnumerable<string> envNames)
