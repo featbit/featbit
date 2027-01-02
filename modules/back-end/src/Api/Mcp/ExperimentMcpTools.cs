@@ -85,17 +85,20 @@ public class ExperimentMcpTools(
     }
 
     [McpServerTool(Name = "featbit_experiment_create_run")]
-    [Description("Create an experiment run with an independent snapshot of the experiment's current primary metric and guardrails. Configure the experiment's primary metric first. The run's metric identity, SDK event name, calculation settings, and directions are fixed at creation.")]
+    [Description("Create an experiment run with an independent snapshot of the experiment's current primary metric and guardrails. Configure the experiment's primary metric first. The run's metric identity, SDK event name, calculation settings, and directions are fixed at creation. The experiment must already be bound to a feature flag.")]
     public async Task<ExperimentDetailVm> CreateRun(
         [Description("Experiment ID.")]
-        Guid experimentId)
+        Guid experimentId,
+        [Description("Run setup. controlVariant and at least one entry in treatmentVariants are required, using variation IDs from the bound feature flag.")]
+        ExperimentRunCreate setup)
     {
         var envId = await ResolveAuthorizedEnvIdAsync(experimentId);
 
         return await mediator.Send(new CreateExperimentRun
         {
             EnvId = envId,
-            Id = experimentId
+            Id = experimentId,
+            Setup = setup
         });
     }
 

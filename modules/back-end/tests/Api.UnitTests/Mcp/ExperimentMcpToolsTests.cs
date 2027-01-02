@@ -4,6 +4,7 @@ using Application.Experiments;
 using Application.Services;
 using Mediator;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
 using Moq;
 
 namespace Api.UnitTests.Mcp;
@@ -82,6 +83,38 @@ public class ExperimentMcpToolsTests
         Assert.Equal(flagId, result.FlagId);
         Assert.Equal("checkout", result.FlagKey);
         sender.VerifyAll();
+    }
+
+    [Fact]
+    public async Task CreateRun_DispatchesSetup()
+    {
+        var experimentId = Guid.NewGuid();
+        var envId = Guid.NewGuid();
+        var context = new DefaultHttpContext();
+        var sender = new Mock<ISender>();
+        var service = new Mock<IExperimentService>();
+        var permissions = new Mock<IPermissionChecker>();
+        service.Setup(x => x.GetEnvIdAsync(experimentId)).ReturnsAsync(envId);
+        permissions.Setup(x => x.IsGrantedAsync(context, It.IsAny<PermissionRequirement>())).ReturnsAsync(true);
+        CreateExperimentRun? dispatched = null;
+        sender
+            .Setup(x => x.Send(It.IsAny<CreateExperimentRun>(), It.IsAny<CancellationToken>()))
+            .Callback<IRequest<ExperimentDetailVm>, CancellationToken>(
+                (request, _) => dispatched = Assert.IsType<CreateExperimentRun>(request))
+            .ReturnsAsync(new ExperimentDetailVm { Id = experimentId });
+        var tools = new ExperimentMcpTools(sender.Object, service.Object,
+            new HttpContextAccessor { HttpContext = context }, permissions.Object);
+
+        // invoke by argument name, the way an MCP client does
+        await AIFunctionFactory.Create(tools.CreateRun).InvokeAsync(new AIFunctionArguments
+        {
+            ["experimentId"] = experimentId,
+            ["setup"] = new ExperimentRunCreate { ControlVariant = "control", TreatmentVariants = ["treatment"] }
+        });
+
+        Assert.Equal(envId, dispatched?.EnvId);
+        Assert.Equal("control", dispatched?.Setup?.ControlVariant);
+        Assert.Equal(new[] { "treatment" }, dispatched?.Setup?.TreatmentVariants);
     }
 
     private const string ValidSamplingPlan =
