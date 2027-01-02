@@ -81,7 +81,7 @@ public class AuditLogService(MongoDbClient mongoDb) : MongoDbService<AuditLog>(m
         return new PagedResult<AuditLog>(totalCount, items);
     }
 
-    public async Task<PagedResult<AuditLog>> GetListAsync(Guid workspaceId, AuditLogQueryFilter filter)
+    public async Task<PagedResult<AuditLog>> GetListAsync(Guid workspaceId, AuditLogQueryFilter filter, Guid? projectId)
     {
         var queryable = Queryable.Where(x => x.WorkspaceId == workspaceId);
 
@@ -89,9 +89,11 @@ public class AuditLogService(MongoDbClient mongoDb) : MongoDbService<AuditLog>(m
         var scopeId = filter.ScopeId;
         queryable = filter.Scope switch
         {
-            AuditLogScopes.Environment => filter.CrossEnvironment == true
-                ? queryable
-                : queryable.Where(x => x.EnvId == scopeId),
+            AuditLogScopes.Environment when filter.CrossEnvironment == true => queryable,
+            // A release metric log has the ID of its project in EnvId. OnReleaseHealthChanged explains why.
+            AuditLogScopes.Environment when projectId != null =>
+                queryable.Where(x => x.EnvId == scopeId || x.EnvId == projectId),
+            AuditLogScopes.Environment => queryable.Where(x => x.EnvId == scopeId),
             AuditLogScopes.Organization => queryable.Where(x => x.OrganizationId == scopeId),
             AuditLogScopes.Workspace => queryable.Where(x => x.WorkspaceId == scopeId),
 

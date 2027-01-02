@@ -18,16 +18,20 @@ public class AuditLogQueryFilter : PagedRequest
     public Guid ScopeId { get; set; }
 
     /// <summary>
-    /// Optional. Allowed values (case-sensitive): FeatureFlag, Segment, Member, Group, Policy.
-    /// Defaults to the types currently supported by the scope: FeatureFlag and Segment for Environment;
-    /// Member, Group and Policy for Organization.
+    /// Optional. Allowed values (case-sensitive) for Environment: FeatureFlag, Segment, ReleaseMetric,
+    /// ReleaseMetricSource, ReleaseMetricBinding, ReleaseMetricMonitor and FlagReleaseMetric; for Organization:
+    /// Member, Group and Policy. Defaults to all types of the scope.
     /// Types must match the scope. Multiple values match any selected type.
+    /// ReleaseMetric returns the release metrics of the environment's project and also requires the CanAccessProject
+    /// permission. Without that permission, a request for ReleaseMetric returns 403, and a request without refTypes
+    /// leaves these logs out.
     /// Example: refTypes=FeatureFlag&amp;refTypes=Segment.
     /// </summary>
     public string[] RefTypes { get; set; } = [];
 
     /// <summary>
-    /// Optional resource ID, such as a feature flag or segment ID. Used to get audit logs for a specific resource.
+    /// Optional ID of the changed resource, such as a feature flag, segment or release metric ID. Used to get audit logs
+    /// for a specific resource. The ID of a feature flag does not return the changes to its release metrics.
     /// </summary>
     public string? RefId { get; set; }
 
